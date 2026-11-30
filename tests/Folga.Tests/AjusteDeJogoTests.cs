@@ -86,6 +86,39 @@ public class AjusteDeJogoTests
     }
 
     [Fact]
+    public void DizOQueFaltaEmCadaJogo()
+    {
+        using var caixa = new Caixa();
+        string raiz = caixa.Pastas.Temp, local = Path.Combine(raiz, "local");
+        Jogo Instalar(string nome, params string[] pastas)
+        {
+            foreach (var p in pastas) Directory.CreateDirectory(Path.Combine(raiz, nome, p));
+            return new Jogo("Steam", nome, Path.Combine(raiz, nome), null);
+        }
+        Exame Ver(Jogo j) => AjusteDeJogo.Examinar(j, local, raiz);
+
+        var unreal = Instalar("Novo", Path.Combine("NWX", "Content", "Paks"));
+        Assert.Equal(EstadoDoJogo.AbraUmaVez, Ver(unreal).Estado);
+        Directory.CreateDirectory(Path.Combine(local, "NWX", "Saved", "Config", "Windows"));
+        Assert.Equal(EstadoDoJogo.FormatoProprio, Ver(unreal).Estado);
+
+        // Alguns jogos guardam as opções dentro da própria instalação.
+        var dentro = Instalar("Rocha", Path.Combine("FSD", "Content", "Paks"), Path.Combine("FSD", "Saved", "Config", "WindowsNoEditor"));
+        File.WriteAllText(Path.Combine(dentro.Pasta, "FSD", "Saved", "Config", "WindowsNoEditor", "GameUserSettings.ini"),
+                          "[ScalabilityGroups]\nsg.ShadowQuality=1\n");
+        Assert.Equal(EstadoDoJogo.Pronto, Ver(dentro).Estado);
+
+        var unity = Instalar("Unidade", "Unidade_Data");
+        File.WriteAllText(Path.Combine(unity.Pasta, "Unidade_Data", "globalgamemanagers"), "");
+        Assert.Equal((EstadoDoJogo.SemSuporte, "Unity"), (Ver(unity).Estado, Ver(unity).Motor));
+    }
+
+    [Fact]
+    public void LeOsPacotesDoWingetExport() =>
+        Assert.Contains("valve.steam", Instalador.IdsDoExport(
+            """{"Sources":[{"Packages":[{"PackageIdentifier":"Valve.Steam"},{"PackageIdentifier":"Git.Git"}]}]}"""));
+
+    [Fact]
     public void AchaOArquivoDoProjetoUnreal()
     {
         using var caixa = new Caixa();

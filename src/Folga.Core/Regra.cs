@@ -1,4 +1,4 @@
-// Lê o formato de regra do MangoDisk (GPL-3.0, © harry0703). Veja CREDITOS.md.
+// Lê o formato de regra do MangoDisk (GPL-3.0, © harry0703).
 // Princípio: o que este leitor não entende, ele recusa. Uma regra recusada não apaga nada.
 using System.IO.Enumeration;
 using System.Reflection;

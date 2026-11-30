@@ -1,4 +1,4 @@
-// A lista de processos protegidos parte da do ResetExplode (MIT, © Gustavo). Veja CREDITOS.md.
+// A lista de processos protegidos parte da do ResetExplode (MIT, © Gustavo).
 using System.Diagnostics;
 
 namespace Folga.Core;

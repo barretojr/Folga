@@ -5,7 +5,7 @@
 Criado por [barretojr](https://github.com/barretojr) · https://github.com/barretojr/Folga
 
 App de bandeja para Windows 10/11 (64 bits): mostra o que está comendo a RAM, fecha launchers de uma vez e limpa
-caches com conferência. C#/WPF, .NET 8.
+caches com conferência. C#/WPF, .NET 10 (LTS).
 
 ## Versões
 | | Portátil | Instalada |
@@ -34,10 +34,11 @@ Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por
 - **Ulanzi Deck:** plugin em repositório pr\u00f3prio, usando um servidor local com senha.
 
 ## Opções gráficas dos jogos
-Na aba Jogos: League of Legends (`game.cfg`), VALORANT e jogos Unreal (`GameUserSettings.ini`). O nível recomendado vem do
+Na aba Jogos: League of Legends (`game.cfg`), Valheim (registro do Windows), VALORANT e jogos Unreal (`GameUserSettings.ini`). O nível recomendado vem do
 hardware de cada PC (placa NVIDIA, AMD ou Intel, processador, RAM e resolução; `Maquina.cs`). Mostra como está e como vai ficar,
 grava só chaves que já existem, recusa com o jogo aberto e guarda os valores originais em `%AppData%\Folga\jogos`.
-É uma estimativa pelo hardware, não um teste de desempenho.
+É uma estimativa pelo hardware, não um teste de desempenho. Cada jogo aparece como pronto, esperando ser aberto uma vez
+(o arquivo só é criado aí) ou ainda sem suporte.
 
 ## Driver, quadros e erros
 - **Driver de vídeo** (Ferramentas e aviso na bandeja): compara com o fabricante na NVIDIA e na AMD e abre a página oficial. Não baixa nem instala.
@@ -67,7 +68,7 @@ pelo winget (opção marcada) e o app oferece ao abrir enquanto faltar. Mesmo co
 - Histórico em `%AppData%\Folga\historico.jsonl`.
 
 ## Compilar
-Precisa do .NET 8 SDK e do Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+Precisa do .NET 10 SDK e do Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 ```
 dotnet test Folga.sln      # testes (usam só pastas temporárias e processos descartáveis)
 dotnet run --project src\Folga
@@ -96,4 +97,4 @@ como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 - Limpezas do próprio Windows que exigem programação própria no MangoDisk (Windows Update, Docker, modelos de IA,
   pastas de build de projetos) não estão aqui.
 
-Licença GPL-3.0. Veja `CREDITOS.md`.
+Licença GPL-3.0.

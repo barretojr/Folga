@@ -146,7 +146,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="b" Height="31" CornerRadius="6" Background="Transparent">
+                    <Border x:Name="b" Height="29" CornerRadius="6" Background="Transparent">
                         <Grid>
                             <Border x:Name="marca" Width="3" Height="15" CornerRadius="1.5" HorizontalAlignment="Left"
                                     Background="{DynamicResource Destaque}" Visibility="Hidden"/>
@@ -170,6 +170,36 @@
                             <Setter TargetName="marca" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="icone" Property="Foreground" Value="{DynamicResource Destaque}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Escolha de uma entre poucas opções, lado a lado -->
+    <Style x:Key="Segmento" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,4,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="b" CornerRadius="6" Padding="10,4" BorderThickness="1" BorderBrush="{DynamicResource LineStrong}" Background="Transparent">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Destaque}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Destaque}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -209,6 +239,14 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="root" Property="Opacity" Value="0.35"/>
                         </Trigger>
+                        <!-- Ligado e travado (app já instalado): apagado, mas legível. -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsEnabled" Value="False"/>
+                                <Condition Property="IsChecked" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="root" Property="Opacity" Value="0.6"/>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

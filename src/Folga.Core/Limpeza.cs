@@ -132,7 +132,7 @@ public sealed class Limpador(Pastas pastas, Func<IReadOnlyList<string>>? imagens
     }
 
     /// <summary>Apaga de vez o que a análise listou, conferindo cada arquivo de novo.</summary>
-    public Limpado Limpar(Achado achado, CancellationToken ct = default)
+    public Limpado Limpar(Achado achado, CancellationToken ct = default, Action<Candidato>? andou = null)
     {
         var regra = achado.Regra;
         var abertos = Abertos(regra);
@@ -178,6 +178,7 @@ public sealed class Limpador(Pastas pastas, Func<IReadOnlyList<string>>? imagens
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { falhas++; }
+            finally { andou?.Invoke(c); } // apagado, mantido ou com falha: conta como visto
         }
 
         // Remove só as pastas que ficaram vazias por causa da limpeza. A raiz da regra fica.

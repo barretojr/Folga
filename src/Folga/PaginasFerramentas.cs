@@ -13,6 +13,55 @@ namespace Folga;
 
 internal static class CartaoBoost
 {
+    private static string QuandoVale(Efeito e) => e switch
+    {
+        Efeito.Reiniciar => "vale depois de reiniciar",
+        Efeito.SairDaConta => "vale ao entrar de novo",
+        _ => "já vale",
+    };
+
+    private static async Task Aplicar(Window dono, Otimizador otimizador, List<Otimizacao> ajustes, Action<string> avisar)
+    {
+        var janela = new Andamento(dono, "Aplicando o Boost");
+        var passos = ajustes.Select(o => janela.Passo(o.Titulo)).ToList();
+        int feitos = 0;
+        string atual = "";
+        janela.Ler = () => ((double)feitos / ajustes.Count, atual);
+        janela.Show();
+
+        var aplicados = new List<Otimizacao>();
+        var falhas = new List<string>();
+        for (int i = 0; i < ajustes.Count && !janela.Cancelamento.IsCancellationRequested; i++, feitos++)
+        {
+            var o = ajustes[i];
+            atual = o.Titulo + ": " + o.Descricao;
+            passos[i].Text = "aplicando…";
+            try
+            {
+                await Task.Run(() => otimizador.Aplicar(o));
+                passos[i].Text = "feito · " + QuandoVale(o.Efeito);
+                aplicados.Add(o);
+            }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException
+                                          or System.ComponentModel.Win32Exception)
+            {
+                passos[i].Text = "o Windows não deixou";
+                falhas.Add(o.Titulo);
+            }
+        }
+
+        var efeito = aplicados.Select(o => o.Efeito).DefaultIfEmpty(Efeito.NaHora).Max();
+        string depois = efeito switch
+        {
+            Efeito.Reiniciar => "Reinicie o PC para tudo valer.",
+            Efeito.SairDaConta => "Não precisa reiniciar agora: o resto vale na próxima vez que entrar na sua conta.",
+            _ => "Não precisa reiniciar.",
+        };
+        string resumo = $"{aplicados.Count} de {ajustes.Count} aplicados." + (falhas.Count > 0 ? " Falharam: " + string.Join(", ", falhas) + "." : "") + " " + depois;
+        janela.Terminar(resumo);
+        avisar(resumo);
+    }
+
     public static Border Criar(Otimizador otimizador, Action<string> avisar, Action recarregar)
     {
         int pontos = Boost.Pontos(otimizador);
@@ -21,14 +70,14 @@ internal static class CartaoBoost
         textos.Children.Add(new System.Windows.Controls.ProgressBar { Style = Pecas.Estilo("Barra"), Value = pontos / 100.0, Margin = new Thickness(0, 8, 0, 8) });
         textos.Children.Add(Pecas.Texto("Aplica os ajustes recomendados abaixo. Tudo dá para desfazer. A nota mede quantos deles estão ligados, não o desempenho."));
 
-        var aplicar = Pecas.Botao("Aplicar Boost", () =>
+        var aplicar = Pecas.Botao("Aplicar Boost", async () =>
         {
             var faltam = Boost.Recomendados.Where(o => !otimizador.Ligada(o)).ToList();
             if (faltam.Count == 0) { avisar("Tudo o que o Boost faz já está ligado."); return; }
-            if (!Dialogo.Perguntar(System.Windows.Application.Current.Windows.OfType<MainWindow>().First(), "Aplicar o Boost?",
-                    string.Join("\n", faltam.Select(o => "• " + o.Titulo)), "Aplicar")) return;
-            var falhas = Boost.Aplicar(otimizador);
-            avisar(falhas.Count == 0 ? "Boost aplicado." : "Aplicado, menos: " + string.Join(", ", falhas));
+            var dono = System.Windows.Application.Current.Windows.OfType<MainWindow>().First();
+            if (!Dialogo.Perguntar(dono, "Aplicar o Boost?",
+                    string.Join("\n", faltam.Select(o => "• " + o.Titulo)) + $"\n\n{faltam.Count} ajuste(s), costuma levar poucos segundos.", "Aplicar")) return;
+            await Aplicar(dono, otimizador, faltam, avisar);
             recarregar();
         }, forte: true);
         var desfazer = Pecas.Botao("Desfazer", () =>
@@ -82,9 +131,34 @@ public sealed class PaginaApps : System.Windows.Controls.UserControl
         Content = Pecas.Rolagem(tudo);
     }
 
+    private bool _vendo;
+
+    /// <summary>Marca e trava o que já está instalado. Roda a cada vez que a aba aparece.</summary>
+    public async void Mostrar()
+    {
+        if (_vendo) return;
+        _vendo = true;
+        _status.Text = "Vendo o que já está instalado…";
+        var instalados = await Instalador.Instalados();
+        _vendo = false;
+        if (instalados == null) { _status.Text = "Não consegui ver o que já está instalado. Dá para instalar mesmo assim."; return; }
+
+        foreach (var (app, caixa) in _marcas)
+        {
+            bool tem = instalados.Contains(app.Id);
+            if (tem) caixa.IsChecked = true;
+            else if (!caixa.IsEnabled) caixa.IsChecked = false; // foi desinstalado desde a última vez
+            caixa.IsEnabled = !tem;
+            caixa.ToolTip = tem ? app.Id + " · já instalado" : app.Id;
+        }
+        int quantos = _marcas.Count(m => instalados.Contains(m.App.Id));
+        _status.Text = $"{quantos} de {_marcas.Count} já instalados (marcados em cinza). Instalação pelo winget, num Prompt para você acompanhar.";
+    }
+
     private void Instalar()
     {
-        var escolhidos = _marcas.Where(m => m.Caixa.IsChecked == true).Select(m => m.App).ToList();
+        // Os já instalados ficam marcados e desligados: não entram.
+        var escolhidos = _marcas.Where(m => m.Caixa is { IsChecked: true, IsEnabled: true }).Select(m => m.App).ToList();
         if (escolhidos.Count == 0) { _status.Text = "Marque o que quer instalar."; return; }
         Rodar(w => Instalador.ComandoInstalar(w, escolhidos),
               $"Instalar {escolhidos.Count} app(s)?", string.Join("\n", escolhidos.Select(a => "• " + a.Nome)), "Instalar");
@@ -178,8 +252,11 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
         cartao.Children.Add(mouse);
         tudo.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 4, 12, 0), Child = cartao });
 
+        tudo.Children.Add(Pecas.Secao("Teste de movimento do monitor"));
+        tudo.Children.Add(new TesteDeMovimento { Margin = new Thickness(0, 4, 12, 0) });
+
         tudo.Children.Add(Pecas.Secao("Monitor"));
-        tudo.Children.Add(Pecas.Linha("Teste UFO (testufo.com)", "Abre no navegador e mostra o movimento nos hertz da tela.",
+        tudo.Children.Add(Pecas.Linha("Mais testes no testufo.com", "Abre o site no navegador.",
             Pecas.Botao("Abrir", () => Process.Start(new ProcessStartInfo(
                 System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
                 "https://www.testufo.com") { UseShellExecute = false })?.Dispose())));

@@ -14,6 +14,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     private readonly StackPanel _lista = new();
     private readonly StackPanel _detalhe = new() { Margin = new Thickness(0, 0, 12, 0) };
     private readonly TextBlock _rede = Pecas.Texto("");
+    private readonly TextBlock _resumo = Pecas.Texto("");
     private readonly CheckBox _modo = new() { Content = "Modo jogo: fechar o grupo antes de abrir" };
     private readonly CheckBox _monitor = new();
     private App? _app;
@@ -26,6 +27,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     {
         var topo = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         topo.Children.Add(Pecas.Titulo("Jogos"));
+        topo.Children.Add(_resumo);
         _modo.Margin = new Thickness(0, 6, 0, 8);
         _modo.Click += (_, _) => { if (_app != null) { _app.Config.ModoJogoAoJogar = _modo.IsChecked == true; _app.Config.Salvar(); } };
         topo.Children.Add(_modo);
@@ -89,20 +91,24 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     {
         _maquina ??= await Task.Run(Maquina.Ler);
         var jogos = await Task.Run(() => Jogos.Listar()
-            .Select(j => (Jogo: j, Ajusta: AjusteDeJogo.Localizar(j) != null))
-            // Os que dá para ajustar aparecem primeiro.
-            .OrderByDescending(j => j.Ajusta).ToList());
+            .Select(j => (Jogo: j, AjusteDeJogo.Examinar(j).Estado))
+            // Os que dá para ajustar aparecem primeiro, depois os que só precisam ser abertos.
+            .OrderBy(j => j.Estado).ToList());
         _lista.Children.Clear();
+        int Quantos(EstadoDoJogo e) => jogos.Count(j => j.Estado == e);
+        _resumo.Text = $"{Quantos(EstadoDoJogo.Pronto)} prontos para ajustar · {Quantos(EstadoDoJogo.AbraUmaVez)} esperando serem abertos uma vez · " +
+                       $"{Quantos(EstadoDoJogo.FormatoProprio) + Quantos(EstadoDoJogo.SemSuporte)} ainda sem suporte";
         if (jogos.Count == 0) { _lista.Children.Add(Pecas.Texto("Nenhum jogo da Steam, Epic ou Riot encontrado.")); return; }
 
         _escolhido = jogos.Select(j => j.Jogo).FirstOrDefault(j => j == _escolhido) ?? jogos[0].Jogo;
-        foreach (var (jogo, ajusta) in jogos)
+        foreach (var (jogo, estado) in jogos)
         {
             var item = new RadioButton
             {
                 Style = Pecas.Estilo("Lateral"), GroupName = "Jogos", Margin = new Thickness(0, 1, 8, 1), ToolTip = jogo.Nome,
                 Content = new TextBlock { Text = jogo.Nome, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150 },
-                Tag = ajusta ? "" : "", IsChecked = jogo == _escolhido,
+                Tag = estado switch { EstadoDoJogo.Pronto => "\uE9E9", EstadoDoJogo.AbraUmaVez => "\uE823", _ => "\uE7FC" },
+                IsChecked = jogo == _escolhido,
             };
             item.Checked += (_, _) => { _escolhido = jogo; _recado = ""; _nivel = null; Detalhar(); };
             _lista.Children.Add(item);
@@ -137,15 +143,25 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
 
         try
         {
-            if (AjusteDeJogo.Localizar(jogo) is not { } ajuste)
+            var exame = AjusteDeJogo.Examinar(jogo);
+            if (exame.Ajuste is { } ajuste) { MontarAjuste(jogo, ajuste); return; }
+
+            var aviso = Pecas.Texto(exame.Estado switch
             {
-                var aviso = Pecas.Texto("Ainda não sei ler as opções deste jogo. Por enquanto: League of Legends, VALORANT e jogos feitos " +
-                                        "em Unreal, todos depois de abertos pelo menos uma vez.");
-                aviso.Margin = new Thickness(0, 16, 0, 0);
-                _detalhe.Children.Add(aviso);
-                return;
+                EstadoDoJogo.AbraUmaVez => "Falta o arquivo de opções, que o jogo só cria quando é aberto. Abra o jogo, entre no menu " +
+                                           "de gráficos, feche e clique em Verificar de novo.",
+                EstadoDoJogo.FormatoProprio => "Este jogo já foi aberto, mas guarda as opções num formato próprio. Ainda não sei ler.",
+                _ when exame.Motor.Length > 0 => $"Jogo feito em {exame.Motor}. Cada um guarda as opções do seu jeito, e este ainda não sei ler.",
+                _ => "Ainda não sei ler as opções deste jogo.",
+            });
+            aviso.Margin = new Thickness(0, 16, 0, 10);
+            _detalhe.Children.Add(aviso);
+            if (exame.Estado == EstadoDoJogo.AbraUmaVez)
+            {
+                var deNovo = Pecas.Botao("Verificar de novo", async () => await Carregar());
+                deNovo.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                _detalhe.Children.Add(deNovo);
             }
-            MontarAjuste(jogo, ajuste);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -208,7 +224,8 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
 
         _detalhe.Children.Add(Linha("Opção do jogo", "Como está", "Como vai ficar", cabecalho: true, muda: false));
         foreach (var o in opcoes) _detalhe.Children.Add(Linha(o.Nome, o.AtualTexto, o.NovoTexto, cabecalho: false, muda: o.Muda));
-        var nota = Pecas.Texto("A recomendação é uma estimativa pelo hardware, não um teste de desempenho. Arquivo: " + ajuste.Arquivo);
+        var nota = Pecas.Texto("A recomendação é uma estimativa pelo hardware, não um teste de desempenho. " +
+                                (ajuste.Motor == MotorDeJogo.Valheim ? @"Registro: HKCU\" : "Arquivo: ") + ajuste.Arquivo);
         nota.Margin = new Thickness(0, 10, 0, 0);
         _detalhe.Children.Add(nota);
     }

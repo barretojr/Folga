@@ -111,6 +111,45 @@ public static class Instalador
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>Ids dos pacotes num arquivo do "winget export".</summary>
+    public static HashSet<string> IdsDoExport(string json)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        foreach (var fonte in doc.RootElement.GetProperty("Sources").EnumerateArray())
+            foreach (var pacote in fonte.GetProperty("Packages").EnumerateArray())
+                if (pacote.GetProperty("PackageIdentifier").GetString() is { } id) ids.Add(id);
+        return ids;
+    }
+
+    /// <summary>O que o winget reconhece como instalado neste PC. null = não deu para saber.</summary>
+    public static async Task<HashSet<string>?> Instalados()
+    {
+        if (Winget() is not { } winget) return null;
+        string arquivo = Path.Combine(Config.Pasta, "instalados.json");
+        try
+        {
+            Directory.CreateDirectory(Config.Pasta);
+            if (!Config.PodeGravar(arquivo)) return null;
+            File.Delete(arquivo);
+            var inicio = new ProcessStartInfo(winget, $"export -o \"{arquivo}\" --source winget --accept-source-agreements --disable-interactivity")
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+            };
+            using var processo = Process.Start(inicio);
+            if (processo == null) return null;
+            using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            try { await processo.WaitForExitAsync(prazo.Token); }
+            catch (OperationCanceledException) { processo.Kill(entireProcessTree: true); return null; }
+            return File.Exists(arquivo) ? IdsDoExport(await File.ReadAllTextAsync(arquivo)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
+                                      or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Comando para o cmd. Só aceita ids do catálogo. Um laço só, porque repetir o comando por app passaria
     /// do limite de 8191 caracteres do cmd quando muitos estão marcados.
