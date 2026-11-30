@@ -83,6 +83,11 @@ Pull request só testa e gera os pacotes. Mudanças apenas em `.md` ou `docs/` n
 
 A versão é a de `src/Folga/Folga.csproj`. Se ela já foi publicada, o último número sobe sozinho
 (1.0.0 vira 1.0.1). Para subir o do meio ou o primeiro, mude o `.csproj` no próprio pull request.
+## Code signing policy
+[Política de assinatura](docs/assinatura.md) · [Privacidade](docs/privacidade.txt)
+
+Pedido de assinatura ainda não aprovado: as versões atuais não são assinadas.
+
 ## Compartilhar
 Para mandar direto a alguém, use `release\Folga-x.y.z-para-amigos.zip`: ele leva o código-fonte e as licenças,
 como a GPL-3.0 exige (vale mesmo sem cobrar nada).

@@ -59,6 +59,7 @@ public partial class App
     /// <summary>Uma vez ao abrir: avisa de cada driver novo só uma vez.</summary>
     private async Task AvisarDriverNovo()
     {
+        if (!Config.UsarInternet) return;
         try
         {
             if (await ConferirDriver() is not var (_, situacao) || situacao.Nova != true) return;

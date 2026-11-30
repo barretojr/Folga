@@ -35,6 +35,7 @@ public partial class MainWindow
         ChkAvisar.IsChecked = _app.Config.AvisarMemoria;
         ChkDeck.IsChecked = _app.Config.UlanziAtivo;
         ChkAtualizar.IsChecked = _app.Config.AtualizarAoAbrir;
+        ChkInternet.IsChecked = _app.Config.UsarInternet;
 
         bool admin = Environment.IsPrivilegedProcess;
         BtnAdmin.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
@@ -130,6 +131,12 @@ public partial class MainWindow
         try { App.AbreComWindows = ChkIniciar.IsChecked == true; AjustesStatus.Text = ""; }
         catch (Exception ex) { AjustesStatus.Text = ex.Message; }
         ChkIniciar.IsChecked = App.AbreComWindows;
+    }
+
+    private void Internet_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.UsarInternet = ChkInternet.IsChecked == true;
+        _app.Config.Salvar();
     }
 
     private void AtualizarAoAbrir_Click(object sender, RoutedEventArgs e)
