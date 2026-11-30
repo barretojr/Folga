@@ -53,6 +53,7 @@ public partial class App : System.Windows.Application
         RegistrarAtalhos();
         LigarApi();
         LigarRegistroDeFps();
+        LigarAjustesDeProcesso();
 
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _relogio.Tick += (_, _) => Vigiar();
