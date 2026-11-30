@@ -224,7 +224,8 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
 
         _detalhe.Children.Add(Linha("Opção do jogo", "Como está", "Como vai ficar", cabecalho: true, muda: false));
         foreach (var o in opcoes) _detalhe.Children.Add(Linha(o.Nome, o.AtualTexto, o.NovoTexto, cabecalho: false, muda: o.Muda));
-        var nota = Pecas.Texto("A recomendação é uma estimativa pelo hardware, não um teste de desempenho. Arquivo: " + ajuste.Arquivo);
+        var nota = Pecas.Texto("A recomendação é uma estimativa pelo hardware, não um teste de desempenho. " +
+                                (ajuste.Motor == MotorDeJogo.Valheim ? @"Registro: HKCU\" : "Arquivo: ") + ajuste.Arquivo);
         nota.Margin = new Thickness(0, 10, 0, 0);
         _detalhe.Children.Add(nota);
     }

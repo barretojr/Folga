@@ -17,7 +17,7 @@ public sealed record Opcao(string Nome, string Secao, string Chave, string Atual
             ? Math.Abs(x - y) < 0.001 : a == b;
 }
 
-public enum MotorDeJogo { LeagueOfLegends, Unreal }
+public enum MotorDeJogo { LeagueOfLegends, Unreal, Valheim }
 
 public enum EstadoDoJogo { Pronto, AbraUmaVez, FormatoProprio, SemSuporte }
 
@@ -44,6 +44,28 @@ public sealed class AjusteDeJogo
         ("sg.ReflectionQuality", "Reflexos"), ("sg.PostProcessQuality", "Pós-processamento"),
         ("sg.TextureQuality", "Texturas"), ("sg.EffectsQuality", "Efeitos"), ("sg.FoliageQuality", "Vegetação"),
         ("sg.ShadingQuality", "Sombreamento"), ("sg.LandscapeQuality", "Terreno"),
+    ];
+
+    /// <summary>Onde o Valheim guarda as opções (HKCU).</summary>
+    public const string Valheim = @"Software\IronGate\Valheim";
+
+    // Opções do Valheim: nome no registro, rótulo, maior valor e o valor de cada nível (0 a 4).
+    private static readonly (string Chave, string Nome, int[] PorNivel)[] OpcoesDoValheim =
+    [
+        ("ShadowQuality", "Qualidade da sombra", [0, 1, 1, 2, 2]),
+        ("LodBias", "Distância e detalhe do desenho", [0, 1, 2, 2, 3]),
+        ("ClutterQuality", "Vegetação e objetos no chão", [0, 1, 2, 3, 3]),
+        ("PointLights", "Luzes pontuais", [0, 1, 2, 3, 3]),
+        ("PointLightShadows", "Sombras das luzes pontuais", [0, 1, 1, 2, 3]),
+        ("Lights", "Luzes de partículas", [0, 1, 1, 2, 2]),
+        ("ClothQuality", "Qualidade dos panos", [0, 0, 1, 2, 3]),
+        ("DistantShadows", "Sombras distantes", [0, 0, 1, 1, 1]),
+        ("Tesselation", "Tesselação", [0, 0, 1, 1, 1]),
+        ("SoftPart", "Partículas suaves", [0, 0, 1, 1, 1]),
+        ("SunShafts", "Raios de sol", [0, 0, 1, 1, 1]),
+        ("Bloom", "Brilho (bloom)", [0, 1, 1, 1, 1]),
+        ("DOF", "Desfoque de profundidade", [0, 0, 0, 1, 1]),
+        ("AntiAliasing", "Anti-aliasing", [0, 1, 1, 1, 1]),
     ];
 
     public string Arquivo { get; }
@@ -77,6 +99,10 @@ public sealed class AjusteDeJogo
                     ? new Exame(EstadoDoJogo.Pronto, "League of Legends", new AjusteDeJogo(lol, MotorDeJogo.LeagueOfLegends, pastaDeCopias))
                     : new Exame(EstadoDoJogo.AbraUmaVez, "League of Legends");
             }
+            if (jogo.Nome == "Valheim")
+                return RegistroDoUnity.Existe(Valheim)
+                    ? new Exame(EstadoDoJogo.Pronto, "Unity", new AjusteDeJogo(Valheim, MotorDeJogo.Valheim, pastaDeCopias))
+                    : new Exame(EstadoDoJogo.AbraUmaVez, "Unity");
             if (!Directory.Exists(jogo.Pasta)) return new Exame(EstadoDoJogo.SemSuporte, "");
 
             bool valorant = jogo.Loja == "Riot" && jogo.Nome == "VALORANT";
@@ -129,7 +155,7 @@ public sealed class AjusteDeJogo
     public List<Opcao> Comparar(int nivel)
     {
         nivel = Math.Clamp(nivel, 0, Niveis.Length - 1);
-        var valores = Ler(File.ReadAllLines(Arquivo));
+        var valores = Motor == MotorDeJogo.Valheim ? RegistroDoUnity.Ler(Arquivo) : Ler(File.ReadAllLines(Arquivo));
         var saida = new List<Opcao>();
 
         void Somar(string nome, string secao, string chave, int novo, Func<string, string> texto)
@@ -144,7 +170,16 @@ public sealed class AjusteDeJogo
         static string DaLista(string[] nomes, string v) => int.TryParse(v, out int i) && i >= 0 && i < nomes.Length ? nomes[i] : v;
         static string Ligado(string v) => v == "1" ? "Ligado" : v == "0" ? "Desligado" : v;
 
-        if (Motor == MotorDeJogo.LeagueOfLegends)
+        if (Motor == MotorDeJogo.Valheim)
+        {
+            string[] nomes = ["Baixo", "Médio", "Alto", "Muito alto"];
+            foreach (var (chave, nome, porNivel) in OpcoesDoValheim)
+            {
+                int topo = porNivel[^1];
+                Somar(nome, "", chave, porNivel[nivel], v => topo == 1 ? Ligado(v) : DaLista(nomes, v));
+            }
+        }
+        else if (Motor == MotorDeJogo.LeagueOfLegends)
         {
             Somar("Qualidade dos personagens", "Performance", "CharacterQuality", nivel, v => DaLista(Quantidade, v));
             Somar("Qualidade do cenário", "Performance", "EnvironmentQuality", nivel, v => DaLista(Quantidade, v));
@@ -207,6 +242,11 @@ public sealed class AjusteDeJogo
 
     private void Gravar(Dictionary<(string, string), string> novos)
     {
+        if (Motor == MotorDeJogo.Valheim)
+        {
+            RegistroDoUnity.Gravar(Arquivo, novos.ToDictionary(p => p.Key.Item2, p => p.Value));
+            return;
+        }
         if (!Config.PodeGravar(Arquivo)) throw new UnauthorizedAccessException("O arquivo de opções é um link.");
         if (new FileInfo(Arquivo).IsReadOnly) throw new UnauthorizedAccessException("O arquivo de opções está como somente leitura.");
 
