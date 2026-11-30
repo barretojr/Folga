@@ -183,6 +183,15 @@
                 <TextBlock x:Name="AvisoModo" DockPanel.Dock="Top" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
 
                 <ListBox x:Name="ListaRegras" ItemContainerStyle="{StaticResource Linha}">
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource Destaque}" Margin="8,18,0,6"/>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -196,6 +205,7 @@
                                 <StackPanel Grid.Column="1" Margin="0,0,16,0">
                                     <TextBlock Text="{Binding Titulo}" FontSize="13.5" TextWrapping="Wrap"/>
                                     <TextBlock Text="{Binding Impacto}" Style="{StaticResource Apagado}"/>
+                                    <TextBlock Text="{Binding Local}" Style="{StaticResource Apagado}" Foreground="{DynamicResource Faint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Local}"/>
                                     <TextBlock Text="{Binding Aviso}" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource Aviso}" Visibility="{Binding AvisoVisivel}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
