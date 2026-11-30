@@ -11,6 +11,18 @@ public static class Dialogo
     public static bool Perguntar(Window dono, string titulo, string texto, string sim) =>
         Criar(dono, titulo, texto, sim).ShowDialog() == true;
 
+    /// <summary>Responde "não" sozinho se ninguém clicar: serve para quando a tela pode ter apagado.</summary>
+    public static bool PerguntarComPrazo(Window dono, string titulo, string texto, string sim, TimeSpan prazo)
+    {
+        var janela = Criar(dono, titulo, texto, sim);
+        var relogio = new System.Windows.Threading.DispatcherTimer { Interval = prazo };
+        relogio.Tick += (_, _) => { relogio.Stop(); janela.Close(); };
+        relogio.Start();
+        bool resposta = janela.ShowDialog() == true;
+        relogio.Stop();
+        return resposta;
+    }
+
     internal static Window Criar(Window? dono, string titulo, string texto, string sim)
     {
         Style E(string chave) => (Style)System.Windows.Application.Current.FindResource(chave);

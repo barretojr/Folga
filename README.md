@@ -56,6 +56,7 @@ dotnet run --project src\Folga
 ```
 
 ## Publicar no GitHub
+A versão em `src/Folga/Folga.csproj` é a próxima a lançar; a tag precisa ter o mesmo número.
 Envie uma tag (`git tag v0.2.0` e `git push origin v0.2.0`). O workflow `.github/workflows/publicar.yml` testa,
 gera os pacotes e cria a release com a versão portátil e o instalador.
 

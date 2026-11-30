@@ -165,14 +165,64 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
                 System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
                 "https://www.testufo.com") { UseShellExecute = false })?.Dispose())));
         tudo.Children.Add(_monitor);
+        _subir = Pecas.Botao("Usar o máximo", SubirMonitor, forte: true);
+        _linhaSubir = Pecas.Linha("Subir os hertz do monitor", "Se a tela não aparecer, espere 15 segundos que volta sozinho.", _subir);
+        tudo.Children.Add(_linhaSubir);
+
+        tudo.Children.Add(Pecas.Secao("Subir a taxa do mouse"));
+        tudo.Children.Add(Pecas.Texto("O Windows não muda isso: é pelo programa do fabricante ou por um botão no próprio mouse."));
+        tudo.Children.Add(_marcas);
 
         Content = Pecas.Rolagem(tudo);
         _relogio.Tick += (_, _) => AtualizarMouse();
         Unloaded += (_, _) => PararMouse();
     }
 
+    private readonly StackPanel _marcas = new();
+    private System.Windows.Controls.Button _subir = null!;
+    private Border _linhaSubir = null!;
+
+    private void SubirMonitor()
+    {
+        var antes = Monitores.Principal();
+        if (antes.Maximo <= antes.Atual + 1 || Window.GetWindow(this) is not { } dono) return;
+        if (!Hertz.Aplicar(antes.Maximo, gravar: false)) { _status.Text = "O Windows recusou essa taxa."; return; }
+        bool manter = false;
+        try
+        {
+            manter = Dialogo.PerguntarComPrazo(dono, $"Manter {antes.Maximo} Hz?",
+                "Se não responder em 15 segundos, volta para como estava.", "Manter", TimeSpan.FromSeconds(15));
+            if (manter) manter = Hertz.Aplicar(antes.Maximo, gravar: true);
+        }
+        finally { if (!manter) Hertz.Restaurar(); }
+        Mostrar();
+        _status.Text = manter ? $"Monitor em {antes.Maximo} Hz." : $"Voltei para {antes.Atual} Hz.";
+    }
+
+    private void MostrarMarcas()
+    {
+        _marcas.Children.Clear();
+        foreach (var marca in Hertz.Mouses())
+        {
+            if (marca.Winget is not { } id)
+            {
+                _marcas.Children.Add(Pecas.Texto($"Mouse USB {marca.Vid}: {marca.Nome}. Veja o programa ou o manual do fabricante."));
+                continue;
+            }
+            _marcas.Children.Add(Pecas.Linha($"Mouse {marca.Nome}", "Instale o programa e escolha a taxa nele.",
+                Pecas.Botao("Instalar programa", () =>
+                {
+                    if (Instalador.Winget() is not { } winget) { _status.Text = "Não achei o winget."; return; }
+                    Reparos.Abrir($"\"{winget}\" install --id {id} --exact --source winget --accept-source-agreements --accept-package-agreements", precisaAdmin: false);
+                })));
+        }
+    }
+
     public void Mostrar()
     {
+        MostrarMarcas();
+        var tela = Monitores.Principal();
+        _linhaSubir.Visibility = tela.Maximo > tela.Atual + 1 ? Visibility.Visible : Visibility.Collapsed;
         var m = Monitores.Principal();
         _monitor.Text = m.Atual == 0 ? "" : $"Tela principal: {m.Largura}×{m.Altura} a {m.Atual} Hz" +
             (m.Maximo > m.Atual + 1 ? $". Ela aceita {m.Maximo} Hz: mude em Configurações > Tela > Configurações de vídeo avançadas." : " (o máximo nesta resolução).");
