@@ -23,6 +23,10 @@ public class DriverEFalhasTests
     }
 
     [Fact]
+    public void InstalaOPawnIoPelaFonteOficialSemJanela() =>
+        Assert.Contains("--id namazso.PawnIO --exact --source winget --silent", PawnIo.ArgumentosDoWinget);
+
+    [Fact]
     public void RelatorioNaoLevaNomeDeUsuarioNemDoPc()
     {
         string limpo = Falhas.Limpar(@"em C:\Users\maria\Documents\x.cs no PC-DA-SALA por maria; C:\Users\outro\y",

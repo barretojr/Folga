@@ -9,6 +9,31 @@ public partial class App
 {
     private Sobreposicao? _sobreposicao;
 
+    /// <summary>Pergunta (ou avisa, se abriu na bandeja) a cada abertura enquanto o driver não estiver instalado.</summary>
+    private async Task OferecerPawnIo(bool naBandeja)
+    {
+        if (PawnIo.Instalado()) return;
+        if (naBandeja || _janela == null)
+        {
+            _bandeja?.Avisar("Falta o driver dos sensores", "Abra o Folga e vá em Sensores para instalar o PawnIO.");
+            return;
+        }
+        if (!Dialogo.Perguntar(_janela, "Instalar o driver dos sensores?",
+                "Sem o PawnIO o Folga não lê temperatura, consumo e clock da CPU nem as ventoinhas.\n\n" +
+                "É um programa gratuito de outro autor (namazso.eu), instalado pelo winget. O Windows vai pedir permissão.",
+                "Instalar")) return;
+        _bandeja?.Avisar("Instalando o PawnIO", "Pode levar um minuto.");
+        _bandeja?.Avisar("PawnIO", await InstalarPawnIo());
+    }
+
+    /// <returns>frase com o que aconteceu</returns>
+    public async Task<string> InstalarPawnIo()
+    {
+        if (!await PawnIo.Instalar()) return "Não consegui instalar. Baixe em pawnio.eu e abra o Folga de novo.";
+        Sensores.Dispose(); // reabre os sensores já com o driver
+        return Environment.IsPrivilegedProcess ? "PawnIO instalado." : "PawnIO instalado. Os sensores da CPU ainda pedem o Folga como administrador.";
+    }
+
     public bool MonitorLigado => _sobreposicao != null;
     public event Action? MonitorMudou;
 

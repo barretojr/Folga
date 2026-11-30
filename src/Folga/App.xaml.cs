@@ -39,6 +39,13 @@ public partial class App : System.Windows.Application
         if (e.Args is ["--reabrir", var saida]) { _ = TestarReaberturaAsync(saida); return; }
 #endif
 
+        // Chamado pelo instalador: só instala o driver dos sensores e sai.
+        if (e.Args is ["--instalar-pawnio"])
+        {
+            _ = Task.Run(() => PawnIo.Instalar()).ContinueWith(t => Dispatcher.Invoke(() => Shutdown(t is { IsCompletedSuccessfully: true, Result: true } ? 0 : 1)));
+            return;
+        }
+
         if (!SouAPrimeira()) { Shutdown(); return; }
 
         _bandeja = new Bandeja(MostrarPainel, () => _ = FecharGrupoAsync(avisar: true), Shutdown);
@@ -54,6 +61,7 @@ public partial class App : System.Windows.Application
         if (!e.Args.Contains("--tray")) MostrarPainel();
         IniciarAtualizacao(e.Args.Contains("--tray"));
         _ = AvisarDriverNovo();
+        _ = Dispatcher.InvokeAsync(() => OferecerPawnIo(e.Args.Contains("--tray")), DispatcherPriority.ApplicationIdle);
     }
 
     private bool SouAPrimeira()

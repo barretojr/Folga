@@ -44,6 +44,10 @@ grava só chaves que já existem, recusa com o jogo aberto e guarda os valores o
 - **Monitor de quadros** (`Ctrl+Alt+F11` ou aba Jogos): FPS, 1% low, tempo de quadro e temperaturas por cima de jogos em janela ou janela sem borda. FPS exige administrador. Nada é injetado no jogo.
 - **Erros do app:** o relatório fica em `%AppData%\Folga\falhas`, sem nome de usuário nem do PC, e só sai se a pessoa enviar.
 
+## Driver dos sensores (PawnIO)
+Temperatura, consumo e clock da CPU e ventoinhas precisam do [PawnIO](https://pawnio.eu), de outro autor. O instalador o instala
+pelo winget (opção marcada) e o app oferece ao abrir enquanto faltar. Mesmo com ele, esses sensores pedem administrador.
+
 ## Cuidados ao fechar
 - Primeiro pede para fechar (como o X). Launchers e overlays do grupo são encerrados se continuarem escondidos.
 - Outros apps só são encerrados à força sem janela visível ou quando você confirma.

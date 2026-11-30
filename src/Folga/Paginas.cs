@@ -53,6 +53,11 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
     private readonly System.Windows.Controls.Primitives.UniformGrid _blocos = new() { Columns = 3, Margin = new Thickness(0, 14, 0, 0) };
     private readonly StackPanel _lista = new();
     private readonly TextBlock _status = Pecas.Texto("Detectando o hardware…");
+    private readonly Button _instalar = new()
+    {
+        Content = "Instalar o PawnIO (sensores da CPU)", Style = Pecas.Estilo("BotaoForte"),
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
+    };
     private App? _app;
     private bool _lendo;
 
@@ -61,6 +66,17 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
         var tudo = new StackPanel();
         tudo.Children.Add(Pecas.Titulo("Sensores do PC"));
         tudo.Children.Add(_status);
+        _instalar.Click += async (_, _) =>
+        {
+            if (_app == null) return;
+            _instalar.IsEnabled = false;
+            _instalar.Content = "Instalando…";
+            string resultado = await _app.InstalarPawnIo();
+            _instalar.Content = Core.PawnIo.Instalado() ? resultado : "Tentar instalar o PawnIO de novo";
+            _instalar.IsEnabled = !Core.PawnIo.Instalado();
+        };
+        _instalar.Visibility = Core.PawnIo.Instalado() ? Visibility.Collapsed : Visibility.Visible;
+        tudo.Children.Add(_instalar);
         if (!Environment.IsPrivilegedProcess)
         {
             var admin = Pecas.Botao("Reabrir como administrador", () => _app?.ReabrirComoAdministrador(), forte: true);
@@ -105,7 +121,8 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
                 new("Ventoinha", r.FanRpm, " RPM", 3000), new("FPS", fps == null ? null : (float)fps.Atual, "", 240));
             _status.Text = !Environment.IsPrivilegedProcess
                 ? "Sem permissão de administrador o Windows não deixa ler temperatura, consumo e clock da CPU, ventoinha, disco e FPS. A versão instalada já abre assim."
-                : r.CpuTemp == null ? "Sem temperatura da CPU: instale o driver PawnIO (winget install namazso.PawnIO)."
+                : !Core.PawnIo.Instalado() ? "Falta o driver PawnIO: sem ele não há temperatura, consumo e clock da CPU nem ventoinhas."
+                : r.CpuTemp == null ? "O processador não informou a temperatura."
                 : $"{tudo.Count} sensores, atualizando a cada 2 s.";
             if (_lista.IsVisible)
             {
