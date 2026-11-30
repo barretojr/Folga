@@ -1,25 +1,30 @@
 name: Publicar
 
-# Ao enviar uma tag como v0.7.0 (ou rodar manualmente com criar_release=true),
-# testa, gera as duas versões e cria a release. Versões v0.* viram pré-release; v1.0.0+ vira release final.
+# Todo envio para a main publica uma release. Pull request só testa e gera os pacotes (para validar antes do merge).
+# A versão é a do Folga.csproj; se ela já saiu, soma 1 no último número da maior tag.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']   # mudança só de texto não vira atualização para quem usa
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      criar_release:
-        description: 'Criar release no GitHub com a versão do Folga.csproj'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
+
+# Uma release por vez, para duas não escolherem o mesmo número.
+concurrency:
+  group: publicar-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  cancel-in-progress: false
 
 jobs:
   publicar:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # precisa das tags para escolher a versão
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -28,48 +33,43 @@ jobs:
       - name: Instalar o Inno Setup
         run: choco install innosetup --no-progress -y
 
+      - name: Escolher a versão
+        id: versao
+        shell: powershell
+        run: |
+          $versao = [version]([xml](Get-Content 'src\Folga\Folga.csproj')).SelectSingleNode('//Version').InnerText
+          $ultima = git tag -l 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
+                    ForEach-Object { [version]$_.Substring(1) } | Sort-Object | Select-Object -Last 1
+          if ($ultima -and $versao -le $ultima) { $versao = [version]::new($ultima.Major, $ultima.Minor, $ultima.Build + 1) }
+          "Versão: $versao"
+          Add-Content $env:GITHUB_OUTPUT "numero=$versao"
+
       - name: Testar e gerar os pacotes
-        id: pacotes
         shell: powershell
         # Os testes com janela dependem de uma área de trabalho de verdade e ficam de fora aqui.
-        run: |
-          $extras = @{ FiltroDeTestes = 'Categoria!=Janela' }
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            $versao = $env:GITHUB_REF_NAME.TrimStart('v')
-            $extras.Versao = $versao
-          } else {
-            $versao = ([xml](Get-Content 'src\Folga\Folga.csproj')).SelectSingleNode('//Version').InnerText
-          }
-          Add-Content $env:GITHUB_OUTPUT "tag=v$versao"
-          ./publicar.ps1 @extras
+        run: ./publicar.ps1 -Versao '${{ steps.versao.outputs.numero }}' -FiltroDeTestes 'Categoria!=Janela'
 
       - name: Criar a release
-        if: github.ref_type == 'tag' || inputs.criar_release == true
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.pacotes.outputs.tag }}
-          COMMIT: ${{ github.sha }}
-          REF_TYPE: ${{ github.ref_type }}
+          TAG: v${{ steps.versao.outputs.numero }}
         run: |
           flags=()
-          if [[ "$TAG" == v0.* ]]; then
-            flags+=(--prerelease)
-          fi
-          if [[ "$REF_TYPE" != "tag" ]]; then
-            flags+=(--target "$COMMIT")
-          fi
+          if [[ "$TAG" == v0.* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" \
             release/Folga-*-portatil.exe \
             release/Folga-*-instalador.exe \
             release/Folga-*-codigo-fonte.zip \
             release/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
             --title "Folga $TAG" \
             --generate-notes \
             ${flags[@]+"${flags[@]}"}
 
       - name: Guardar os pacotes
-        if: github.ref_type != 'tag' && inputs.criar_release != true
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: pacotes

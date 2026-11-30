@@ -63,10 +63,11 @@ dotnet run --project src\Folga
 O app se atualiza pelas releases do GitHub. Veja [docs/atualizacao.md](docs/atualizacao.md).
 
 ## Publicar no GitHub
-A versão em `src/Folga/Folga.csproj` é a próxima a lançar; a tag precisa ter o mesmo número.
-Envie uma tag (`git tag v1.0.0` e `git push origin v1.0.0`) ou rode o workflow `Publicar` no GitHub marcando `criar_release`.
-Versões `v0.x.y` são publicadas como pré-release; a partir da `v1.0.0`, como release final.
+Todo merge na `main` publica uma release sozinho (workflow `Publicar`), e quem usa o app recebe a atualização.
+Pull request só testa e gera os pacotes. Mudanças apenas em `.md` ou `docs/` não publicam nada.
 
+A versão é a de `src/Folga/Folga.csproj`. Se ela já foi publicada, o último número sobe sozinho
+(1.0.0 vira 1.0.1). Para subir o do meio ou o primeiro, mude o `.csproj` no próprio pull request.
 ## Compartilhar
 Para mandar direto a alguém, use `release\Folga-x.y.z-para-amigos.zip`: ele leva o código-fonte e as licenças,
 como a GPL-3.0 exige (vale mesmo sem cobrar nada).
