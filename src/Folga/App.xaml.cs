@@ -57,6 +57,7 @@ public partial class App : System.Windows.Application
 
         if (!e.Args.Contains("--tray")) MostrarPainel();
         IniciarAtualizacao(e.Args.Contains("--tray"));
+        _ = AvisarDriverNovo();
     }
 
     private bool SouAPrimeira()
