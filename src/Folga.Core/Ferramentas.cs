@@ -1,4 +1,4 @@
-// Catálogo por winget e teste de velocidade inspirados em AppInstaller.cs e NetworkTest.cs do ResetExplode (MIT, © Gustavo).
+// Boost, instalação pelo winget, reparos do Windows, velocidade da internet, monitor e mouse.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -192,45 +192,58 @@ public static class Reparos
     }
 }
 
-/// <summary>Velocidade de download e upload usando o servidor público speed.cloudflare.com. Nada é gravado no disco.</summary>
+/// <summary>Velocidade da internet com o servidor de teste público da Cloudflare. Nada é gravado em disco.</summary>
 public static class Velocidade
 {
+    private const string Servidor = "https://speed.cloudflare.com/";
+    private const int Conexoes = 4, Bloco = 25_000_000, Envio = 4_000_000;
+
+    /// <returns>megabits por segundo, ou 0 quando não deu para falar com o servidor</returns>
     public static async Task<double> Medir(bool upload, int segundos = 8, CancellationToken ct = default)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(segundos + 10) };
+        using var cliente = new HttpClient { BaseAddress = new Uri(Servidor), Timeout = TimeSpan.FromSeconds(segundos + 15) };
+        cliente.DefaultRequestHeaders.UserAgent.ParseAdd("Folga");
         using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
         prazo.CancelAfter(TimeSpan.FromSeconds(segundos));
-        long total = 0;
+
+        long bytes = 0;
         var relogio = Stopwatch.StartNew();
-        var carga = new byte[upload ? 1_000_000 : 0];
-        await Task.WhenAll(Enumerable.Range(0, upload ? 3 : 4).Select(async _ =>
+
+        // Várias conexões juntas: uma só não enche uma internet rápida.
+        async Task Puxar()
         {
-            var buffer = new byte[81920];
-            try
+            var sobra = new byte[81920];
+            while (!prazo.IsCancellationRequested)
             {
-                while (!prazo.IsCancellationRequested)
-                {
-                    if (upload)
-                    {
-                        using var r = await http.PostAsync("https://speed.cloudflare.com/__up", new ByteArrayContent(carga), prazo.Token);
-                        r.EnsureSuccessStatusCode();
-                        Interlocked.Add(ref total, carga.Length);
-                    }
-                    else
-                    {
-                        using var r = await http.GetAsync("https://speed.cloudflare.com/__down?bytes=25000000",
-                                                          HttpCompletionOption.ResponseHeadersRead, prazo.Token);
-                        r.EnsureSuccessStatusCode();
-                        await using var fluxo = await r.Content.ReadAsStreamAsync(prazo.Token);
-                        int n;
-                        while ((n = await fluxo.ReadAsync(buffer, prazo.Token)) > 0) Interlocked.Add(ref total, n);
-                    }
-                }
+                using var resposta = await cliente.GetAsync($"__down?bytes={Bloco}", HttpCompletionOption.ResponseHeadersRead, prazo.Token);
+                resposta.EnsureSuccessStatusCode();
+                await using var fluxo = await resposta.Content.ReadAsStreamAsync(prazo.Token);
+                int lidos;
+                while ((lidos = await fluxo.ReadAsync(sobra, prazo.Token)) > 0) Interlocked.Add(ref bytes, lidos);
             }
-            catch (Exception e) when (e is OperationCanceledException or HttpRequestException or IOException) { }
-        }));
+        }
+
+        async Task Empurrar()
+        {
+            var carga = new byte[Envio];
+            while (!prazo.IsCancellationRequested)
+            {
+                using var conteudo = new ByteArrayContent(carga);
+                using var resposta = await cliente.PostAsync("__up", conteudo, prazo.Token);
+                resposta.EnsureSuccessStatusCode();
+                Interlocked.Add(ref bytes, carga.Length); // só conta o que o servidor confirmou
+            }
+        }
+
+        async Task Conexao()
+        {
+            try { await (upload ? Empurrar() : Puxar()); }
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException) { }
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, Conexoes).Select(_ => Conexao()));
         ct.ThrowIfCancellationRequested();
-        return total * 8 / 1e6 / relogio.Elapsed.TotalSeconds; // megabits por segundo
+        return Interlocked.Read(ref bytes) * 8 / 1e6 / Math.Max(0.001, relogio.Elapsed.TotalSeconds);
     }
 }
 
