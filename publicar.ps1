@@ -20,8 +20,16 @@ if (-not $iscc) { throw 'Inno Setup 6 não encontrado. Instale com: winget insta
 
 $testes = @('test', 'Folga.sln')
 if ($FiltroDeTestes) { $testes += '--filter', $FiltroDeTestes }
-dotnet @testes
-if ($LASTEXITCODE) { throw 'Os testes falharam: nada foi publicado.' }
+# No GitHub o registro completo pede login: o motivo da falha vai também para o resumo da execução.
+function Mostrar-NoGitHub($saida) {
+    if (-not $env:GITHUB_ACTIONS) { return }
+    $saida | Select-String '\[FAIL\]|: error |Error Message|Mensagem de Erro' -Context 0, 4 | Select-Object -First 8 | ForEach-Object {
+        '::error::' + ((@($_.Line) + $_.Context.PostContext) -join ' | ').Replace('%', '%25')
+    }
+}
+
+dotnet @testes | Tee-Object -Variable saidaDosTestes
+if ($LASTEXITCODE) { Mostrar-NoGitHub $saidaDosTestes; throw 'Os testes falharam: nada foi publicado.' }
 
 # Apaga só o que este script gera (nunca a pasta inteira, que pode ter outras coisas).
 New-Item -ItemType Directory -Force $Saida | Out-Null
@@ -36,8 +44,8 @@ function Publicar-Variante([string]$instalavel, [string]$destino, [string[]]$ext
         if (Test-Path "$raiz\$d") { Remove-Item "$raiz\$d" -Recurse -Force }
     }
     dotnet publish src\Folga\Folga.csproj -c Release -r win-x64 --self-contained "-p:Version=$Versao" `
-        "-p:Instalavel=$instalavel" -p:DebugType=none -p:DebugSymbols=false @extras -o $destino
-    if ($LASTEXITCODE) { throw 'A publicação falhou.' }
+        "-p:Instalavel=$instalavel" -p:DebugType=none -p:DebugSymbols=false @extras -o $destino | Tee-Object -Variable saidaDaCompilacao
+    if ($LASTEXITCODE) { Mostrar-NoGitHub $saidaDaCompilacao; throw 'A publicação falhou.' }
 }
 
 function Confirmar-Nivel([string]$exe, [bool]$admin) {
@@ -60,7 +68,8 @@ if ($LASTEXITCODE) { throw 'O Inno Setup falhou.' }
 
 # Código-fonte: tudo menos o que é gerado.
 $fonte = "$montagem\fonte"
-$ignorar = '\\(bin|obj|dist|release|\.vs|\.git)\\'
+# "(\\|$)": numa cópia de trabalho (git worktree) o .git é um arquivo, não uma pasta.
+$ignorar = '\\(bin|obj|dist|release|\.vs|\.git)(\\|$)'
 Get-ChildItem $raiz -Recurse -File -Force | Where-Object { $_.FullName.Substring($raiz.Length) -notmatch $ignorar } | ForEach-Object {
     $destino = Join-Path $fonte $_.FullName.Substring($raiz.Length + 1)
     New-Item -ItemType Directory -Force (Split-Path $destino) | Out-Null
