@@ -1,151 +1,127 @@
-// Listas de pastas protegidas baseadas no MangoDisk (GPL-3.0, © harry0703).
 namespace Folga.Core;
 
-/// <summary>Pastas-base que as regras podem usar. Os testes trocam por pastas de mentira.</summary>
+/// <summary>Pastas conhecidas do computador. Os testes montam um de mentira.</summary>
 public sealed record Pastas(string Home, string Temp, string LocalAppData, string RoamingAppData, string ProgramData)
 {
-    /// <summary>Pastas pessoais: nenhuma limpeza entra nelas.</summary>
     public IReadOnlyList<string> Pessoais { get; init; } = [];
-    public string Downloads => Path.Combine(Home, "Downloads");
-    /// <summary>Pasta do Windows: só as regras de administrador, com caminhos fixos, entram nela.</summary>
-    public string Windows { get; init; } = "";
-    /// <summary>Pastas do sistema que nunca podem ser o alvo de uma limpeza.</summary>
     public IReadOnlyList<string> DoSistema { get; init; } = [];
+    public string Windows { get; init; } = "";
+    public string Downloads => Path.Combine(Home, "Downloads");
+
+    public string De(PastaBase pasta) => pasta switch
+    {
+        PastaBase.Local => LocalAppData,
+        PastaBase.Roaming => RoamingAppData,
+        PastaBase.ProgramData => ProgramData,
+        PastaBase.Temp => Temp,
+        PastaBase.Downloads => Downloads,
+        PastaBase.Windows => Windows,
+        _ => throw new ArgumentOutOfRangeException(nameof(pasta)),
+    };
 
     public static Pastas Atuais()
     {
-        static string E(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
-        return new Pastas(
-            E(Environment.SpecialFolder.UserProfile),
-            Normalizar(Path.GetTempPath()),
-            E(Environment.SpecialFolder.LocalApplicationData),
-            E(Environment.SpecialFolder.ApplicationData),
-            E(Environment.SpecialFolder.CommonApplicationData))
+        static string De(Environment.SpecialFolder pasta)
         {
-            Windows = E(Environment.SpecialFolder.Windows),
-            Pessoais =
-            [
-                E(Environment.SpecialFolder.MyDocuments), E(Environment.SpecialFolder.DesktopDirectory),
-                E(Environment.SpecialFolder.MyPictures), E(Environment.SpecialFolder.MyVideos),
-                E(Environment.SpecialFolder.MyMusic),
-            ],
-            DoSistema =
-            [
-                E(Environment.SpecialFolder.Windows), E(Environment.SpecialFolder.System),
-                E(Environment.SpecialFolder.ProgramFiles), E(Environment.SpecialFolder.ProgramFilesX86),
-            ],
+            string caminho = Environment.GetFolderPath(pasta);
+            return caminho.Length == 0 ? "" : Normalizar(caminho);
+        }
+
+        static string[] Varias(params Environment.SpecialFolder[] pastas) =>
+            pastas.Select(De).Where(c => c.Length > 0).ToArray();
+
+        return new Pastas(De(Environment.SpecialFolder.UserProfile), Normalizar(Path.GetTempPath()),
+                          De(Environment.SpecialFolder.LocalApplicationData), De(Environment.SpecialFolder.ApplicationData),
+                          De(Environment.SpecialFolder.CommonApplicationData))
+        {
+            Pessoais = Varias(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.DesktopDirectory,
+                              Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic,
+                              Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.Favorites),
+            DoSistema = Varias(Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles,
+                               Environment.SpecialFolder.ProgramFilesX86),
+            Windows = De(Environment.SpecialFolder.Windows),
         };
     }
 
-    /// <summary>Expande nomes curtos (NOMELO~1) e tira a barra do fim.</summary>
-    public static string Normalizar(string caminho)
-    {
-        string c = Path.TrimEndingDirectorySeparator(Path.GetFullPath(caminho));
-        if (!c.Contains('~')) return c;
-        var sb = new System.Text.StringBuilder(1024);
-        return GetLongPathName(c, sb, sb.Capacity) is > 0 and < 1024 ? sb.ToString() : c;
-    }
-
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-    private static extern int GetLongPathName(string curto, System.Text.StringBuilder longo, int tamanho);
-
-    public string Variavel(string nome) => nome switch
-    {
-        "${home}" => Home,
-        "${temp}" => Temp,
-        "${local_app_data}" => LocalAppData,
-        "${roaming_app_data}" => RoamingAppData,
-        "${program_data}" => ProgramData,
-        "${windows}" => Windows,
-        _ => throw new FormatException($"variável desconhecida: {nome}"),
-    };
+    public static string Normalizar(string caminho) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(caminho));
 }
 
 public static class Protecao
 {
-    private static readonly HashSet<string> RaizesDoPerfil = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".ansible", ".aws", ".azure", ".config", ".docker", ".env", ".gcloud", ".git-credentials", ".gnupg", ".idea",
-        ".kube", ".netrc", ".password-store", ".ssh", ".vscode", "backup", "backups", "box", "code",
-        "creative cloud files", "dev", "dropbox", "google drive", "icloud drive", "my virtual machines", "nextcloud",
-        "onedrive", "owncloud", "projects", "repos", "repositories", "saved games", "source", "src", "sync",
-        "virtualbox vms", "vms", "workspace", "workspaces",
-    };
+    private const FileAttributes AbrirBaixa = (FileAttributes)0x00040000, LerBaixa = (FileAttributes)0x00400000;
 
-    private static readonly HashSet<string> Repositorio = new(StringComparer.OrdinalIgnoreCase) { ".git", ".hg", ".svn", ".bzr" };
+    private static readonly HashSet<string> Repositorios = new(StringComparer.OrdinalIgnoreCase) { ".git", ".hg", ".svn" };
+    private static readonly HashSet<string> Segredos = new(StringComparer.OrdinalIgnoreCase)
+        { ".ssh", ".gnupg", ".aws", ".azure", ".kube" };
 
-    public static bool EhRepositorio(string nome) => Repositorio.Contains(nome);
+    private static readonly string[] GuardamDeTudo =
+        ["Microsoft", "Microsoft/Windows", "Packages", "Programs"];
 
-    /// <summary>caminho é filho (em qualquer nível) de pasta.</summary>
+    public static bool EhRepositorio(string nome) => Repositorios.Contains(nome);
+
+    /// <summary>O caminho é a própria pasta ou está dentro dela.</summary>
     public static bool Dentro(string caminho, string pasta)
     {
-        if (string.IsNullOrEmpty(pasta)) return false;
-        string p = Path.TrimEndingDirectorySeparator(pasta) + Path.DirectorySeparatorChar;
-        return Path.GetFullPath(caminho).StartsWith(p, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool Igual(string a, string b) =>
-        a.Length > 0 && b.Length > 0 &&
-        Path.TrimEndingDirectorySeparator(a).Equals(Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Uma pasta pode ser raiz de limpeza?</summary>
-    public static bool RaizPermitida(string raiz, string regraId, Pastas pastas)
-    {
-        if (!Path.IsPathFullyQualified(raiz)) return false;
-        string r = Path.TrimEndingDirectorySeparator(Path.GetFullPath(raiz));
-        if (Igual(r, Path.GetPathRoot(r) ?? "")) return false;
-
-        // Regras de administrador: só e exatamente as pastas escritas no programa.
-        if (regraId.StartsWith(RegrasDoSistema.Prefixo, StringComparison.Ordinal))
-            return RegrasDoSistema.Raizes(regraId, pastas).Any(x => Igual(r, x));
-
-        // Única exceção dentro de Downloads: downloads parciais abandonados (o filtro da regra restringe).
-        bool parciais = regraId == "system.stale-partial-downloads" && Igual(r, pastas.Downloads);
-
-        // Nunca uma pasta inteira importante, nem algo acima dela.
-        string[] importantes =
-        [
-            pastas.Home, pastas.LocalAppData, pastas.RoamingAppData, pastas.ProgramData, pastas.Downloads,
-            .. pastas.Pessoais, .. pastas.DoSistema,
-        ];
-        foreach (var i in importantes)
-        {
-            if (parciais && Igual(i, pastas.Downloads)) continue;
-            if (Igual(r, i) || Dentro(i, r)) return false;
-        }
-        if (pastas.Pessoais.Any(p => Dentro(r, p))) return false;
-        if (Dentro(r, pastas.Downloads)) return false;
-        if (pastas.DoSistema.Any(s => Dentro(r, s))) return false;
-
-        var partes = r.Split(Path.DirectorySeparatorChar);
-        if (partes.Any(EhRepositorio)) return false;
-        if (Dentro(r, pastas.Home))
-        {
-            string primeiro = Path.GetRelativePath(pastas.Home, r).Split(Path.DirectorySeparatorChar)[0];
-            if (RaizesDoPerfil.Contains(primeiro) || primeiro.StartsWith("OneDrive - ", StringComparison.OrdinalIgnoreCase))
-                return false;
-        }
-        return true;
+        if (caminho.Length == 0 || pasta.Length == 0) return false;
+        string c = Pastas.Normalizar(caminho), p = Pastas.Normalizar(pasta);
+        if (c.Equals(p, StringComparison.OrdinalIgnoreCase)) return true;
+        if (!Path.EndsInDirectorySeparator(p)) p += Path.DirectorySeparatorChar;
+        return c.StartsWith(p, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
-    /// Nenhuma pasta abaixo de "base" até "pasta" (inclusive) é atalho, junção ou espelho de nuvem.
-    /// Evita que a limpeza siga um link para fora do lugar.
+    /// Decide se uma pasta pode ser alvo de limpeza. Regras comuns só alcançam AppData, ProgramData e Temp;
+    /// as de administrador, só as próprias pastas fixas.
+    /// </summary>
+    public static bool RaizPermitida(string raiz, string regraId, Pastas pastas)
+    {
+        if (!Path.IsPathFullyQualified(raiz)) return false;
+        string alvo = Pastas.Normalizar(raiz);
+        if (Igual(alvo, Path.GetPathRoot(alvo)!)) return false;
+
+        if (regraId.StartsWith(RegrasDoSistema.Prefixo, StringComparison.Ordinal))
+            return RegrasDoSistema.Raizes(regraId, pastas).Any(r => Igual(alvo, r));
+
+        if (alvo.Split(Path.DirectorySeparatorChar).Any(t => Repositorios.Contains(t) || Segredos.Contains(t))) return false;
+        if (pastas.DoSistema.Any(s => Dentro(alvo, s)) || Dentro(alvo, pastas.Windows)) return false;
+        if (pastas.Pessoais.Any(p => Dentro(alvo, p) || Dentro(p, alvo))) return false;
+
+        string[] amplas = [pastas.Home, pastas.LocalAppData, pastas.RoamingAppData, pastas.ProgramData];
+        if (amplas.Any(a => Dentro(a, alvo))) return false;
+
+        if (regraId == LeitorDeRegras.DownloadsParciais && Igual(alvo, pastas.Downloads)) return true;
+        if (Dentro(alvo, pastas.Downloads) || Dentro(pastas.Downloads, alvo)) return false;
+
+        foreach (string @base in new[] { pastas.LocalAppData, pastas.RoamingAppData, pastas.ProgramData })
+            if (GuardamDeTudo.Any(g => Igual(alvo, Path.Combine([@base, .. g.Split('/')])))) return false;
+
+        return Dentro(alvo, pastas.Temp) || Dentro(alvo, pastas.LocalAppData) ||
+               Dentro(alvo, pastas.RoamingAppData) || Dentro(alvo, pastas.ProgramData);
+    }
+
+    /// <summary>
+    /// Confere que, de <paramref name="pasta"/> subindo até <paramref name="base"/> (sem contar a base),
+    /// todas as pastas existem e nenhuma é link ou junção. Na dúvida, devolve false.
     /// </summary>
     public static bool SemLinks(string pasta, string @base)
     {
-        string b = Path.TrimEndingDirectorySeparator(@base);
-        string atual = Path.TrimEndingDirectorySeparator(pasta);
-        while (atual.Length > b.Length)
+        if (!Dentro(pasta, @base)) return false;
+        try
         {
-            try { if ((File.GetAttributes(atual) & FileAttributes.ReparsePoint) != 0) return false; }
-            catch { return false; }
-            atual = Path.GetDirectoryName(atual) ?? "";
+            for (string? atual = Pastas.Normalizar(pasta); atual != null; atual = Path.GetDirectoryName(atual))
+            {
+                if (Igual(atual, @base)) return true;
+                var atributos = File.GetAttributes(atual);
+                if ((atributos & FileAttributes.Directory) == 0 || (atributos & FileAttributes.ReparsePoint) != 0) return false;
+            }
         }
-        return atual.Equals(b, StringComparison.OrdinalIgnoreCase);
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return false;
     }
 
-    /// <summary>Arquivo que só existe na nuvem (OneDrive etc.).</summary>
-    public static bool SoNaNuvem(FileAttributes a) =>
-        (a & (FileAttributes.Offline | (FileAttributes)0x400000 /* RECALL_ON_DATA_ACCESS */)) != 0;
+    /// <summary>Arquivo que está só na nuvem: ler ou apagar faria o Windows baixar ou apagar também lá.</summary>
+    public static bool SoNaNuvem(FileAttributes a) => (a & (FileAttributes.Offline | AbrirBaixa | LerBaixa)) != 0;
+
+    private static bool Igual(string a, string b) =>
+        b.Length > 0 && Pastas.Normalizar(a).Equals(Pastas.Normalizar(b), StringComparison.OrdinalIgnoreCase);
 }

@@ -23,7 +23,8 @@ inicialização de todos os usuários. Para Windows Update e Windows antigo há 
 - **Bandeja:** porcentagem de RAM em uso; fica laranja a partir de 75% e vermelha a partir de 90% (RAM ou memória reservada).
 - **Memória:** apps agrupados, com RAM própria (working set privado) e reservada (commit). Fechar um a um ou o grupo.
 - **Atalhos globais:** `Ctrl+Alt+F9` abre o painel; `Ctrl+Alt+F10` fecha o grupo **sem pedir confirmação**.
-- **Limpeza:** 99 regras do MangoDisk para Windows.
+- **Limpeza:** caches de navegadores, de alguns programas e de ferramentas de desenvolvimento, temporários, relatórios de erro
+  e downloads que pararam no meio. As regras estão em `CatalogoDeLimpeza.cs`; na dúvida, uma pasta fica de fora.
 - **Espaço:** o que ocupa cada unidade ou pasta e os 100 maiores arquivos. Não apaga nada.
 - **Inicialização:** liga e desliga o que abre com o Windows.
 
@@ -61,7 +62,6 @@ pelo winget (opção marcada) e o app oferece ao abrir enquanto faltar. Mesmo co
 - Não segue junções nem links; ignora arquivos só na nuvem, somente leitura e pastas `.git`.
 - Arquivo que mudou depois da análise é mantido.
 - Nunca usa como alvo o perfil, Documentos, Área de Trabalho, pastas de projeto etc.
-- Regra com campo desconhecido é recusada inteira.
 - Cada arquivo é apagado pelo próprio "handle" aberto, depois de conferido o caminho real: trocar uma pasta
   por uma junção no meio da limpeza não desvia a exclusão.
 - Como administrador, pasta-base que seja um link é recusada, e nada é executado a partir do caminho de outro processo.
@@ -95,7 +95,6 @@ como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 
 ## Limitações
 - Sem assinatura digital: o Windows avisa na primeira vez.
-- Limpezas do próprio Windows que exigem programação própria no MangoDisk (Windows Update, Docker, modelos de IA,
-  pastas de build de projetos) não estão aqui.
+- A limpeza não cobre Windows Update, Docker, modelos de IA nem pastas de build de projetos.
 
 Licença GPL-3.0.
