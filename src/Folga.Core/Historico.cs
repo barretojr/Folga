@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace Folga.Core;
 
-/// <summary>Uma linha do historico.jsonl. Os nomes dos campos são o formato gravado nos computadores.</summary>
 public sealed record RegistroHistorico(DateTime Quando, string Regra, string Nome, string Status, long Bytes, int Apagados, int Mantidos, int Falhas);
 
 public static class Historico
@@ -23,7 +22,6 @@ public static class Historico
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>Os registros mais novos primeiro. Linha estragada é ignorada.</summary>
     public static List<RegistroHistorico> Ler(int maximo = 100, string? arquivo = null)
     {
         string origem = arquivo ?? Arquivo;

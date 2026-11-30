@@ -3,10 +3,6 @@ using System.IO.Enumeration;
 
 namespace Folga.Core;
 
-/// <summary>
-/// Arquivo visto na análise. Tamanho e data mostram se mudou até a hora de apagar;
-/// <paramref name="RaizReal"/> é onde a raiz estava de verdade naquele momento.
-/// </summary>
 public sealed record Candidato(string Caminho, string Raiz, string RaizReal, long Tamanho, DateTime ModificadoUtc);
 
 public sealed record Achado(Regra Regra, List<Candidato> Arquivos, int Ilegiveis, string[] Abertos)
@@ -26,7 +22,6 @@ public sealed class Limpador(Pastas pastas, Func<IReadOnlyList<string>>? imagens
     private readonly Func<IReadOnlyList<string>> _imagens = imagensAbertas ?? ProcessosAbertos;
     private readonly bool _elevado = elevado ?? Environment.IsPrivilegedProcess;
 
-    /// <summary>Programas da regra que estão abertos. Se não der para saber, conta como aberto.</summary>
     public string[] Abertos(Regra regra)
     {
         if (regra.Processos.Length == 0) return [];
@@ -38,7 +33,6 @@ public sealed class Limpador(Pastas pastas, Func<IReadOnlyList<string>>? imagens
         catch (Exception) { return [SemLista]; }
     }
 
-    /// <summary>Pastas da regra que existem e podem ser limpas agora.</summary>
     public List<(string Raiz, string Base)> Raizes(Regra regra)
     {
         var achadas = new List<(string Raiz, string Base)>();
@@ -106,10 +100,6 @@ public sealed class Limpador(Pastas pastas, Func<IReadOnlyList<string>>? imagens
         return new Achado(regra, [.. arquivos.Values], ilegiveis, Abertos(regra));
     }
 
-    /// <summary>
-    /// Apaga o que a análise achou, conferindo de novo cada raiz, cada pasta no caminho e cada arquivo.
-    /// Cancelar interrompe entre um arquivo e outro e devolve o que já foi feito.
-    /// </summary>
     public Limpado Limpar(Achado achado, CancellationToken ct = default, Action<Candidato>? andou = null)
     {
         var regra = achado.Regra;

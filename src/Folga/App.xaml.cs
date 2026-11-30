@@ -128,7 +128,6 @@ public partial class App : System.Windows.Application
     public void PausarAtalhos() => _atalhos?.Limpar();
 
     /// <summary>Fecha os apps do grupo e devolve o resumo do que aconteceu de verdade.</summary>
-    /// <param name="poupar">nome da loja cujo launcher deve ficar aberto</param>
     public async Task<string> FecharGrupoAsync(bool avisar, string poupar = "")
     {
         if (_fechandoGrupo) return "Já estou fechando o grupo.";

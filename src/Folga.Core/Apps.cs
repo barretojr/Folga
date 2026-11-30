@@ -1,4 +1,3 @@
-// O que o Folga nunca toca e como junta os processos de cada app, sem lista de programas conhecidos.
 using System.Diagnostics;
 
 namespace Folga.Core;
@@ -35,7 +34,6 @@ public sealed class AppAberto
 {
     public required string Chave { get; init; }
     public required string Nome { get; init; }
-    /// <summary>Preenchida quando o app é o launcher de uma loja de jogos encontrada neste PC.</summary>
     public Loja? Loja { get; init; }
     public List<Processo> Processos { get; } = [];
     public long Privada => Processos.Sum(p => p.Privada);
@@ -55,7 +53,6 @@ public static class Agrupador
 
     /// <summary>
     /// Soma por app o que é do usuário. O que é de outra sessão, protegido ou o próprio Folga vai para o total do sistema.
-    /// Um processo entra no app de quem o abriu quando está instalado na pasta dele.
     /// </summary>
     public static Agrupamento Agrupar(IReadOnlyList<Processo> processos, int sessao, int proprio, Func<Processo, string?> descrever,
                                       Func<Processo, string?>? caminho = null, Biblioteca? biblioteca = null)
@@ -94,8 +91,6 @@ public static class Agrupador
     }
 
     /// <summary>
-    /// Sobe pelos pais enquanto forem o mesmo programa. A janela de navegador embutida (WebView2) sempre conta no app
-    /// que a abriu. Um "pai" mais novo que o filho é um número de processo reaproveitado, e aí a subida para.
     /// </summary>
     private static Processo QuemAbriu(Processo processo, Dictionary<int, Processo> porId, Func<Processo, bool> doSistema,
                                       Func<Processo, string?> caminho, Biblioteca biblioteca)
@@ -114,12 +109,10 @@ public static class Agrupador
 
     private static bool MesmoPrograma(string? pai, string? filho, Biblioteca biblioteca)
     {
-        // Um jogo aberto pelo launcher é outro app, mesmo instalado dentro da pasta dele.
         if (pai == null || filho == null || biblioteca.EhDeJogo(pai) != biblioteca.EhDeJogo(filho)) return false;
         return Path.GetDirectoryName(pai) is { } pasta && !PastaDeVarios(pasta) && Protecao.Dentro(filho, pasta);
     }
 
-    /// <summary>Pastas em que programas sem relação convivem: estar nelas não diz que dois processos são o mesmo app.</summary>
     private static bool PastaDeVarios(string pasta)
     {
         if (Path.GetDirectoryName(pasta) == null) return true;

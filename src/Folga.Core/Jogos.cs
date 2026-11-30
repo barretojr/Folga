@@ -1,4 +1,3 @@
-// Jogos e launchers da Steam, Epic e Riot, lendo o que cada loja grava neste PC. Só lê.
 using System.Net.NetworkInformation;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -20,7 +19,6 @@ public static class Jogos
 
     public static List<Jogo> Listar() => [.. Ler().Jogos];
 
-    /// <summary>A leitura do último minuto, para quem consulta a toda hora.</summary>
     public static Biblioteca Recente()
     {
         lock (Trava)
@@ -50,7 +48,6 @@ public static class Jogos
         }
     }
 
-    /// <summary>Nomes (sem ".exe") dos programas que a instalação do jogo traz.</summary>
     public static IEnumerable<string> Executaveis(Jogo jogo)
     {
         var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
@@ -101,9 +98,7 @@ public static class Jogos
         return Directory.Exists(pasta) ? new Jogo("Steam", nome, pasta, $"steam://rungameid/{id}") : null;
     }
 
-    // ----- Epic: um arquivo .item (JSON) por jogo; o launcher se registra como dono do próprio tipo de link -----
 
-    /// <summary>O .exe de um comando registrado, como "C:\...\Programa.exe" %1.</summary>
     public static string? ExecutavelDoComando(string comando)
     {
         var m = Regex.Match(comando, "^\\s*(?:\"(?<exe>[^\"]+\\.exe)\"|(?<exe>[^\"]+?\\.exe))", RegexOptions.IgnoreCase);
@@ -132,7 +127,6 @@ public static class Jogos
         }
     }
 
-    // ----- Riot: o cliente registra onde está e a pasta de cada produto instalado -----
 
     /// <summary>Caminho de instalação num "product_settings.yaml" do cliente da Riot.</summary>
     public static string? PastaDaRiot(string yaml)
@@ -141,7 +135,6 @@ public static class Jogos
         return m.Success ? m.Groups[1].Value.Trim().Replace('/', '\\') : null;
     }
 
-    /// <summary>Os produtos instalados, um por subpasta "produto.live" dos metadados. O nome é o da pasta do jogo.</summary>
     public static List<Jogo> DaRiot(string metadados, string? cliente)
     {
         var jogos = new List<Jogo>();
@@ -151,7 +144,6 @@ public static class Jogos
             string registro = Path.Combine(produto, Path.GetFileName(produto) + ".product_settings.yaml");
             if (!File.Exists(registro) || PastaDaRiot(File.ReadAllText(registro)) is not { } pasta) continue;
             pasta = Path.TrimEndingDirectorySeparator(pasta);
-            // Alguns produtos registram a subpasta "live".
             if (Path.GetFileName(pasta).Equals("live", StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(pasta) is { } acima)
                 pasta = acima;
             string nome = Path.GetFileName(pasta);
@@ -174,7 +166,6 @@ public static class Jogos
                 cliente = Path.GetFullPath(v.GetString()!);
         }
         var jogos = DaRiot(Path.Combine(raiz, "Metadata"), cliente);
-        // Sem o registro da instalação, o cliente costuma estar ao lado da pasta dos jogos.
         cliente ??= jogos.Select(j => Path.Combine(Path.GetDirectoryName(j.Pasta) ?? j.Pasta, "Riot Client", "RiotClientServices.exe"))
                          .FirstOrDefault(File.Exists);
         jogos = jogos.Select(j => j with { Abrir = cliente }).ToList();

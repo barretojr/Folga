@@ -4,9 +4,6 @@ namespace Folga.Core;
 
 public sealed record Catalogacao(List<Regra> Regras);
 
-/// <summary>
-/// Regras para o usuário comum. Entram só pastas que o programa dono recria sozinho; na dúvida, ficam de fora.
-/// </summary>
 public static class LeitorDeRegras
 {
     public const string DownloadsParciais = "system.stale-partial-downloads";

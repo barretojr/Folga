@@ -16,8 +16,6 @@ public sealed record Fechamento(string Nome, Desfecho Desfecho, string? Motivo =
 
 public static class Fechador
 {
-    /// <summary>Nome do jogo aberto que impede fechar o launcher desta loja, ou null se pode fechar.</summary>
-    /// <param name="executaveis">usado quando o Windows (ou um anti-cheat) não informa o caminho do processo</param>
     public static string? JogoAberto(Loja? loja, IReadOnlyList<Processo> processos, Func<int, string?> caminho,
                                      Biblioteca biblioteca, Func<Jogo, IEnumerable<string>>? executaveis = null)
     {
@@ -37,7 +35,6 @@ public static class Fechador
         return null;
     }
 
-    /// <summary>Como o grupo fecha cada app: um launcher pode ser forçado; os outros, só se não houver janela esperando.</summary>
     public static Forcar ModoDoGrupo(AppAberto app) => app.Loja != null ? Forcar.Sempre : Forcar.SemJanela;
 
     public static async Task<Fechamento> FecharAsync(AppAberto app, Forcar forcar, TimeSpan espera, CancellationToken ct = default)
@@ -95,11 +92,8 @@ public static class Fechador
         }
     }
 
-    /// <summary>Alguns launchers têm um comando próprio de saída, mais limpo que fechar a janela.</summary>
     private static bool PedirParaSair(AppAberto app)
     {
-        // Como administrador não se executa o programa de uma pasta que o usuário comum pode alterar:
-        // ele ganharia os mesmos poderes. Nesse caso fecha pela janela, como os outros.
         if (app.Loja is not { Executavel: { } exe, ArgumentoDeSaida: { } argumento } || Environment.IsPrivilegedProcess) return false;
         if (!app.Processos.Any(p => string.Equals(Processos.Caminho(p.Id), exe, StringComparison.OrdinalIgnoreCase))) return false;
         try { Process.Start(new ProcessStartInfo(exe, argumento) { UseShellExecute = false })?.Dispose(); return true; }
@@ -119,10 +113,6 @@ public static class Fechador
         catch { /* já saiu, ou é de administrador: aparece como "continua aberto" */ }
     }
 
-    /// <summary>
-    /// Há janela que possa estar perguntando algo? Camadas que deixam o clique passar, e as de ferramenta que nunca
-    /// recebem foco, são overlays: não esperam resposta de ninguém.
-    /// </summary>
     private static bool AlguemEsperaResposta(HashSet<int> ids)
     {
         const long Transparente = 0x20, Ferramenta = 0x80, SemFoco = 0x08000000;

@@ -1,8 +1,6 @@
 namespace Folga.Core;
 
 /// <summary>
-/// Limpezas que exigem administrador. As pastas são fixas, e <see cref="Protecao"/> não aceita nenhuma outra
-/// dentro do Windows.
 /// </summary>
 public static class RegrasDoSistema
 {

@@ -17,7 +17,6 @@ public sealed record Opcao(string Nome, string Secao, string Chave, string Atual
             ? Math.Abs(x - y) < 0.001 : a == b;
 }
 
-/// <summary>Formato em que o jogo guarda as opções. É reconhecido pelo que está no disco, nunca pelo nome do jogo.</summary>
 public enum MotorDeJogo { GameCfg, Unreal, Unity }
 
 public enum EstadoDoJogo { Pronto, AbraUmaVez, FormatoProprio, SemSuporte }
@@ -47,10 +46,8 @@ public sealed class AjusteDeJogo
         ("sg.ShadingQuality", "Sombreamento"), ("sg.LandscapeQuality", "Terreno"),
     ];
 
-    // Nomes que, juntos no registro de um jogo Unity, mostram que as opções abaixo e os valores delas valem.
     private static readonly string[] MarcasDoUnity = ["ShadowQuality", "ClutterQuality", "PointLightShadows", "DistantShadows"];
 
-    // Opções no registro: nome, rótulo e o valor de cada nível (0 a 4).
     private static readonly (string Chave, string Nome, int[] PorNivel)[] OpcoesDoUnity =
     [
         ("ShadowQuality", "Qualidade da sombra", [0, 1, 1, 2, 2]),
@@ -116,7 +113,6 @@ public sealed class AjusteDeJogo
                 bases.Select(b => Path.Combine(b, "Saved", "Config")).Where(Directory.Exists).ToList();
 
             var doJogo = Configs(NasPastasDoUsuario([jogo.Nome, Path.GetFileName(jogo.Pasta)]).Concat(projetos));
-            // O nome do projeto pode se repetir entre jogos: só vale se nada com o nome do próprio jogo servir.
             var doProjeto = Configs(NasPastasDoUsuario(projetos.Select(p => Path.GetFileName(p)!)));
 
             if ((MaisRecente(doJogo) ?? MaisRecente(doProjeto)) is { } arquivo)
@@ -132,7 +128,6 @@ public sealed class AjusteDeJogo
         }
     }
 
-    // Alguns jogos guardam uma pasta por conta dentro de Config: vale a usada por último.
     private static string? MaisRecente(List<string> configs)
     {
         var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true };
@@ -141,7 +136,6 @@ public sealed class AjusteDeJogo
                       .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
     }
 
-    /// <summary>O Unity anota empresa e produto em "jogo_Data\app.info", e usa os dois como chave no registro.</summary>
     private static string? ChaveDoUnity(string pasta)
     {
         foreach (var dados in Directory.GetDirectories(pasta, "*_Data"))

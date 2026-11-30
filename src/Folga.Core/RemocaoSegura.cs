@@ -6,8 +6,6 @@ namespace Folga.Core;
 public enum Remocao { Apagado, JaNaoExiste, Mantido, Falhou }
 
 /// <summary>
-/// Exclusão pelo identificador aberto: o objeto é aberto sem seguir o link final, examinado e marcado para sair
-/// por esse mesmo identificador. Assim, o que foi conferido é exatamente o que é apagado.
 /// </summary>
 public static class RemocaoSegura
 {
@@ -16,17 +14,12 @@ public static class RemocaoSegura
     private const int InfoBasica = 0, InfoPadrao = 1, InfoExclusao = 4;
     private const int ArquivoNaoEncontrado = 2, CaminhoNaoEncontrado = 3;
 
-    /// <summary>Onde a pasta está de verdade, com os links resolvidos; null se não der para abrir.</summary>
     public static string? CaminhoReal(string pasta)
     {
         using var aberta = Abrir(pasta, AcessoLerAtributos, FileShare.ReadWrite | FileShare.Delete, PermitirPasta);
         return aberta.IsInvalid ? null : CaminhoDe(aberta);
     }
 
-    /// <summary>
-    /// Apaga o arquivo só se ele estiver no caminho esperado, com o tamanho e a data vistos na análise, e não for
-    /// link, somente leitura nem item só da nuvem. Arquivo que outro programa está gravando não é aberto.
-    /// </summary>
     public static Remocao Arquivo(string caminho, string realEsperado, long tamanho, DateTime modificadoUtc)
     {
         using var aberto = Abrir(caminho, AcessoApagar | AcessoLerAtributos, FileShare.Read | FileShare.Delete, NaoSeguirLink);
@@ -48,7 +41,6 @@ public static class RemocaoSegura
         return MarcarParaSair(aberto) ? Remocao.Apagado : Remocao.Falhou;
     }
 
-    /// <summary>Remove a pasta se ela estiver no caminho esperado, não for link e estiver vazia.</summary>
     public static bool PastaVazia(string caminho, string realEsperado)
     {
         using var aberta = Abrir(caminho, AcessoApagar | AcessoLerAtributos,

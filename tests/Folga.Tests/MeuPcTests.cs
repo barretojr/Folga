@@ -48,7 +48,6 @@ public class MeuPcTests
     [Fact]
     public void ReconheceAjustaERestauraUmJogoUnityPeloRegistro()
     {
-        // Uma empresa inventada: nenhum jogo de verdade é tocado.
         string empresa = "FolgaTeste_" + Guid.NewGuid().ToString("N"), chave = $@"Software\{empresa}\Jogo";
         using var caixa = new Caixa();
         string pasta = Path.Combine(caixa.Pastas.Temp, "Jogo");
@@ -62,7 +61,6 @@ public class MeuPcTests
                 k.SetValue("ShadowQuality_h2692908302", 2, RegistryValueKind.DWord);
                 k.SetValue("GraphicsQualityMode_h1143830910", 100, RegistryValueKind.DWord);
             }
-            // Só uma opção em comum não basta para presumir o que os valores significam.
             Assert.Null(AjusteDeJogo.Localizar(jogo, caixa.Pastas.Temp, caixa.Pastas.Temp));
 
             using (var k = Registry.CurrentUser.CreateSubKey(chave))

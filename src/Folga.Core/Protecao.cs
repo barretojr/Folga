@@ -1,6 +1,5 @@
 namespace Folga.Core;
 
-/// <summary>Pastas conhecidas do computador. Os testes montam um de mentira.</summary>
 public sealed record Pastas(string Home, string Temp, string LocalAppData, string RoamingAppData, string ProgramData)
 {
     public IReadOnlyList<string> Pessoais { get; init; } = [];
@@ -59,7 +58,6 @@ public static class Protecao
 
     public static bool EhRepositorio(string nome) => Repositorios.Contains(nome);
 
-    /// <summary>O caminho é a própria pasta ou está dentro dela.</summary>
     public static bool Dentro(string caminho, string pasta)
     {
         if (caminho.Length == 0 || pasta.Length == 0) return false;
@@ -69,10 +67,6 @@ public static class Protecao
         return c.StartsWith(p, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Decide se uma pasta pode ser alvo de limpeza. Regras comuns só alcançam AppData, ProgramData e Temp;
-    /// as de administrador, só as próprias pastas fixas.
-    /// </summary>
     public static bool RaizPermitida(string raiz, string regraId, Pastas pastas)
     {
         if (!Path.IsPathFullyQualified(raiz)) return false;
@@ -100,8 +94,6 @@ public static class Protecao
     }
 
     /// <summary>
-    /// Confere que, de <paramref name="pasta"/> subindo até <paramref name="base"/> (sem contar a base),
-    /// todas as pastas existem e nenhuma é link ou junção. Na dúvida, devolve false.
     /// </summary>
     public static bool SemLinks(string pasta, string @base)
     {
@@ -119,7 +111,6 @@ public static class Protecao
         return false;
     }
 
-    /// <summary>Arquivo que está só na nuvem: ler ou apagar faria o Windows baixar ou apagar também lá.</summary>
     public static bool SoNaNuvem(FileAttributes a) => (a & (FileAttributes.Offline | AbrirBaixa | LerBaixa)) != 0;
 
     private static bool Igual(string a, string b) =>
