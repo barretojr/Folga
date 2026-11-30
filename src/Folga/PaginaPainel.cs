@@ -67,7 +67,7 @@ public sealed class PaginaPainel : System.Windows.Controls.UserControl
         padrao.Margin = new Thickness(8, 0, 0, 0);
         _adicionar.Children.Add(padrao);
 
-        var tudo = new StackPanel { Margin = new Thickness(0, 0, 2, 0) };
+        var tudo = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         tudo.Children.Add(cabeca);
         tudo.Children.Add(_adicionar);
         tudo.Children.Add(_blocos);
