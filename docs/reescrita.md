@@ -35,10 +35,10 @@ Conferido:
 - Limpeza: só a análise, a lista, o item de administrador e o histórico antigo.
 - Jogos da Steam e da Riot encontrados. A Epic está instalada sem nenhum jogo.
 - Opções gráficas do League of Legends aplicadas e desfeitas, com o arquivo voltando idêntico.
-- Memória: Steam, Riot Client, Blitz e NVIDIA Overlay agrupados, sem jogo junto do launcher.
+- Memória: Steam, Riot Client, Blitz e NVIDIA Overlay agrupados. Não havia jogo aberto.
 - O Blitz fecha pelo modo do grupo. O NVIDIA Overlay é encerrado, mas o `nvcontainer` o abre de novo na hora.
 
-Corrigido nesta conferência (os dois primeiros já existiam na `pre-release`):
+Corrigido nesta conferência (o primeiro já existia na `pre-release`):
 
 - Ajustes aparecia desenhado por cima da aba anterior.
 - Na janela mínima, os totais de memória eram cortados e "Temperatura" quebrava no meio.
