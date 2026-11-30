@@ -89,7 +89,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     {
         _app = app;
         _modo.IsChecked = app.Config.ModoJogoAoJogar;
-        _monitor.Content = $"Monitor de quadros na tela ({app.Config.AtalhoMonitor})" +
+        _monitor.Content = "Overlay do jogo" + (app.Config.AtalhoMonitor.Length > 0 ? $" ({app.Config.AtalhoMonitor})" : "") +
                            (Environment.IsPrivilegedProcess ? "" : " · o FPS precisa de administrador");
         _registrar.Content = "Guardar o FPS médio das partidas (fica só neste PC)" +
                              (Environment.IsPrivilegedProcess ? "" : " · precisa de administrador");

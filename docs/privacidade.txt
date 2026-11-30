@@ -19,6 +19,9 @@ Fica só no computador:
 - FPS médio das partidas, se você marcar a opção na aba Jogos: nome do jogo, tempo, FPS e as peças do PC,
   em %AppData%\Folga\fps.jsonl. Nada disso é enviado.
 
+- Partidas que você grava (botão ou atalho) e medições de gargalo: um resumo e um arquivo CSV em
+  %AppData%\Folga\partidas. Nada disso é enviado.
+
 O que o instalador muda no PC:
 - Instala o Folga em Arquivos de Programas e o roda como administrador.
 - Com a opção marcada, instala o driver PawnIO (namazso.eu), um programa gratuito de outro autor,
