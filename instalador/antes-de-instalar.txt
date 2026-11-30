@@ -1,0 +1,15 @@
+﻿Antes de instalar, saiba o que o Folga faz:
+
+- A versão instalada roda como ADMINISTRADOR. Com isso ela também limpa temporários e relatórios
+  de erro do Windows, e consegue fechar programas abertos como administrador.
+
+- O atalho Ctrl+Alt+F10 fecha na hora, sem perguntar, os apps do grupo
+  (de início: Steam, Riot Client, Blitz e NVIDIA Overlay). Mude em Ajustes.
+
+- A limpeza apaga os arquivos de vez, sem passar pela Lixeira, depois de você confirmar.
+
+- "Abrir com o Windows" cria uma tarefa agendada chamada Folga. Desinstalar remove a tarefa.
+
+Para desinstalar: Configurações do Windows > Aplicativos > Folga.
+
+Software livre (GPL-3.0), sem garantia de qualquer tipo.

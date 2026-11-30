@@ -1,0 +1,282 @@
+<Window x:Class="Folga.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Folga"
+        Title="Folga" Width="1140" Height="720" MinWidth="980" MinHeight="540"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}" FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="212"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="24,20,20,18">
+                    <TextBlock Text="Folga" FontSize="24" FontWeight="Bold" Foreground="{StaticResource DestaqueForte}"/>
+                    <TextBlock Style="{StaticResource Apagado}" Text="seu PC mais leve"/>
+                </StackPanel>
+                <TextBlock x:Name="ResumoTopo" DockPanel.Dock="Bottom" Margin="24,12,16,18" Style="{StaticResource Apagado}"/>
+                <StackPanel>
+                    <RadioButton x:Name="AbaMemoria" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked" IsChecked="True"/>
+                    <RadioButton x:Name="AbaSensores" Style="{StaticResource Lateral}" Content="Sensores" Tag="&#xE9D9;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaJogos" Style="{StaticResource Lateral}" Content="Jogos" Tag="&#xE7FC;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaLimpeza" Style="{StaticResource Lateral}" Content="Limpeza" Tag="&#xE74D;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaEspaco" Style="{StaticResource Lateral}" Content="Espaço" Tag="&#xEDA2;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaOtimizar" Style="{StaticResource Lateral}" Content="Otimizar" Tag="&#xE945;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaInicio" Style="{StaticResource Lateral}" Content="Inicialização" Tag="&#xE7B5;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaAjustes" Style="{StaticResource Lateral}" Content="Ajustes" Tag="&#xE713;" Checked="Aba_Checked"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="0" Margin="22,20,16,14">
+            <local:PaginaSensores x:Name="PagSensores" Visibility="Collapsed"/>
+            <local:PaginaJogos x:Name="PagJogos" Visibility="Collapsed"/>
+            <local:PaginaOtimizar x:Name="PagOtimizar" Visibility="Collapsed"/>
+
+            <!-- ===== Memória ===== -->
+            <DockPanel x:Name="PagMemoria">
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource CardBorder}" Padding="16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="RAM EM USO"/>
+                            <TextBlock x:Name="RamTexto" Style="{StaticResource Big}" Text="…"/>
+                            <ProgressBar x:Name="RamBarra" Style="{StaticResource Barra}" Margin="0,10,0,6"/>
+                            <TextBlock x:Name="RamLivre" Style="{StaticResource Apagado}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="RESERVADA PELOS PROGRAMAS"/>
+                            <TextBlock x:Name="ResTexto" Style="{StaticResource Big}" Text="…"/>
+                            <ProgressBar x:Name="ResBarra" Style="{StaticResource Barra}" Margin="0,10,0,6"/>
+                            <TextBlock Style="{StaticResource Apagado}" Text="Perto do limite, os programas travam ou fecham."/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="4" Style="{StaticResource CardBorder}" Padding="16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="GRUPO DE UM CLIQUE"/>
+                            <TextBlock x:Name="GrupoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,10"/>
+                            <Button x:Name="BtnGrupo" Style="{StaticResource BotaoForte}" Content="Fechar o grupo" Click="FecharGrupo_Click"/>
+                            <TextBlock x:Name="GrupoAtalho" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <TextBlock x:Name="MemStatus" DockPanel.Dock="Bottom" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
+                <TextBlock x:Name="MemSistema" DockPanel.Dock="Bottom" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
+
+                <Grid DockPanel.Dock="Top" Margin="6,0,24,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="70"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="90"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource Label}" Text="NO GRUPO" Margin="0"/>
+                    <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="APP" Margin="0"/>
+                    <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="RAM" Margin="0" TextAlignment="Right"/>
+                    <TextBlock Grid.Column="3" Style="{StaticResource Label}" Text="RESERVADA" Margin="0" TextAlignment="Right"/>
+                </Grid>
+
+                <ListBox x:Name="ListaApps" ItemContainerStyle="{StaticResource Linha}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="90"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding NoGrupo}" VerticalAlignment="Center" ToolTip="Fechar junto com o grupo"/>
+                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Nome}" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
+                                    <ProgressBar Style="{StaticResource Barra}" Height="2" Value="{Binding Fracao, Mode=OneWay}" Margin="0,5,0,3"/>
+                                    <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Apagado}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding Ram}" FontFamily="{StaticResource Mono}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="3" Text="{Binding Reservada}" FontFamily="{StaticResource Mono}" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                                <Button Grid.Column="4" Style="{StaticResource Botao}" Content="Fechar" HorizontalAlignment="Right" VerticalAlignment="Center" Click="FecharApp_Click"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- ===== Limpeza ===== -->
+            <DockPanel x:Name="PagLimpeza" Visibility="Collapsed">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource Botao}" Content="Limpeza do Windows…" Click="LimpezaDoWindows_Click" Margin="0,0,8,0"
+                                ToolTip="Abre a Limpeza de Disco da Microsoft (Windows Update, Windows antigo etc.)"/>
+                        <Button x:Name="BtnCancelarLimpeza" Style="{StaticResource Botao}" Content="Cancelar" Click="CancelarLimpeza_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnAnalisar" Style="{StaticResource Botao}" Content="Analisar" Click="Analisar_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnLimpar" Style="{StaticResource BotaoForte}" Content="Limpar marcados" Click="Limpar_Click" IsEnabled="False"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock x:Name="LimpezaTitulo" FontSize="18" FontWeight="SemiBold" Text="Limpeza de caches e temporários"/>
+                        <TextBlock x:Name="LimpezaStatus" Style="{StaticResource Apagado}" Text="Analisar só lê. Nada é apagado sem você confirmar."/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="ÚLTIMAS LIMPEZAS" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="HistoricoTexto" Style="{StaticResource Apagado}"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="AvisoModo" DockPanel.Dock="Top" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
+
+                <ListBox x:Name="ListaRegras" ItemContainerStyle="{StaticResource Linha}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="52"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Marcada}" IsEnabled="{Binding PodeMarcar}" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Titulo}" FontSize="13.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Impacto}" Style="{StaticResource Apagado}"/>
+                                    <TextBlock Text="{Binding Aviso}" FontSize="11.5" TextWrapping="Wrap" Foreground="#E0A030" Visibility="{Binding AvisoVisivel}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Tamanho}" FontFamily="{StaticResource Mono}" TextAlignment="Right"/>
+                                    <TextBlock Text="{Binding Quantos}" Style="{StaticResource Apagado}" TextAlignment="Right"/>
+                                </StackPanel>
+                                <Button Grid.Column="3" Style="{StaticResource Botao}" Content="Ver pasta" HorizontalAlignment="Right" VerticalAlignment="Center" Click="VerPastaRegra_Click"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- ===== Espaço ===== -->
+            <DockPanel x:Name="PagEspaco" Visibility="Collapsed">
+                <WrapPanel x:Name="PainelUnidades" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="BtnCancelarEspaco" Style="{StaticResource Botao}" Content="Cancelar" Click="CancelarEspaco_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Botao}" Content="Escolher pasta…" Click="EscolherPasta_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnSubir" Style="{StaticResource Botao}" Content="Subir" Click="Subir_Click" IsEnabled="False" Margin="0,0,8,0"/>
+                        <CheckBox x:Name="SoMaiores" Content="100 maiores arquivos" Click="SoMaiores_Click" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="EspacoStatus" VerticalAlignment="Center" Text="Escolha uma unidade ou pasta para medir." TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Apagado}" Margin="0,8,0,0" Text="Aqui nada é apagado: abra no Explorer e decida lá. Duplo clique entra na pasta."/>
+                <ListBox x:Name="ListaEspaco" ItemContainerStyle="{StaticResource Linha}" MouseDoubleClick="ListaEspaco_DuploClique">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="34"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="90"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Icone}" FontFamily="{StaticResource Icons}" FontSize="16" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Caminho}"/>
+                                    <ProgressBar Style="{StaticResource Barra}" Height="3" Value="{Binding Fracao, Mode=OneWay}" Margin="0,5,0,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding Tamanho}" FontFamily="{StaticResource Mono}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                <Button Grid.Column="3" Style="{StaticResource Botao}" Content="Abrir" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AbrirNoExplorer_Click"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- ===== Inicialização ===== -->
+            <DockPanel x:Name="PagInicio" Visibility="Collapsed">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="Abre junto com o Windows"/>
+                    <TextBlock Style="{StaticResource Apagado}" Text="Desligar aqui é igual a desligar no Gerenciador de Tarefas: dá para religar quando quiser."/>
+                </StackPanel>
+                <TextBlock x:Name="InicioStatus" DockPanel.Dock="Bottom" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
+                <ListBox x:Name="ListaInicio" ItemContainerStyle="{StaticResource Linha}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Left" Width="52" IsChecked="{Binding Ativo, Mode=OneWay}" Click="Inicio_Click" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Titulo}" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Apagado}" ToolTip="{Binding Comando}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- ===== Ajustes ===== -->
+            <ScrollViewer x:Name="PagAjustes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,12,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="ATALHOS (clique no campo e aperte a combinação)"/>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Width="150" Text="Abrir o painel" VerticalAlignment="Center"/>
+                                <TextBox x:Name="CampoPainel" Width="200" IsReadOnly="True" PreviewKeyDown="CampoAtalho_KeyDown" GotKeyboardFocus="CampoAtalho_Foco" LostKeyboardFocus="CampoAtalho_SemFoco"/>
+                                <TextBlock x:Name="EstadoPainel" Style="{StaticResource Apagado}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock Width="150" Text="Fechar o grupo" VerticalAlignment="Center"/>
+                                <TextBox x:Name="CampoGrupo" Width="200" IsReadOnly="True" PreviewKeyDown="CampoAtalho_KeyDown" GotKeyboardFocus="CampoAtalho_Foco" LostKeyboardFocus="CampoAtalho_SemFoco"/>
+                                <TextBlock x:Name="EstadoGrupo" Style="{StaticResource Apagado}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="APPS DO GRUPO"/>
+                            <TextBlock Style="{StaticResource Apagado}" Margin="0,0,0,10" Text="Launchers e overlays são encerrados mesmo escondidos na bandeja. Os outros só são encerrados se não sobrar janela pedindo resposta. Com jogo aberto, Steam e Riot não são fechados."/>
+                            <ItemsControl x:Name="ListaGrupo">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Content="{Binding Nome}" IsChecked="{Binding Marcado}" Width="210" Margin="0,0,0,8"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="GERAL"/>
+                            <CheckBox x:Name="ChkDeck" Content="Integração com o Ulanzi Deck" Click="Deck_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkAvisar" Content="Avisar quando a memória estiver quase cheia (90%)" Click="Avisar_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkIniciar" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
+                            <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
+                            <Button x:Name="BtnAdmin" Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Reabrir como administrador" Click="Admin_Click"/>
+                            <TextBlock x:Name="AjustesStatus" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,53 @@
+name: Publicar
+
+# Ao enviar uma tag como v0.2.0, testa, gera as duas versões e cria a release.
+# "Run workflow" manual só gera os pacotes (ficam como artefato da execução).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Instalar o Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Testar e gerar os pacotes
+        shell: powershell
+        # Os testes com janela dependem de uma área de trabalho de verdade e ficam de fora aqui.
+        run: |
+          $extras = @{ FiltroDeTestes = 'Categoria!=Janela' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $extras.Versao = $env:GITHUB_REF_NAME.TrimStart('v') }
+          ./publicar.ps1 @extras
+
+      - name: Criar a release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          release/Folga-*-portatil.exe
+          release/Folga-*-instalador.exe
+          release/Folga-*-codigo-fonte.zip
+          release/SHA256SUMS.txt
+          --title "Folga $GITHUB_REF_NAME"
+          --generate-notes
+
+      - name: Guardar os pacotes
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pacotes
+          path: release/

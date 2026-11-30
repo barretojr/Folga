@@ -1,0 +1,96 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+
+namespace Folga;
+
+public partial class MainWindow : Window
+{
+    private readonly App _app;
+    private readonly DispatcherTimer _relogio = new() { Interval = TimeSpan.FromSeconds(3) };
+
+    public MainWindow(App app)
+    {
+        _app = app;
+        InitializeComponent();
+        IniciarMemoria();
+        IniciarAjustes();
+
+        SourceInitialized += (_, _) =>
+        {
+            int escuro = 1; // barra de título escura
+            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref escuro, sizeof(int));
+        };
+        _relogio.Tick += async (_, _) => await AtualizarMemoriaAsync();
+        _relogio.Start();
+        Loaded += async (_, _) => await AtualizarMemoriaAsync();
+        Closed += (_, _) =>
+        {
+            _relogio.Stop();
+            _ctsLimpeza?.Cancel();
+            _ctsEspaco?.Cancel();
+            // Solta as listas grandes mesmo que algo ainda segure a janela.
+            ListaRegras.ItemsSource = null;
+            ListaEspaco.ItemsSource = null;
+            ListaApps.ItemsSource = null;
+            (_regras, _analise, _atual) = ([], null, null);
+        };
+    }
+
+    private void Aba_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized || PagAjustes == null) return;
+        PagMemoria.Visibility = Ver(AbaMemoria);
+        PagLimpeza.Visibility = Ver(AbaLimpeza);
+        PagEspaco.Visibility = Ver(AbaEspaco);
+        PagInicio.Visibility = Ver(AbaInicio);
+        PagAjustes.Visibility = Ver(AbaAjustes);
+        PagSensores.Visibility = Ver(AbaSensores);
+        PagJogos.Visibility = Ver(AbaJogos);
+        PagOtimizar.Visibility = Ver(AbaOtimizar);
+
+        if (sender == AbaSensores) PagSensores.Mostrar(_app);
+        if (sender == AbaJogos) PagJogos.Mostrar(_app);
+        if (sender == AbaOtimizar) PagOtimizar.Mostrar(_app);
+
+        if (sender == AbaLimpeza) MostrarHistorico();
+        if (sender == AbaEspaco) MostrarUnidades();
+        if (sender == AbaInicio) MostrarInicializacao();
+        if (sender == AbaAjustes) MostrarAjustes();
+
+        static Visibility Ver(System.Windows.Controls.RadioButton aba) =>
+            aba.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private bool Confirmar(string titulo, string texto, string sim) => Dialogo.Perguntar(this, titulo, texto, sim);
+
+    private static T? ItemDe<T>(object sender) where T : class => (sender as FrameworkElement)?.DataContext as T;
+
+    private static void AbrirNoExplorer(string caminho)
+    {
+        // Pasta abre; arquivo aparece selecionado.
+        string args = Directory.Exists(caminho) ? $"\"{caminho}\"" : $"/select,\"{caminho}\"";
+        // Caminho completo: nunca um "explorer.exe" que esteja na pasta atual.
+        string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        Process.Start(new ProcessStartInfo(explorer, args) { UseShellExecute = false })?.Dispose();
+    }
+
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr h, int atributo, ref int valor, int tamanho);
+}
+
+public abstract class Notifica : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected bool Mudar<T>(ref T campo, T valor, [CallerMemberName] string? nome = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(campo, valor)) return false;
+        campo = valor;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nome));
+        return true;
+    }
+}

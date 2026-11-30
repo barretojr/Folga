@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Só para o ícone da bandeja (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Portátil: usuário comum. Instalável (-p:Instalavel=true): administrador. Veja publicar.ps1. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(Instalavel)' == 'true'">app.admin.manifest</ApplicationManifest>
+    <ApplicationIcon>folga.ico</ApplicationIcon>
+    <Product>Folga</Product>
+    <Version>0.3.0</Version>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- Menos memória parado na bandeja. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredCompilation>true</TieredCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Folga.Core\Folga.Core.csproj" />
+  </ItemGroup>
+
+</Project>

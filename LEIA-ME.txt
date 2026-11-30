@@ -1,0 +1,21 @@
+﻿FOLGA - memória e espaço em disco no Windows
+
+Duas versões
+- PORTÁTIL (Folga-x.y.z-portatil.exe): é só abrir. Não instala nada e não pede administrador.
+- INSTALADOR (Folga-x.y.z-instalador.exe): instala em Arquivos de Programas e roda como administrador.
+  Limpa também temporários e relatórios de erro do Windows. Desinstale em Configurações > Aplicativos.
+Use uma de cada vez.
+
+Como usar
+1. Ele fica na bandeja, perto do relógio, mostrando a porcentagem de RAM em uso.
+2. Ctrl+Alt+F9 abre o painel. Ctrl+Alt+F10 FECHA na hora os apps do grupo
+   (de início: Steam, Riot Client, Blitz e NVIDIA Overlay). Mude o grupo e os atalhos em Ajustes.
+
+O programa ainda não tem assinatura digital, então o Windows pode mostrar um aviso na primeira vez.
+Só rode se recebeu de alguém em quem você confia.
+
+A limpeza apaga de vez (não vai para a Lixeira) e só depois de você confirmar.
+
+É software livre, licença GPL-3.0 (arquivo LICENSE). O código-fonte completo vai junto no zip
+terminado em "codigo-fonte". Se você repassar o programa, repasse o código-fonte também.
+Sem garantia de qualquer tipo.

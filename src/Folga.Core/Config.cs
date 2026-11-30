@@ -1,0 +1,61 @@
+using System.Text.Json;
+
+namespace Folga.Core;
+
+/// <summary>Preferências em %AppData%\Folga\config.json.</summary>
+public sealed class Config
+{
+    public string AtalhoPainel { get; set; } = "Ctrl+Alt+F9";
+    public string AtalhoGrupo { get; set; } = "Ctrl+Alt+F10";
+    /// <summary>Chaves dos apps fechados de uma vez pelo atalho.</summary>
+    public List<string> Grupo { get; set; } = [.. Catalogo.GrupoPadrao];
+    public bool AvisarMemoria { get; set; } = true;
+    public bool AvisouBandeja { get; set; }
+    /// <summary>Servidor local (só neste PC, com senha) usado pelo plugin do Ulanzi Deck.</summary>
+    public bool UlanziAtivo { get; set; } = true;
+    public bool ModoJogoAoJogar { get; set; } = true;
+
+    public static string Pasta { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Folga");
+    public static string ArquivoPadrao => Path.Combine(Pasta, "config.json");
+
+    /// <summary>Como administrador, não grava através de um link: ele poderia apontar para uma pasta do sistema.</summary>
+    public static bool PodeGravar(string arquivo, bool? elevado = null)
+    {
+        if (!(elevado ?? Environment.IsPrivilegedProcess)) return true;
+        static bool Link(string c) =>
+            (File.Exists(c) || Directory.Exists(c)) && (File.GetAttributes(c) & FileAttributes.ReparsePoint) != 0;
+        return !Link(arquivo) && !Link(Path.GetDirectoryName(arquivo)!);
+    }
+
+    public static Config Carregar(string? arquivo = null)
+    {
+        try
+        {
+            string f = arquivo ?? ArquivoPadrao;
+            if (File.Exists(f)) return JsonSerializer.Deserialize<Config>(File.ReadAllText(f)) ?? new Config();
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
+        return new Config();
+    }
+
+    public void Salvar(string? arquivo = null)
+    {
+        string f = arquivo ?? ArquivoPadrao;
+        Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+        if (!PodeGravar(f)) return;
+        File.WriteAllText(f, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
+}
+
+public static class Formato
+{
+    public static string Bytes(long b)
+    {
+        double v = b;
+        string[] u = ["B", "KB", "MB", "GB", "TB"];
+        int i = 0;
+        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
+        return i >= 3 ? $"{v:0.0} {u[i]}" : $"{v:0} {u[i]}";
+    }
+}

@@ -1,0 +1,497 @@
+{
+ "ai.claude-code-cache": {
+  "name": "Cache de notas de versão do Claude Code",
+  "description": "Histórico de alterações baixado e armazenado em cache pelo Claude Code",
+  "impact": "Mantém conversas, histórico de prompts, plugins, downloads e configurações. As notas de versão podem ser baixadas novamente"
+ },
+ "ai.huggingface-xet-cache": {
+  "name": "Cache de downloads do Hugging Face",
+  "description": "Arquivos temporários usados para acelerar downloads e uploads do Hugging Face.",
+  "impact": "Modelos, conjuntos de dados e uploads incompletos são mantidos. Transfers futuros podem baixar esses arquivos novamente."
+ },
+ "app.adobe-media-cache": {
+  "name": "Cache de mídia da Adobe",
+  "description": "Cache de análise e pré-visualização de mídia gerado pelos aplicativos criativos da Adobe.",
+  "impact": "Mídia de projetos e predefinições são mantidos. A mídia pode ser analisada novamente quando os projetos forem reabertos."
+ },
+ "app.battlenet-cache": {
+  "name": "Cache do Battle.net",
+  "description": "Conteúdo do launcher baixado, arquivos temporários da Blizzard e caches de renderização usados pelo Battle.net.",
+  "impact": "O Battle.net e seu Agent devem estar fechados. Contas, sessões do navegador, configurações do launcher, jogos instalados, downloads e estado dos patches são mantidos; o conteúdo da interface pode ser baixado novamente."
+ },
+ "app.chatgpt-cache": {
+  "name": "Cache do ChatGPT / Codex",
+  "description": "Dados de renderização e diagnóstico reconstruíveis salvos pelo app de desktop do ChatGPT e Codex.",
+  "impact": "Mantém conversas, projetos, credenciais, estado do navegador e dados de login. Feche o ChatGPT e o Codex antes de limpar"
+ },
+ "app.discord-cache": {
+  "name": "Cache do Discord",
+  "description": "Cache de resposta web, scripts e gráficos recompilável gerado pelo Discord.",
+  "impact": "Contas, conversas e estado de login são mantidos. Feche o Discord antes de limpar."
+ },
+ "app.douyin-live-updater-cache": {
+  "name": "Cache de atualização do Douyin Live Companion",
+  "description": "Pacotes antigos de instalação baixados pelo Douyin Live Companion.",
+  "impact": "O app e o conteúdo de transmissões ao vivo são mantidos. Pacotes de atualização são baixados novamente quando necessário."
+ },
+ "app.dropbox-rendering-cache": {
+  "name": "Cache da interface do Dropbox",
+  "description": "Dados temporários de web, código, GPU e shader gerados pela interface desktop do Dropbox.",
+  "impact": "O Dropbox precisa estar fechado. Contas, arquivos sincronizados, armazenamento do navegador, sessões, configurações e cache de recuperação de sincronização do Dropbox são mantidos; o conteúdo da interface pode ser reconstruído."
+ },
+ "app.ea-rendering-cache": {
+  "name": "Cache de renderização do app EA",
+  "description": "Caches temporários do navegador e compilação QML usados pela interface do app EA.",
+  "impact": "O app EA precisa estar fechado. Contas, jogos instalados, downloads, estado offline e armazenamento do navegador são mantidos; o cache da interface será reconstruído."
+ },
+ "app.electron-cache": {
+  "name": "Cache de aplicativos de desktop",
+  "description": "Dados de exibição temporários e logs de aplicativos comuns de desktop.",
+  "impact": "Contas, sessões, bancos de dados e documentos locais são mantidos. Feche os aplicativos relacionados primeiro."
+ },
+ "app.electron-updater-cache": {
+  "name": "Cache de atualização de aplicativo Electron",
+  "description": "Instaladores de atualização baixados mantidos pelo GoWhisper, WeFlow e GitMind.",
+  "impact": "Aplicativos e seus dados são mantidos. Pacotes de atualização removidos podem ser baixados novamente; feche os aplicativos afetados primeiro."
+ },
+ "app.flashvoice-cache": {
+  "name": "Cache do FlashVoice",
+  "description": "Conteúdo, código, gráficos, componentes e cache de diagnóstico do WebKit ou WebView2 que podem ser reconstruídos, gerados pelo FlashVoice.",
+  "impact": "Modelos de voz, gravações, transcrições, configurações e arquivos do aplicativo são mantidos. Feche o FlashVoice antes de limpar."
+ },
+ "app.game-launcher-cache": {
+  "name": "Cache do lançador de jogos",
+  "description": "Cache descartável de loja e web gerado pelos lançadores de jogos suportados.",
+  "impact": "O lançador relacionado precisa estar fechado. Contas, jogos instalados, downloads, manifestos, estado de patches e pacotes de instalação são mantidos; o conteúdo da loja pode ser baixado novamente."
+ },
+ "app.gitmind-rendering-cache": {
+  "name": "Cache de renderização do GitMind",
+  "description": "Conteúdo, código, GPU, shader, componente e cache de diagnóstico reconstruível do Electron e WebView2 gerados pelo GitMind.",
+  "impact": "Mapas mentais, credenciais, histórico, configurações, armazenamento do navegador e pacotes de atualização são mantidos. Feche o GitMind antes de limpar."
+ },
+ "app.iqiyi-rendering-cache": {
+  "name": "Cache da interface do iQIYI",
+  "description": "Cache temporário da interface criado pelo iQIYI",
+  "impact": "Mantém vídeos offline, registros de downloads, conta e configurações. Feche o iQIYI primeiro"
+ },
+ "app.netease-cloud-music-cache": {
+  "name": "Cache do NetEase Cloud Music",
+  "description": "Cache de web, script, GPU e log de diagnóstico reconstruível gerado pelo NetEase Cloud Music.",
+  "impact": "Downloads de músicas, cache de áudio, dados da biblioteca, playlists, contas, cookies e configurações são mantidos. Feche o NetEase Cloud Music antes de limpar."
+ },
+ "app.netease-music-playback-cache": {
+  "name": "Cache de reprodução do NetEase Music",
+  "description": "Áudio temporário armazenado durante a reprodução online",
+  "impact": "Downloads, playlists e dados da conta são mantidos. O áudio pode precisar ser carregado novamente. Feche o NetEase Music antes da limpeza."
+ },
+ "app.notion-cache": {
+  "name": "Cache de renderização do Notion",
+  "description": "Cache de renderização web, script, GPU, dicionário, log e de partição reconstruível gerado pelo Notion.",
+  "impact": "Páginas, conteúdo offline, contas, cookies, bancos de dados, configurações e estado de login são mantidos. Feche o Notion antes de limpar."
+ },
+ "app.notion-service-worker-cache": {
+  "name": "Cache de respostas web do Notion",
+  "description": "Cache de respostas de Service Workers armazenado nas partições de renderização do Notion",
+  "impact": "Mantém os registros de páginas e os dados da conta. Pode ser necessário baixar os recursos novamente pela internet antes de usá-los offline. Feche o Notion antes de limpar"
+ },
+ "app.obs-diagnostic-cache": {
+  "name": "Diagnósticos antigos do OBS",
+  "description": "Logs e dados de perfil de desempenho do OBS com mais de 14 dias",
+  "impact": "Mantém gravações, cenas e configurações. Feche o OBS primeiro"
+ },
+ "app.postman-cache": {
+  "name": "Cache de renderização do Postman",
+  "description": "Cache de renderização web, script, GPU e de partição reconstruível gerado pelo Postman.",
+  "impact": "Workspaces, requisições, ambientes, cookies e estado de login são mantidos. Feche o Postman antes de limpar."
+ },
+ "app.qq-rendering-cache": {
+  "name": "Cache de renderização do QQ",
+  "description": "Dados temporários de web, código, gráficos, logs e relatórios de falhas gerados pelo QQ para Windows.",
+  "impact": "Contas, mensagens, arquivos, configurações, armazenamento do navegador e suporte do atualizador são mantidos. Feche o QQ antes de limpar."
+ },
+ "app.qqlive-rendering-cache": {
+  "name": "Cache da interface do QQLive",
+  "description": "Dados temporários de imagem, ícone, web, código, GPU e shader gerados pela interface do QQLive para desktop.",
+  "impact": "Componentes de runtime, pacotes offline, estado da conta, configurações e armazenamento do navegador são mantidos. Feche o QQLive antes de limpar."
+ },
+ "app.signal-cache": {
+  "name": "Cache do Signal",
+  "description": "Cache recompilável de código, gráficos, dicionário, log e relatórios de falhas gerado pelo Signal Desktop.",
+  "impact": "Contas, mensagens, anexos, bancos de dados criptografados, configurações e estado de login são mantidos. Feche o Signal antes de limpar."
+ },
+ "app.sogou-input-cache": {
+  "name": "Cache do Sogou Input",
+  "description": "Cache de resposta web e de código gerado pela interface do Sogou Input.",
+  "impact": "Dicionários de usuário, personalização, backups, configurações, modelos, componentes, atualizações e armazenamento do navegador são mantidos. Feche os processos relacionados ao Sogou Input antes de limpar."
+ },
+ "app.spotify-rendering-cache": {
+  "name": "Cache de renderização do Spotify",
+  "description": "Dados temporários da web, código, GPU e shaders gerados pela interface de desktop do Spotify.",
+  "impact": "O Spotify precisa estar fechado. Contas, histórico, configurações, armazenamento de mídia transmitida, downloads offline e arquivos do aplicativo são mantidos; o conteúdo da interface pode ser baixado ou recompilado novamente."
+ },
+ "app.steam-rendering-cache": {
+  "name": "Cache de renderização do Steam",
+  "description": "Dados temporários da web, código, GPU e shaders usados pela interface Chromium do Steam.",
+  "impact": "O Steam precisa estar totalmente fechado. Contas, cookies, histórico, configurações, jogos instalados, downloads e caches de shaders de jogos são mantidos; o conteúdo da interface pode ser baixado ou compilado novamente."
+ },
+ "app.teams-msix-cache": {
+  "name": "Cache de renderização do Teams",
+  "description": "Caches de páginas e renderização gráfica do novo Teams",
+  "impact": "Mantém conversas, downloads e dados de login. Feche o Teams primeiro"
+ },
+ "app.telegram-temporary-cache": {
+  "name": "Arquivos temporários do Telegram",
+  "description": "Imagens temporárias de notificação, ícones da bandeja, exportações de calendário e dumps de falha criados pelo Telegram Desktop.",
+  "impact": "O Telegram precisa estar completamente fechado. Contas, chats, mídias baixadas, configurações e recursos de emoji são mantidos."
+ },
+ "app.tencent-meeting-cache": {
+  "name": "Cache do Tencent Meeting",
+  "description": "Cache de resposta de rede, código web, gráficos, shaders e logs de diagnóstico gerados pelo Tencent Meeting que podem ser reconstruídos.",
+  "impact": "Contas, reuniões, gravações, downloads, modelos, recursos dinâmicos, bancos de dados, preferências, HSTS e armazenamento do navegador são mantidos. Feche o Tencent Meeting antes de limpar."
+ },
+ "app.vesktop-cache": {
+  "name": "Cache do Vesktop",
+  "description": "Caches de respostas da web e de código do Vesktop.",
+  "impact": "Feche o Vesktop antes. Login, configurações e temas são mantidos."
+ },
+ "app.vlc-cache": {
+  "name": "Arte e cache de falhas do VLC",
+  "description": "Capas em cache e dumps de falha criados pelo media player VLC.",
+  "impact": "O VLC precisa estar fechado. Preferências, playlists, dados da biblioteca de mídia e arquivos de mídia são mantidos; a arte pode ser extraída ou baixada novamente."
+ },
+ "app.wechat-diagnostic-cache": {
+  "name": "Logs e cache temporário do WeChat",
+  "description": "Logs de diagnóstico e dados temporários de exibição gerados pelo WeChat. No macOS, apenas logs com mais de 7 dias são limpos",
+  "impact": "Mensagens, contas, plug-ins e arquivos do usuário são mantidos. Feche o WeChat antes de limpar."
+ },
+ "app.wechat-rendering-cache": {
+  "name": "Cache de renderização do Weixin",
+  "description": "Cache de web, código, GPU e shaders que pode ser reconstruído, gerado pelos perfis de renderização do Weixin e WeChat.",
+  "impact": "Contas, mensagens, arquivos, histórico, cookies e estado de login são mantidos. Feche o Weixin ou WeChat primeiro."
+ },
+ "app.wecom-diagnostic-cache": {
+  "name": "Logs de diagnóstico do WeCom",
+  "description": "Logs criptografados de diagnóstico, rede, chamadas, framework e instalação gerados pelo WeCom.",
+  "impact": "Contas, mensagens, applets, configurações e dados do aplicativo são mantidos. Feche o WeCom antes de limpar."
+ },
+ "app.whatsapp-rendering-cache": {
+  "name": "Cache de renderização do WhatsApp",
+  "description": "Conteúdo, código, GPU, shader, componente, dicionário e cache de resposta do WebView2 que podem ser reconstruídos, gerados pelo WhatsApp.",
+  "impact": "Contas, mensagens, credenciais, configurações, histórico, estado da rede e armazenamento do navegador são mantidos. Feche o WhatsApp antes de limpar."
+ },
+ "app.wps-cache": {
+  "name": "Cache do aplicativo WPS Office",
+  "description": "Aplicativo reconstruível, cache de rede do sistema e de arquivos temporários gerados pelo WPS Office.",
+  "impact": "Documentos, dados de recuperação, templates, arquivos na nuvem, contas, preferências e armazenamento do navegador são mantidos. Feche o WPS Office antes de limpar."
+ },
+ "app.wps-diagnostic-cache": {
+  "name": "Logs de diagnóstico do WPS Office",
+  "description": "Aplicativo, renderizador, serviço em nuvem, área de trabalho e diagnósticos de falhas gerados pelo WPS Office.",
+  "impact": "Documentos, dados de recuperação, modelos, arquivos na nuvem, contas e configurações são mantidos. Logs removidos não podem ser usados para solucionar problemas depois."
+ },
+ "app.wps-rendering-cache": {
+  "name": "Cache de renderização do WPS Office",
+  "description": "Cache de respostas de rede e código reconstruível gerado pelas interfaces web do WPS Office.",
+  "impact": "Documentos, dados de recuperação, arquivos na nuvem, contas, cookies, bancos de dados e estado persistente do navegador são mantidos. Feche o WPS Office antes de limpar."
+ },
+ "app.youku-rendering-cache": {
+  "name": "Cache da interface do Youku",
+  "description": "Caches de páginas, código, gráficos e capas que o Youku pode recriar",
+  "impact": "Mantém vídeos offline, registros de downloads, conta e configurações. Feche o Youku primeiro; as imagens podem ser baixadas novamente"
+ },
+ "app.zenaion-cache": {
+  "name": "Cache do ZenAion",
+  "description": "Cache de metadados, log, web, código, GPU, shader e componentes, que podem ser reconstruídos, gerados pelo ZenAion.",
+  "impact": "Identidade, contas, memória, habilidades, estado do agente, configurações e armazenamento do navegador são mantidos. Feche o ZenAion e seu host de agente primeiro."
+ },
+ "app.zoom-diagnostic-cache": {
+  "name": "Logs antigos do Zoom",
+  "description": "Logs de diagnóstico do Zoom com mais de 14 dias",
+  "impact": "Mantém gravações, arquivos de conversas e downloads. Feche o Zoom primeiro"
+ },
+ "browser.2345-cache": {
+  "name": "Cache do navegador 2345",
+  "description": "Dados temporários da web, código, GPU, Dawn e shader salvos pelo navegador 2345.",
+  "impact": "Senhas, cookies, histórico, extensões, favoritos, downloads e sessões são mantidos. Feche primeiro o navegador 2345; os dados do cache serão reconstruídos conforme necessário."
+ },
+ "browser.360-safe-cache": {
+  "name": "Cache do 360 Safe Browser",
+  "description": "Dados temporários da web, código, GPU, Dawn e shader salvos pelo 360 Safe Browser.",
+  "impact": "Senhas, cookies, histórico, extensões, favoritos, downloads e sessões são mantidos. Feche primeiro o 360 Safe Browser; os dados do cache serão reconstruídos conforme necessário."
+ },
+ "browser.360-speed-cache": {
+  "name": "Cache do 360 Extreme Browser",
+  "description": "Dados temporários da web, código, GPU, shader e pacotes de componentes baixados salvos pelo 360 Extreme Browser.",
+  "impact": "Senhas, cookies, histórico, extensões, favoritos, downloads e sessões são mantidos. Feche o 360 Extreme Browser primeiro; os dados do cache são reconstruídos ou baixados novamente conforme necessário."
+ },
+ "browser.arc-cache": {
+  "name": "Cache do Arc",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Arc.",
+  "impact": "Espaços, senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.brave-cache": {
+  "name": "Cache do Brave",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Brave.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.brave-origin-cache": {
+  "name": "Cache do Brave Origin",
+  "description": "Arquivos temporários de sites e inicialização salvos pelo Brave Origin independente.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.chrome-cache": {
+  "name": "Cache do Chrome",
+  "description": "Dados temporários de web, código, GPU e shader gerados pelo Chrome.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.chrome-offline-cache": {
+  "name": "Cache offline do Chrome",
+  "description": "Dados de sites salvos pelo Chrome para uso mais rápido ou offline.",
+  "impact": "Senhas, histórico e favoritos são mantidos. Alguns sites podem baixar conteúdos offline novamente."
+ },
+ "browser.chromium-cache": {
+  "name": "Cache do Chromium",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Chromium.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.duckduckgo-cache": {
+  "name": "Cache de renderização do DuckDuckGo",
+  "description": "Caches de páginas e renderização gráfica do DuckDuckGo Browser",
+  "impact": "Mantém favoritos, histórico, senhas e dados de login. Feche o navegador primeiro"
+ },
+ "browser.edge-cache": {
+  "name": "Cache do Edge",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Edge.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche primeiro o navegador."
+ },
+ "browser.edge-offline-cache": {
+  "name": "Cache offline do Edge",
+  "description": "Dados de sites salvos pelo Edge para uso mais rápido ou offline.",
+  "impact": "Senhas, histórico e favoritos são mantidos. Alguns sites podem baixar conteúdos offline novamente."
+ },
+ "browser.firefox-cache": {
+  "name": "Cache do Firefox",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Firefox.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.gecko-family-cache": {
+  "name": "Cache de aplicativos Gecko",
+  "description": "Caches de rede e inicialização do Floorp, LibreWolf, Waterfox e Thunderbird",
+  "impact": "Mantém favoritos, e-mails e perfis. Feche esses aplicativos primeiro"
+ },
+ "browser.helium-cache": {
+  "name": "Cache do Helium",
+  "description": "Caches de páginas, scripts e gráficos criados pelo Helium.",
+  "impact": "São recriados quando necessário; os dados de navegação são preservados."
+ },
+ "browser.opera-cache": {
+  "name": "Cache do Opera",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Opera.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.sogou-cache": {
+  "name": "Cache do Sogou Explorer",
+  "description": "Dados temporários da web, código, GPU, Dawn e shader salvos pelo Sogou Explorer.",
+  "impact": "Senhas, cookies, histórico, extensões, favoritos, downloads e sessões são mantidos. Feche o Sogou Explorer primeiro; os dados do cache são reconstruídos conforme necessário."
+ },
+ "browser.uc-cache": {
+  "name": "Cache do UC Browser",
+  "description": "Dados temporários de web, código, GPU, shader e pacotes de componentes baixados salvos pelo UC Browser.",
+  "impact": "Senhas, cookies, histórico, extensões, favoritos, downloads e sessões são mantidos. Feche o UC Browser primeiro; os dados do cache são reconstruídos ou baixados novamente conforme necessário."
+ },
+ "browser.vivaldi-cache": {
+  "name": "Cache do Vivaldi",
+  "description": "Arquivos temporários de sites e de inicialização salvos pelo Vivaldi.",
+  "impact": "Senhas, cookies, histórico, extensões e favoritos são mantidos. Feche o navegador primeiro."
+ },
+ "browser.zen-cache": {
+  "name": "Cache do Zen",
+  "description": "Caches de páginas e de inicialização criados pelo Zen.",
+  "impact": "São recriados quando necessário; os dados de navegação são preservados."
+ },
+ "container.docker-desktop-rendering-cache": {
+  "name": "Cache da interface do Docker Desktop",
+  "description": "Dados temporários de web, código, GPU e shaders gerados pelo painel do Docker Desktop.",
+  "impact": "O Docker Desktop precisa estar fechado. Imagens, containers, volumes, cache de build, configurações, projetos, diagnósticos, logs e discos da VM são mantidos; o conteúdo do painel pode ser reconstruído."
+ },
+ "dev.android-cache": {
+  "name": "Cache do SDK Android",
+  "description": "Cache temporário de downloads e extração criado pelo Gerenciador de SDK Android.",
+  "impact": "SDKs, emuladores e projetos instalados são mantidos. Componentes podem ser baixados novamente."
+ },
+ "dev.android-user-cache": {
+  "name": "Cache de usuário Android",
+  "description": "Cache de usuário recriável gerado pelas ferramentas de desenvolvimento Android.",
+  "impact": "Projetos, SDKs e emuladores são mantidos. As ferramentas de desenvolvimento recriam os dados necessários."
+ },
+ "dev.browser-automation-cache": {
+  "name": "Cache de automação do navegador",
+  "description": "Runtimes de navegador baixados pelo Playwright, Cypress e Selenium.",
+  "impact": "As ferramentas de teste precisam baixar os navegadores novamente e podem ficar indisponíveis enquanto estiverem offline."
+ },
+ "dev.build-accelerator-cache": {
+  "name": "Cache de acelerador de build",
+  "description": "Artefatos de compilação local gerados por ferramentas de aceleração de build.",
+  "impact": "O código-fonte é mantido. Builds posteriores podem recompilar trabalhos previamente armazenados em cache."
+ },
+ "dev.cargo-cache": {
+  "name": "Cache de pacotes do Cargo",
+  "description": "Pacotes baixados salvos pelo Cargo.",
+  "impact": "Projetos e dependências instaladas são mantidos. Pacotes podem ser baixados novamente."
+ },
+ "dev.ccache-cache": {
+  "name": "Cache de compilação do ccache",
+  "description": "Resultados de compilação armazenados pelo ccache que podem ser recriados",
+  "impact": "Mantém o código-fonte e as configurações do ccache. Builds futuros podem recompilar os arquivos"
+ },
+ "dev.copilot-cli-cache": {
+  "name": "Cache do GitHub Copilot CLI",
+  "description": "Cache de marketplace e atualizações do Copilot CLI",
+  "impact": "Mantém as configurações e o histórico de sessões. Feche o Copilot CLI primeiro"
+ },
+ "dev.dart-analysis-cache": {
+  "name": "Cache de análise do Dart",
+  "description": "Resultados de análise em cache gerados pelas ferramentas Dart e Flutter.",
+  "impact": "Projetos e SDKs são mantidos. Editores e ferramentas de análise podem precisar reconstruir seus índices."
+ },
+ "dev.editor-cache": {
+  "name": "Cache do editor de código",
+  "description": "Dados temporários de busca, exibição e logs dos editores de código.",
+  "impact": "Projetos, configurações e extensões são mantidos. Feche os aplicativos relacionados primeiro."
+ },
+ "dev.electron-builder-cache": {
+  "name": "Cache do electron-builder",
+  "description": "Ferramentas de compilação baixadas pelo electron-builder.",
+  "impact": "As próximas compilações podem precisar baixar ferramentas novamente e falhar offline."
+ },
+ "dev.go-cache": {
+  "name": "Cache de build do Go",
+  "description": "Saída de build local do Go e cache de módulos baixados.",
+  "impact": "O código-fonte é mantido. Builds futuros podem recompilar o código ou baixar módulos."
+ },
+ "dev.go-module-cache": {
+  "name": "Cache de módulos do Go",
+  "description": "Pacotes baixados salvos pelos módulos do Go.",
+  "impact": "Projetos e dependências instaladas são mantidos. Pacotes podem ser baixados novamente."
+ },
+ "dev.gradle-cache": {
+  "name": "Cache do Gradle",
+  "description": "Dependências baixadas, distribuições Wrapper, caches de build e arquivos temporários salvos pelo Gradle.",
+  "impact": "Projetos, configurações do Gradle e JDKs instalados são mantidos. Feche o Gradle e o Java primeiro; dados de suporte podem ser baixados ou gerados novamente."
+ },
+ "dev.hex-cache": {
+  "name": "Cache de pacotes do Hex",
+  "description": "Pacotes baixados pelo Hex",
+  "impact": "Mantém as credenciais e as configurações. Pare as tarefas do Mix primeiro"
+ },
+ "dev.jetbrains-cache": {
+  "name": "Cache do IDE da JetBrains",
+  "description": "Dados temporários de busca, exibição e logs das IDEs da JetBrains e do Android Studio.",
+  "impact": "Projetos, configurações e extensões são mantidos. Feche os aplicativos relacionados primeiro."
+ },
+ "dev.jvm-tooling-cache": {
+  "name": "Cache de ferramentas JVM",
+  "description": "Índices, downloads e dados temporários gerados pelas ferramentas de desenvolvimento JVM.",
+  "impact": "Projetos e instalações do JDK são mantidos. Os dados das ferramentas podem ser reconstruídos ou baixados novamente."
+ },
+ "dev.maven-cache": {
+  "name": "Cache de pacote Maven",
+  "description": "Artefatos baixados e instalados localmente no repositório local do Maven.",
+  "impact": "Os projetos e configurações do Maven são mantidos. Artefatos apenas locais precisam ser reconstruídos ou instalados novamente."
+ },
+ "dev.node-tooling-cache": {
+  "name": "Cache de ferramentas do Node.js",
+  "description": "Cache da cadeia de ferramentas baixado pelo Corepack, nvm, Bun, node-gyp e Electron.",
+  "impact": "Dependências do projeto são mantidas. Runtimes ou recursos nativos de compilação podem ser baixados novamente."
+ },
+ "dev.npm-cache": {
+  "name": "Cache de download do npm",
+  "description": "Pacotes baixados salvos pelo npm.",
+  "impact": "Projetos e dependências instaladas são mantidos. Os pacotes podem ser baixados novamente."
+ },
+ "dev.nuget-cache": {
+  "name": "Cache de pacote e requisição do NuGet",
+  "description": "Pacotes baixados e respostas HTTP salvas pelo NuGet.",
+  "impact": "Os projetos e dependências instaladas são mantidos. Os pacotes podem ser baixados novamente."
+ },
+ "dev.package-manager-cache": {
+  "name": "Cache do gerenciador de pacotes",
+  "description": "Pacotes baixados salvos pelo Composer, Deno e vcpkg.",
+  "impact": "Os projetos e dependências instaladas são mantidos. Os pacotes podem ser baixados novamente."
+ },
+ "dev.pip-cache": {
+  "name": "cache de download do pip",
+  "description": "Pacotes baixados salvos pelo pip.",
+  "impact": "Projetos e dependências instaladas são mantidos. Pacotes podem ser baixados novamente."
+ },
+ "dev.pnpm-cache": {
+  "name": "cache de armazenamento do pnpm",
+  "description": "Pacotes baixados salvos pelo pnpm.",
+  "impact": "Projetos e dependências instaladas são mantidos. Pacotes podem ser baixados novamente."
+ },
+ "dev.puppeteer-cache": {
+  "name": "Navegadores do Puppeteer",
+  "description": "Runtimes do Chrome e Firefox baixados pelo Puppeteer.",
+  "impact": "Baixe novamente navegadores compatíveis antes de executar a automação; indisponível offline."
+ },
+ "dev.python-tooling-cache": {
+  "name": "Cache de ferramentas Python",
+  "description": "Cache de pacotes e instaladores salvos pelo Poetry e pyenv-win.",
+  "impact": "Ambientes virtuais e intérpretes instalados são mantidos. Dependências podem ser baixadas novamente."
+ },
+ "dev.sccache-cache": {
+  "name": "Cache de compilação do sccache",
+  "description": "Artefatos de compilador reconstruíveis armazenados em cache pelo sccache para Rust, C/C++ e outras builds.",
+  "impact": "O código-fonte e as configurações das ferramentas são mantidos. Versões futuras podem recompilar trabalhos em cache."
+ },
+ "dev.user-tool-cache": {
+  "name": "Cache de ferramenta de desenvolvedor",
+  "description": "Cache reconstruível gerado por ferramentas de desenvolvedor de linha de comando.",
+  "impact": "Projetos e ferramentas instaladas são mantidos. Dados de suporte podem ser baixados novamente."
+ },
+ "dev.uv-cache": {
+  "name": "Cache uv",
+  "description": "Pacotes baixados e construídos salvos pelo uv.",
+  "impact": "Projetos, ambientes virtuais e instalações gerenciadas do Python são mantidos. Pacotes podem ser baixados ou reconstruídos."
+ },
+ "dev.visual-studio-cache": {
+  "name": "Cache do Visual Studio",
+  "description": "Dados temporários de pesquisa, exibição e log do Visual Studio.",
+  "impact": "Projetos, configurações e extensões são mantidos. Feche os aplicativos relacionados primeiro."
+ },
+ "dev.yarn-cache": {
+  "name": "cache de download do Yarn",
+  "description": "Pacotes baixados salvos pelo Yarn.",
+  "impact": "Projetos e dependências instaladas são mantidos. Pacotes podem ser baixados novamente."
+ },
+ "system.crash-dumps": {
+  "name": "Relatórios de falhas",
+  "description": "Arquivos de despejo de diagnóstico criados quando os aplicativos travam.",
+  "impact": "Despejos removidos não podem mais ser usados para investigar falhas anteriores."
+ },
+ "system.directx-shader-cache": {
+  "name": "Cache de shaders do DirectX",
+  "description": "Cache de shaders compilados do DirectX gerados por drivers de vídeo e aplicativos.",
+  "impact": "Dados de jogos e aplicativos são mantidos. Aplicativos gráficos podem recompilar shaders rapidamente."
+ },
+ "system.error-reports": {
+  "name": "Relatórios de erro do Windows",
+  "description": "Diagnósticos antigos do Relatório de Erros do Windows para o usuário atual",
+  "impact": "O Windows continua funcionando, mas os relatórios removidos não estão mais disponíveis para solução de problemas."
+ },
+ "system.stale-partial-downloads": {
+  "name": "Downloads incompletos antigos",
+  "description": "Arquivos incompletos do navegador e do gerenciador de downloads que não foram alterados por mais de sete dias.",
+  "impact": "Downloads removidos não podem ser retomados. Tarefas recentes e arquivos concluídos são mantidos."
+ },
+ "system.thumbnail-cache": {
+  "name": "Cache de prévias de arquivos",
+  "description": "Prévias geradas ao navegar pelos arquivos",
+  "impact": "Mantém os arquivos originais. As prévias são recriadas quando necessário"
+ },
+ "system.user-temp": {
+  "name": "Arquivos temporários antigos",
+  "description": "Arquivos temporários de trabalho criados pelo sistema operacional e aplicativos.",
+  "impact": "Arquivos em uso são ignorados. Os aplicativos recriam o conteúdo temporário quando necessário."
+ }
+}

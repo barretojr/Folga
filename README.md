@@ -1,0 +1,70 @@
+# Folga
+
+App de bandeja para Windows 10/11 (64 bits): mostra o que está comendo a RAM, fecha launchers de uma vez e limpa
+caches com conferência. C#/WPF, .NET 8.
+
+## Versões
+| | Portátil | Instalada |
+|---|---|---|
+| Arquivo | `Folga-x.y.z-portatil.exe` | `Folga-x.y.z-instalador.exe` |
+| Permissão | usuário comum | administrador |
+| Onde fica | onde você quiser | Arquivos de Programas |
+| Abrir com o Windows | chave Run | tarefa agendada elevada (sem pedido do UAC) |
+
+A versão instalada ainda limpa `Windows\Temp`, `Windows\SystemTemp` (parados há 7 dias), despejos de travamento
+(14 dias) e relatórios de erro de todos os usuários, fecha programas abertos como administrador e muda a
+inicialização de todos os usuários. Para Windows Update e Windows antigo há o botão da Limpeza de Disco da Microsoft.
+
+## O que faz
+- **Bandeja:** porcentagem de RAM em uso; fica laranja a partir de 75% e vermelha a partir de 90% (RAM ou memória reservada).
+- **Memória:** apps agrupados, com RAM própria (working set privado) e reservada (commit). Fechar um a um ou o grupo.
+- **Atalhos globais:** `Ctrl+Alt+F9` abre o painel; `Ctrl+Alt+F10` fecha o grupo **sem pedir confirmação**.
+- **Limpeza:** 99 regras do MangoDisk para Windows.
+- **Espaço:** o que ocupa cada unidade ou pasta e os 100 maiores arquivos. Não apaga nada.
+- **Inicialização:** liga e desliga o que abre com o Windows.
+
+Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por um tempo, mas não resolve falta de memória.
+
+- **Sensores** (LibreHardwareMonitor), **Jogos** (biblioteca, modo jogo, ping) e **Otimizar** (ajustes reversíveis e debloat).
+- **Ulanzi Deck:** plugin em repositório pr\u00f3prio, usando um servidor local com senha.
+
+## Cuidados ao fechar
+- Primeiro pede para fechar (como o X). Launchers e overlays do grupo são encerrados se continuarem escondidos.
+- Outros apps só são encerrados à força sem janela visível ou quando você confirma.
+- Com jogo da Riot ou da Steam aberto, o respectivo launcher não é fechado.
+- Sistema, Defender, drivers e o Vanguard não aparecem na lista.
+
+## Cuidados ao limpar
+- Analisar só lê. Apagar pede confirmação e **não passa pela Lixeira**.
+- Não limpa cache de app aberto; confere de novo durante a limpeza.
+- Não segue junções nem links; ignora arquivos só na nuvem, somente leitura e pastas `.git`.
+- Arquivo que mudou depois da análise é mantido.
+- Nunca usa como alvo o perfil, Documentos, Área de Trabalho, pastas de projeto etc.
+- Regra com campo desconhecido é recusada inteira.
+- Cada arquivo é apagado pelo próprio "handle" aberto, depois de conferido o caminho real: trocar uma pasta
+  por uma junção no meio da limpeza não desvia a exclusão.
+- Como administrador, pasta-base que seja um link é recusada, e nada é executado a partir do caminho de outro processo.
+- Histórico em `%AppData%\Folga\historico.jsonl`.
+
+## Compilar
+Precisa do .NET 8 SDK e do Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+```
+dotnet test Folga.sln      # testes (usam só pastas temporárias e processos descartáveis)
+dotnet run --project src\Folga
+.\publicar.ps1             # gera release\ com portátil, instalador, código-fonte e SHA256
+```
+
+## Publicar no GitHub
+Envie uma tag (`git tag v0.2.0` e `git push origin v0.2.0`). O workflow `.github/workflows/publicar.yml` testa,
+gera os pacotes e cria a release com a versão portátil e o instalador.
+
+## Compartilhar
+Para mandar direto a alguém, use `release\Folga-x.y.z-para-amigos.zip`: ele leva o código-fonte e as licenças,
+como a GPL-3.0 exige (vale mesmo sem cobrar nada).
+
+## Limitações
+- Sem assinatura digital: o Windows avisa na primeira vez.
+- Limpezas do próprio Windows que exigem programação própria no MangoDisk (Windows Update, Docker, modelos de IA,
+  pastas de build de projetos) não estão aqui.
+
+Licença GPL-3.0. Veja `CREDITOS.md`.

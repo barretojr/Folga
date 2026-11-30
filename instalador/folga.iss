@@ -1,0 +1,52 @@
+﻿; Instalador do Folga (Inno Setup 6). Chamado pelo publicar.ps1, que informa Versao, Origem e Saida.
+#ifndef Versao
+  #error Use o publicar.ps1
+#endif
+
+[Setup]
+AppId={{7C1B2C55-3B7A-4E6E-9C0E-5F0A1D9B6A41}
+AppName=Folga
+AppVersion={#Versao}
+AppVerName=Folga {#Versao}
+; O Folga instalado roda como administrador: só pode ficar onde um programa comum não grava.
+DefaultDirName={autopf}\Folga
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+LicenseFile=..\LICENSE
+InfoBeforeFile=antes-de-instalar.txt
+SetupIconFile=..\src\Folga\folga.ico
+UninstallDisplayIcon={app}\Folga.exe
+AppMutex=Local\Folga.Instancia
+OutputDir={#Saida}
+OutputBaseFilename=Folga-{#Versao}-instalador
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+
+[Languages]
+Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Tasks]
+Name: "areadetrabalho"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+
+[Files]
+Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\CREDITOS.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\Folga"; Filename: "{app}\Folga.exe"
+Name: "{autodesktop}\Folga"; Filename: "{app}\Folga.exe"; Tasks: areadetrabalho
+
+[Run]
+; runascurrentuser: aproveita a permissão que o instalador já tem, sem perguntar de novo.
+Filename: "{app}\Folga.exe"; Description: "{cm:LaunchProgram,Folga}"; Flags: nowait postinstall skipifsilent runascurrentuser
+
+[UninstallRun]
+; Remove a tarefa de "abrir com o Windows", se tiver sido criada. As preferências em %AppData%\Folga ficam.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Folga"" /F"; Flags: runhidden; RunOnceId: "TarefaDeInicio"
