@@ -45,6 +45,8 @@ grava só chaves que já existem, recusa com o jogo aberto e guarda os valores o
 
 ## Driver, quadros e erros
 - **Driver de vídeo** (Ferramentas e aviso na bandeja): compara com o fabricante na NVIDIA e na AMD e abre a página oficial. Não baixa nem instala.
+- **O que limita o jogo** (aba Sensores): mede 3 minutos de jogo e diz se quem segura é a placa de vídeo, o processador, a memória, o calor ou um limite de FPS. Exige administrador.
+- **Calculadora de gargalo** (Meu PC): escolha processador, placa de vídeo e RAM e veja o que segura o quê em 1080p, 1440p e 4K. É uma estimativa pela tabela `src/Folga.Core/pecas.json`; não prevê FPS.
 - **Monitor de quadros** (`Ctrl+Alt+F11` ou aba Jogos): FPS, 1% low, tempo de quadro e temperaturas por cima de jogos em janela ou janela sem borda. FPS exige administrador. Nada é injetado no jogo.
 - **Erros do app:** o relatório fica em `%AppData%\Folga\falhas`, sem nome de usuário nem do PC, e só sai se a pessoa enviar.
 
