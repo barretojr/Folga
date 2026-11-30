@@ -82,6 +82,7 @@ public partial class App
         if (Gravando) TerminarGargalo();
         _relogioDoGargalo?.Stop();
         _relogioDoFps?.Stop();
+        _relogioDaRede?.Stop();
         _relogioDosProcessos?.Stop();
         GuardarPartida();
         _api?.Dispose();

@@ -295,6 +295,7 @@
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Style="{StaticResource Titulo}" Text="Ajustes" Margin="0,0,0,14"/>
                     <local:CartaoAtalhos x:Name="CartaoDeAtalhos"/>
+                    <local:CartaoIa x:Name="CartaoDasIas"/>
 
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>

@@ -12,8 +12,9 @@ public static partial class Teclas
 {
     public static readonly string[] Tipos =
     [
-        "cpu-temp", "cpu-uso", "cpu-watts", "cpu-mhz", "gpu-temp", "gpu-uso", "gpu-watts", "gpu-mhz", "vram",
-        "ram", "reservada", "fan", "rede", "disco-temp", "fps", "discos", "limpar", "grupo", "painel",
+        "cpu", "cpu-temp", "cpu-uso", "cpu-watts", "cpu-mhz", "gpu", "gpu-temp", "gpu-uso", "gpu-watts", "gpu-mhz", "vram",
+        "ram", "reservada", "fan", "disco-temp", "fps", "discos", "limpar", "grupo", "painel",
+        "rede", "rede-desce", "rede-sobe", "rede-ping", "rede-agora", "rede-testar",
     ];
 
     public static string? Desenhar(string tipo, App app)
@@ -22,15 +23,16 @@ public static partial class Teclas
         var partes = tipo.Split(':', 2);
         tipo = partes[0];
         // Teclas de navegação do "Painel Folga".
-        if (tipo == "voltar") return Imagem("PAINEL", "‹", "voltar", null, Color.FromArgb(116, 217, 159));
-        if (tipo == "mais") return Imagem("PAINEL", "›", "mais", null, Color.FromArgb(116, 217, 159));
+        if (tipo == "voltar") return Acao("", "‹", "voltar", Verde);
+        if (tipo == "mais") return Acao("", "›", "mais", Verde);
         if (tipo == "vazio") return Vazia();
         if (tipo == "disco") return partes.Length > 1 && int.TryParse(partes[1], out int n) && n >= 1 && n <= Discos().Count ? DesenharDiscos(n) : Vazia();
         if (!Tipos.Contains(tipo)) return null;
         if (tipo == "discos") return DesenharDiscos(partes.Length > 1 && int.TryParse(partes[1], out int p) ? p : 0);
-        if (tipo == "limpar") return Imagem("LIMPEZA", "LIMPAR", "rápida", null, Color.FromArgb(116, 217, 159));
-        if (tipo == "grupo") return Imagem("GRUPO", "FECHAR", "", null, Color.FromArgb(232, 104, 90));
-        if (tipo == "painel") return Imagem("FOLGA", "ABRIR", "", null, Color.FromArgb(116, 217, 159));
+        if (tipo == "limpar") return Acao("LIMPAR", "TEMP", "arquivos", Verde);
+        if (tipo == "grupo") return DesenharGrupo(app);
+        if (tipo == "painel") return DesenharAbrir();
+        if (tipo.StartsWith("rede", StringComparison.Ordinal) && tipo != "rede-agora") return DesenharRede(tipo, app);
         if (tipo is "ram" or "reservada")
         {
             var m = Memoria.Ler();
@@ -48,6 +50,8 @@ public static partial class Teclas
         string Tela(float? v, string unidade) => v is { } x ? $"{x:0}{unidade}" : "--";
         (string, string, string, double?) d = tipo switch
         {
+            "cpu" => ("CPU", Tela(r.CpuUso, "%"), r.CpuTemp is { } tc ? $"{tc:0}°" : "uso", r.CpuUso / 100.0),
+            "gpu" => ("GPU", Tela(r.GpuUso, "%"), r.GpuTemp is { } tg ? $"{tg:0}°" : "uso", r.GpuUso / 100.0),
             "cpu-temp" => ("CPU", Tela(r.CpuTemp, "°"), r.CpuTemp == null ? "só admin" : "temp.", r.CpuTemp / 100.0),
             "cpu-uso" => ("CPU", Tela(r.CpuUso, "%"), "uso", r.CpuUso / 100.0),
             "cpu-watts" => ("CPU", Tela(r.CpuWatts, "W"), "consumo", r.CpuWatts / 150.0),
@@ -58,16 +62,60 @@ public static partial class Teclas
             "gpu-mhz" => ("GPU", Tela(r.GpuMhz, ""), "MHz", r.GpuMhz / 3000.0),
             "vram" => ("VRAM", r.VramUsadaMb is { } u ? $"{u / 1024:0.0}" : "--", "GB", r.VramUsadaMb / (double?)r.VramTotalMb),
             "fan" => ("FAN", Tela(r.FanRpm, ""), "RPM", r.FanRpm / 3000.0),
-            "rede" => ("REDE", $"↓{(r.RedeDesce ?? 0) / 1048576:0.0}", $"↑{(r.RedeSobe ?? 0) / 1048576:0.0} MB/s", null),
+            "rede-agora" => ("AGORA", $"↓{(r.RedeDesce ?? 0) / 1048576:0.0}", $"↑{(r.RedeSobe ?? 0) / 1048576:0.0} MB/s", null),
             _ => ("DISCO", Tela(r.DiscoTemp, "°"), "temp.", r.DiscoTemp / 80.0),
         };
         return Imagem(d.Item1, d.Item2, d.Item3, d.Item4, CorDe(d.Item4 ?? 0.3));
     }
 
+    private static readonly Color Verde = Color.FromArgb(116, 217, 159), Vermelho = Color.FromArgb(232, 104, 90);
+
+    private static string Acao(string rotulo, string valor, string rodape, Color cor) => Imagem(rotulo, valor, rodape, null, cor, anel: false);
+
+    private static string DesenharAbrir()
+    {
+        var endereco = new Uri("pack://application:,,,/Folga;component/folga.ico");
+        using var origem = System.Windows.Application.GetResourceStream(endereco)!.Stream;
+        using var icone = new Icon(origem, 256, 256);
+        using var imagem = icone.ToBitmap();
+        return Quadro(g =>
+        {
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(imagem, 50, 30, 96, 96);
+            using var fonte = new Font("Segoe UI", 28, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var pincel = new SolidBrush(Color.White);
+            using var centro = new StringFormat { Alignment = StringAlignment.Center };
+            g.DrawString("Abrir", fonte, pincel, new RectangleF(0, 136, 196, 40), centro);
+        });
+    }
+
+    private static string DesenharGrupo(App app)
+    {
+        if (app.Config.Grupo.Count == 0) return Acao("FECHAR", "--", "marque no app", Vermelho);
+        var chaves = app.Config.Grupo.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int abertos = Abertos().Count(a => chaves.Contains(a.Chave));
+        return Acao("FECHAR", abertos.ToString(), abertos == 1 ? "app aberto" : "apps abertos", abertos > 0 ? Vermelho : Verde);
+    }
+
+    private static string DesenharRede(string tipo, App app)
+    {
+        if (app.TestandoRede && tipo is "rede" or "rede-testar") return Acao("REDE", "…", "testando", Verde);
+        if (tipo == "rede-testar") return Acao("REDE", "TESTAR", "agora", Verde);
+        if (app.HistoricoDeRede.Ler().LastOrDefault() is not { } r)
+            return Acao("REDE", "--", tipo == "rede" ? "sem teste" : "", Verde);
+        return tipo switch
+        {
+            "rede-desce" => Acao("DOWNLOAD", $"{r.Desce:0}", "Mbps", Verde),
+            "rede-sobe" => Acao("UPLOAD", $"{r.Sobe:0}", "Mbps", Verde),
+            "rede-ping" => Acao("PING", $"{r.Ping:0}", "ms", Verde),
+            _ => Acao("↓ Mbps", $"{r.Desce:0}", HistoricoDeRede.Ha(r.Quando, DateTime.Now), Verde),
+        };
+    }
+
     private static Color CorDe(double f) =>
         f >= 0.88 ? Color.FromArgb(232, 104, 90) : f >= 0.72 ? Color.FromArgb(229, 165, 68) : Color.FromArgb(116, 217, 159);
 
-    private static string Imagem(string rotulo, string valor, string rodape, double? fracao, Color cor)
+    private static string Imagem(string rotulo, string valor, string rodape, double? fracao, Color cor, bool anel = true)
     {
         const int T = 196;
         return Quadro(g =>
@@ -75,10 +123,18 @@ public static partial class Teclas
             using var trilha = new Pen(Color.FromArgb(38, 43, 41), 13) { StartCap = LineCap.Round, EndCap = LineCap.Round };
             using var arco = new Pen(cor, 13) { StartCap = LineCap.Round, EndCap = LineCap.Round };
             var area = new RectangleF(13, 13, T - 26, T - 26);
-            g.DrawArc(trilha, area, 135, 270);
-            // Sem leitura ("--") o anel fica vazio.
-            float angulo = valor == "--" ? 0 : (float)(270 * Math.Clamp(fracao ?? 1, 0, 1));
-            if (angulo > 1) g.DrawArc(arco, area, 135, angulo);
+            if (anel)
+            {
+                g.DrawArc(trilha, area, 135, 270);
+                // Sem leitura ("--") o anel fica vazio.
+                float angulo = valor == "--" ? 0 : (float)(270 * Math.Clamp(fracao ?? 1, 0, 1));
+                if (angulo > 1) g.DrawArc(arco, area, 135, angulo);
+            }
+            else
+            {
+                using var faixa = new SolidBrush(cor);
+                g.FillRectangle(faixa, 58, 176, 80, 8);
+            }
 
             using var centro = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap };
             void Texto(string t, float tamanho, Color c, float y, FontStyle estilo)
