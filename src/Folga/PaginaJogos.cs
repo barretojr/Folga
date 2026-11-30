@@ -19,6 +19,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     private readonly CheckBox _monitor = new();
     private readonly CheckBox _registrar = new();
     private List<SessaoDeFps> _partidas = [];
+    private bool _processoAberto;
     private App? _app;
     private Jogo? _escolhido;
     private int? _nivel; // null = o recomendado para este PC
@@ -156,6 +157,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         _detalhe.Children.Add(cabeca);
         if (_recado.Length > 0) _detalhe.Children.Add(new TextBlock { Text = _recado, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
         MostrarFps(jogo);
+        if (_app != null) _detalhe.Children.Add(CartaoProcesso.Criar(_app, jogo, _processoAberto, v => _processoAberto = v));
 
         try
         {

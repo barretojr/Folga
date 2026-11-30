@@ -19,8 +19,9 @@ public sealed record Otimizacao(string Id, string Grupo, string Titulo, string D
     /// <summary>Quando a mudança passa a valer.</summary>
     public Efeito Efeito => Id switch
     {
-        "hags" => Efeito.Reiniciar,
-        "mouse" or "sem-bing" or "inicio-rapido" => Efeito.SairDaConta,
+        "hags" or "telemetria" or "compatibilidade" or "sem-recall" or "sem-clique-para-fazer" or "widgets-desligados"
+            or "sem-patrocinados" or "sem-enviar-atualizacoes" => Efeito.Reiniciar,
+        "mouse" or "sem-bing" or "inicio-rapido" or "sem-copilot" or "sem-chat" => Efeito.SairDaConta,
         _ => Efeito.NaHora,
     };
 }
@@ -36,6 +37,7 @@ public sealed class Otimizador(string? arquivoDeCopia = null)
 
     private const string Conteudo = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
     private const string Atual = @"Software\Microsoft\Windows\CurrentVersion";
+    private const string Politicas = @"SOFTWARE\Policies\Microsoft\Windows";
 
     private readonly string _copias = arquivoDeCopia ?? Path.Combine(Config.Pasta, "otimizacoes.json");
 
@@ -63,6 +65,30 @@ public sealed class Otimizador(string? arquivoDeCopia = null)
                 [new(@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1)]),
             ("sem-experiencias", "Desligar \"experiências personalizadas\"", "O Windows não usa seus dados de diagnóstico para sugerir coisas.",
                 [new(Atual + @"\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0)])),
+
+        .. NoGrupo("Privacidade (o Windows passa a avisar que há configurações gerenciadas)",
+            ("telemetria", "Dados de diagnóstico só os obrigatórios", "Envia à Microsoft o mínimo que a sua edição do Windows permite.",
+                [new(Politicas + @"\DataCollection", "AllowTelemetry", 1, Maquina: true)]),
+            ("compatibilidade", "Desligar a telemetria de compatibilidade", "Para o inventário de programas e o rastreador de aplicativos.",
+                [new(Politicas + @"\AppCompat", "AITEnable", 0, Maquina: true), new(Politicas + @"\AppCompat", "DisableInventory", 1, Maquina: true)]),
+            ("sem-copilot", "Desligar o Copilot do Windows", "Tira o assistente deste usuário. Versões recentes podem ignorar: aí remova o app abaixo.",
+                [new(@"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1)]),
+            ("sem-recall", "Desligar o Recall", "Impede o Windows de guardar e analisar capturas da tela (PCs Copilot+).",
+                [new(Politicas + @"\WindowsAI", "DisableAIDataAnalysis", 1, Maquina: true)]),
+            ("sem-clique-para-fazer", "Desligar o Clique para Fazer", "A IA que analisa o que está na tela para sugerir ações.",
+                [new(Politicas + @"\WindowsAI", "DisableClickToDo", 1, Maquina: true)])),
+
+        .. NoGrupo("Em segundo plano",
+            ("edge-parado", "Não deixar o Edge carregado sem uso", "Desliga o início acelerado e o modo em segundo plano do Edge.",
+                [new(@"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 0, Maquina: true), new(@"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0, Maquina: true)]),
+            ("widgets-desligados", "Desligar os Widgets de vez", "O painel de notícias deixa de carregar em segundo plano.",
+                [new(@"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0, Maquina: true)]),
+            ("sem-chat", "Tirar o Chat da barra de tarefas", "O botão do Teams pessoal, em versões do Windows 11 que o têm.",
+                [new(Atual + @"\Explorer\Advanced", "TaskbarMn", 0)]),
+            ("sem-patrocinados", "Não instalar apps patrocinados", "Só as edições Enterprise e Education obedecem por completo.",
+                [new(Politicas + @"\CloudContent", "DisableWindowsConsumerFeatures", 1, Maquina: true)]),
+            ("sem-enviar-atualizacoes", "Não enviar atualizações para outros PCs", "O Windows para de usar a sua internet para distribuir atualizações. Elas continuam chegando.",
+                [new(Politicas + @"\DeliveryOptimization", "DODownloadMode", 0, Maquina: true)])),
 
         .. NoGrupo("Leveza",
             ("sem-transparencia", "Desligar transparências", "Um pouco menos de trabalho para a GPU e a memória.",
