@@ -54,6 +54,11 @@ public partial class MainWindow
             await Task.Delay(6000);
             Foto("6-otimizar");
 
+            AbaRede.IsChecked = true;
+            await PagRede.Atualizar();
+            await Task.Delay(500);
+            Foto("17-rede");
+
             AbaMeuPc.IsChecked = true;
             await PagMeuPc.Carregar();
             await Task.Delay(3000);

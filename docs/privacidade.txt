@@ -10,6 +10,9 @@ Como em qualquer acesso à internet, esses sites veem o seu endereço IP.
 Só quando você pede:
 - Cloudflare (teste de velocidade e ping).
 - winget, da Microsoft (instalar e atualizar programas).
+- Provedores de DNS da aba Rede (Google, Cloudflare, Quad9, AdGuard, Control D): o teste de velocidade
+  pergunta a cada um por alguns sites conhecidos. Se você escolher um deles, o Windows passa a consultar
+  essa empresa para todos os sites que o PC abrir.
 - GitHub (abrir uma issue com um relatório de erro, que você mesmo cola e envia).
 
 Fica só no computador:
