@@ -1,8 +1,8 @@
 name: Testar
 
 on:
-  push:
-    branches: [reescrita]
+  pull_request:
+    branches: [pre-release]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
