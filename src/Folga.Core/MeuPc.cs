@@ -98,8 +98,9 @@ public static class MeuPc
     public static List<Disco> Discos()
     {
         string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        // Sem aspas dentro do comando: elas se perdem na passagem para o PowerShell.
         var (codigo, saida) = Comando.Rodar(powershell,
-            "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { [pscustomobject]@{N=$_.FriendlyName;T=\"\"$($_.MediaType)\"\";B=$_.Size;L=\"\"$($_.BusType)\"\"} } | ConvertTo-Json -Compress\"");
+            "-NoProfile -NonInteractive -Command \"Get-PhysicalDisk | ForEach-Object { [pscustomobject]@{ N = [string]$_.FriendlyName; T = [string]$_.MediaType; B = $_.Size; L = [string]$_.BusType } } | ConvertTo-Json -Compress\"");
         if (codigo != 0 || saida.Trim().Length == 0) return [];
         try { return LerDiscos(saida); }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return []; }

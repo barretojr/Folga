@@ -34,6 +34,10 @@ public class MeuPcTests
         Assert.Single(MeuPc.LerDiscos("""{"N":"Um só","T":"Unspecified","B":1,"L":"SATA"}"""));
     }
 
+    /// <summary>Roda o comando de verdade: um erro de aspas aqui só aparecia como lista vazia.</summary>
+    [Fact]
+    public void ListaOsDiscosDestaMaquina() => Assert.NotEmpty(MeuPc.Discos());
+
     [Fact]
     public void LeOsMonitoresDestaMaquina()
     {
