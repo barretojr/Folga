@@ -1,4 +1,5 @@
-// Medição de FPS adaptada de FrameMonitor.cs do ResetExplode (MIT, © Gustavo).
+// FPS pelo rastreamento de eventos do Windows (ETW): cada quadro entregue à tela gera um evento "Present".
+// Nada é injetado no jogo.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
@@ -10,83 +11,119 @@ namespace Folga.Core;
 /// <param name="Tempos">duração dos últimos quadros, para o gráfico</param>
 public sealed record Fps(string Processo, double Atual, double Baixo1, double QuadroMs, IReadOnlyList<double> Tempos);
 
-/// <summary>FPS do programa em primeiro plano pelos eventos "Present" do Windows, sem injetar nada. Exige administrador.</summary>
+/// <summary>Estatística de uma sequência de instantes de quadro. Separada para poder ser testada sem ETW.</summary>
+public static class ContaDeQuadros
+{
+    /// <param name="instantes">momento de cada quadro, em milissegundos, em ordem</param>
+    public static (double Fps, double Baixo1, double QuadroMs, double[] Tempos)? Medir(IReadOnlyList<double> instantes)
+    {
+        if (instantes.Count < 3) return null;
+        var duracoes = new double[instantes.Count - 1];
+        for (int i = 1; i < instantes.Count; i++) duracoes[i - 1] = instantes[i] - instantes[i - 1];
+
+        // FPS: quantos intervalos couberam no último segundo.
+        double soma = 0;
+        int quantos = 0;
+        for (int i = duracoes.Length - 1; i >= 0 && soma < 1000; i--, quantos++) soma += duracoes[i];
+        double fps = soma > 0 ? quantos * 1000 / soma : 0;
+
+        // "1% low": o ritmo do quadro que só 1% dos outros supera em demora.
+        var emOrdem = duracoes.Order().ToArray();
+        double lento = emOrdem[Math.Min(emOrdem.Length - 1, (int)Math.Ceiling(emOrdem.Length * 0.99) - 1)];
+        return (fps, lento > 0 ? 1000 / lento : 0, fps > 0 ? 1000 / fps : 0, duracoes);
+    }
+}
+
+/// <summary>Quadros do programa que está na frente. Exige administrador.</summary>
 public sealed class Quadros : IDisposable
 {
-    private static readonly Guid Dxgi = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
-    private static readonly Guid D3D9 = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
+    // Provedores de eventos do Windows e o número do evento "começou a apresentar" de cada um.
+    private static readonly (Guid Provedor, int Evento)[] Apresentacoes =
+    [
+        (new Guid("ca11c036-0102-4a2d-a6ad-f03cfed5d3c9"), 42), // Microsoft-Windows-DXGI (DirectX 10 a 12)
+        (new Guid("783aca0a-790e-4d7f-8451-aa850511c6b9"), 1),  // Microsoft-Windows-D3D9
+    ];
+    private const double JanelaMs = 10_000;
 
-    private readonly object _trava = new();
-    private readonly Dictionary<int, Queue<double>> _quadros = [];
-    private readonly Dictionary<int, long> _visto = [];
-    private TraceEventSession? _sessao;
-    private DateTime _pedido;
+    private sealed class Historico
+    {
+        public readonly Queue<double> Instantes = new();
+        public long UltimoAviso;
+    }
+
+    private readonly Dictionary<int, Historico> _porProcesso = [];
+    private TraceEventSession? _escuta;
+    private long _pedidoEm;
 
     public Fps? PrimeiroPlano()
     {
         if (!Environment.IsPrivilegedProcess) return null;
-        _pedido = DateTime.UtcNow;
-        Iniciar();
-        GetWindowThreadProcessId(GetForegroundWindow(), out int id);
-        if (id == 0 || id == Environment.ProcessId) return null;
-        double[] t;
-        lock (_trava)
-        {
-            if (!_quadros.TryGetValue(id, out var fila) || fila.Count < 3) return null;
-            if (Stopwatch.GetElapsedTime(_visto[id]).TotalSeconds > 2) return null;
-            t = fila.ToArray();
-        }
-        int primeiro = Array.FindIndex(t, x => x >= t[^1] - 1000);
-        double janela = t[^1] - t[primeiro];
-        var emOrdem = t.Skip(1).Select((x, i) => x - t[i]).ToArray();
-        var tempos = emOrdem.Order().ToArray();
-        double p99 = tempos[Math.Min(tempos.Length - 1, (int)(tempos.Length * 0.99))];
-        string nome;
-        try { using var p = Process.GetProcessById(id); nome = p.ProcessName; }
-        catch (ArgumentException) { return null; }
-        double fps = janela > 0 ? (t.Length - 1 - primeiro) * 1000 / janela : 0;
-        return new Fps(nome, fps, p99 > 0 ? 1000 / p99 : 0, fps > 0 ? 1000 / fps : 0, emOrdem);
-    }
+        _pedidoEm = Stopwatch.GetTimestamp();
+        if (_escuta == null) Escutar();
 
-    private void Iniciar()
-    {
-        if (_sessao != null) return;
+        GetWindowThreadProcessId(GetForegroundWindow(), out int processo);
+        if (processo == 0 || processo == Environment.ProcessId) return null;
+
+        double[] instantes;
+        lock (_porProcesso)
+        {
+            // Sem quadro novo há 2 s: o programa parou de desenhar.
+            if (!_porProcesso.TryGetValue(processo, out var h) || Stopwatch.GetElapsedTime(h.UltimoAviso).TotalSeconds > 2) return null;
+            instantes = [.. h.Instantes];
+        }
+        if (ContaDeQuadros.Medir(instantes) is not var (fps, baixo, ms, tempos)) return null;
         try
         {
-            var sessao = new TraceEventSession("Folga-Quadros", TraceEventSessionOptions.Create) { StopOnDispose = true };
-            sessao.EnableProvider(Dxgi, TraceEventLevel.Informational);
-            sessao.EnableProvider(D3D9, TraceEventLevel.Informational);
-            sessao.Source.AllEvents += e =>
+            using var p = Process.GetProcessById(processo);
+            return new Fps(p.ProcessName, fps, baixo, ms, tempos);
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; }
+    }
+
+    private void Escutar()
+    {
+        try
+        {
+            // Criar com o mesmo nome derruba uma sessão que tenha sobrado de um fechamento à força.
+            var sessao = new TraceEventSession("Folga-Quadros") { StopOnDispose = true };
+            foreach (var (provedor, _) in Apresentacoes) sessao.EnableProvider(provedor, TraceEventLevel.Informational);
+            sessao.Source.AllEvents += Anotar;
+            var leitura = new Thread(() =>
             {
-                int evento = (int)e.ID;
-                if (!((e.ProviderGuid == Dxgi && evento == 42) || (e.ProviderGuid == D3D9 && evento == 1))) return;
-                double agora = e.TimeStampRelativeMSec;
-                lock (_trava)
-                {
-                    if (!_quadros.TryGetValue(e.ProcessID, out var fila)) _quadros[e.ProcessID] = fila = new Queue<double>();
-                    fila.Enqueue(agora);
-                    while (fila.Count > 0 && fila.Peek() < agora - 10_000) fila.Dequeue();
-                    _visto[e.ProcessID] = Stopwatch.GetTimestamp();
-                }
-            };
-            new Thread(() => { try { sessao.Source.Process(); } catch (Exception) { /* sessão encerrada */ } }) { IsBackground = true }.Start();
-            _sessao = sessao;
+                try { sessao.Source.Process(); }
+                catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException or COMException) { }
+            }) { IsBackground = true, Name = "Folga quadros" };
+            leitura.Start();
+            _escuta = sessao;
         }
         catch (Exception e) when (e is UnauthorizedAccessException or COMException or InvalidOperationException) { }
     }
 
+    private void Anotar(TraceEvent evento)
+    {
+        if (Array.IndexOf(Apresentacoes, (evento.ProviderGuid, (int)evento.ID)) < 0) return;
+        double agora = evento.TimeStampRelativeMSec;
+        lock (_porProcesso)
+        {
+            if (!_porProcesso.TryGetValue(evento.ProcessID, out var h)) _porProcesso[evento.ProcessID] = h = new Historico();
+            h.Instantes.Enqueue(agora);
+            while (agora - h.Instantes.Peek() > JanelaMs) h.Instantes.Dequeue();
+            h.UltimoAviso = Stopwatch.GetTimestamp();
+        }
+    }
+
     public void DescansarSeParado(TimeSpan tempo)
     {
-        if (_sessao != null && DateTime.UtcNow - _pedido > tempo) Dispose();
+        if (_escuta != null && Stopwatch.GetElapsedTime(_pedidoEm) > tempo) Dispose();
     }
 
     public void Dispose()
     {
-        _sessao?.Dispose();
-        _sessao = null;
-        lock (_trava) { _quadros.Clear(); _visto.Clear(); }
+        _escuta?.Dispose();
+        _escuta = null;
+        lock (_porProcesso) _porProcesso.Clear();
     }
 
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out int id);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr janela, out int processo);
 }

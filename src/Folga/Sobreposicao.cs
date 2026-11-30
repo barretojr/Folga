@@ -1,4 +1,4 @@
-// Janela de quadros por cima do jogo, inspirada no overlay do ResetExplode (MIT, © Gustavo). Não injeta nada.
+// Janela de quadros por cima do jogo. O mouse passa direto por ela; nada é injetado no jogo.
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
