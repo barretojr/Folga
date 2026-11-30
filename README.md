@@ -55,6 +55,7 @@ Criado por [barretojr](https://github.com/barretojr)
 
 ### 🤖 Com a sua IA
 - **Analise meu PC:** ligue o Folga ao Claude, Codex, Antigravity ou opencode e peça o diagnóstico. A IA que você já usa lê os dados por um servidor MCP, só de leitura.
+- **Gasta pouco:** o Folga já entrega os problemas encontrados e o caminho para resolver; a IA explica e prioriza. Há pedidos prontos para jogos, espaço e internet.
 - **Sem instalar nada na IA:** exporte o diagnóstico em um arquivo e anexe na conversa.
 
 ### 🌐 Rede e Ulanzi Deck

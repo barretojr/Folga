@@ -1,153 +1,143 @@
 using System.Text;
-using System.Text.Json;
 
 namespace Folga.Core;
 
-public sealed record SecaoDoRelatorio(string Id, string Titulo, string Descricao, Func<string> Ler);
+public sealed record Foco(string Id, string Nome, string Pedido, Assunto? Assunto);
+
+public sealed record SecaoDoRelatorio(string Id, string Titulo, Func<RetratoDoPc, string> Escrever);
 
 public static class RelatorioParaIa
 {
-    public const string Orientacao =
-        "Você está ajudando a pessoa dona deste computador a deixá-lo melhor, usando os dados abaixo, lidos pelo app Folga. " +
-        "Responda em português. Aponte primeiro o que mais pesa, diga o que cada mudança melhora e o que ela custa, " +
-        "e não invente medidas que não estão nos dados. Não mude nada no computador sem a pessoa pedir. " +
-        "Quando o Folga tiver a opção, diga em qual aba dele ela está: Memória, Limpeza, Espaço, Inicialização, Jogos, " +
-        "Sensores, Meu PC, Ferramentas, Rede ou Ajustes.";
+    public static readonly Foco[] Focos =
+    [
+        new("geral", "Geral", "Analise meu PC e diga o que melhorar primeiro.", null),
+        new("jogos", "Jogos", "Quero meus jogos rodando melhor. O que está segurando?", Core.Assunto.Jogos),
+        new("espaco", "Espaço em disco", "Preciso de espaço. Por onde começo?", Core.Assunto.Espaco),
+        new("internet", "Internet", "Minha internet parece ruim. O que dá para ver?", Core.Assunto.Internet),
+    ];
+
+    public const string ComoResponder =
+        """
+        ## Como responder
+        - Em português, direto, no máximo 200 palavras, neste formato:
+          **Resumo:** uma frase.
+          Tabela com no máximo 5 linhas: Prioridade | Problema | O que fazer | O que melhora
+          **Cuidado:** só se houver.
+          **Comece por aqui:** uma ação só.
+        - A lista "Problemas" já foi conferida pelo Folga: use a ordem e o caminho que ela dá. Se estiver vazia, diga que não há nada urgente.
+        - Não invente medida, FPS nem ganho em porcentagem. O que faltar, diga como conseguir (veja "Falta saber").
+        - Não sugira desligar antivírus, Windows Update ou paginação, limpador de registro nem programa "otimizador".
+        - Não rode comandos nem mude arquivos sem a pessoa pedir.
+        - Estes dados bastam. Só peça mais se a pergunta for sobre algo que não está aqui.
+        """;
 
     public static readonly SecaoDoRelatorio[] Secoes =
     [
-        new("pc", "Peças do computador", "Windows, processador, placa-mãe, memória, placa de vídeo, driver, monitores e discos.", Pc),
-        new("uso_agora", "Uso neste momento", "Memória, temperaturas, uso de CPU e GPU e os apps que mais gastam RAM.", Uso),
-        new("armazenamento", "Espaço em disco", "Tamanho e espaço livre de cada unidade.", Armazenamento),
-        new("inicializacao", "Abre com o Windows", "Programas que abrem junto com o Windows e se estão ligados.", Inicio),
-        new("jogos", "Jogos e desempenho", "Jogos instalados, média de FPS e partidas gravadas com o gargalo de cada uma.", JogosEDesempenho),
-        new("rede", "Rede", "DNS em uso e os últimos testes de velocidade.", Rede),
-        new("otimizacoes", "Ajustes do Windows", "Cada otimização que o Folga oferece e se já está aplicada.", Ajustes),
+        new("pc", "Peças", Pc),
+        new("uso_agora", "Uso agora", Uso),
+        new("armazenamento", "Espaço", Armazenamento),
+        new("inicializacao", "Abre com o Windows", Inicio),
+        new("jogos", "Jogos", JogosEDesempenho),
+        new("rede", "Rede", Rede),
+        new("otimizacoes", "Ajustes do Windows", Ajustes),
     ];
 
-    public static string Ler(SecaoDoRelatorio secao)
-    {
-        string texto;
-        try { texto = secao.Ler(); }
-        catch (Exception e) { texto = "Não consegui ler: " + e.Message; }
-        return Falhas.Limpar($"## {secao.Titulo}\n\n{(texto.Trim().Length == 0 ? "Sem dados." : texto.Trim())}\n");
-    }
+    public static Foco FocoDe(string id) => Focos.FirstOrDefault(f => f.Id == id) ?? Focos[0];
 
-    public static string Completo() =>
-        $"# Diagnóstico do PC (Folga)\n\n{Orientacao}\n\nGerado em {DateTime.Now:dd/MM/yyyy HH:mm}.\n\n" +
-        string.Join("\n", Secoes.Select(Ler));
+    public static int TokensAproximados(string texto) => (int)Math.Ceiling(texto.Length / 3.5);
 
-    private static string Gb(long bytes) => Formato.Bytes(bytes);
-
-    private static string Pc()
+    public static string Montar(RetratoDoPc retrato, Foco foco)
     {
         var t = new StringBuilder();
-        var m = Maquina.Ler();
-        t.AppendLine($"- Windows: {MeuPc.Windows()}");
-        t.AppendLine($"- Processador: {MeuPc.Processador()} ({Environment.ProcessorCount} threads)");
-        t.AppendLine($"- Placa-mãe: {MeuPc.PlacaMae()}");
-        t.AppendLine($"- Memória: {Gb(m.RamBytes)}");
-        foreach (var p in MeuPc.Pentes()) t.AppendLine($"  - {p.Posicao}: {Gb(p.Bytes)} a {p.Mhz} MHz {p.Fabricante} {p.Modelo}");
-        var driver = Driver.Ler(m.Gpu);
-        t.AppendLine($"- Placa de vídeo: {m.Gpu} ({Gb(m.VramBytes)}), driver {driver?.Versao ?? "desconhecido"}{(driver?.Data is { } d ? $" de {d:dd/MM/yyyy}" : "")}");
-        foreach (var tela in MeuPc.Monitores())
-            t.AppendLine($"- Monitor: {tela.Nome}, {tela.Largura}x{tela.Altura} a {tela.Hertz} Hz (aceita {tela.HertzMaximo} Hz){(tela.Principal ? ", principal" : "")}");
-        foreach (var disco in MeuPc.Discos()) t.AppendLine($"- Disco: {disco.Nome}, {disco.Tipo}, {Gb(disco.Bytes)}");
-        return t.ToString();
-    }
+        t.Append($"# Diagnóstico do PC pelo Folga: {foco.Nome.ToLowerInvariant()} ({retrato.Agora:dd/MM/yyyy HH:mm})\n\n");
+        t.Append($"Pedido: {foco.Pedido}\n\n{ComoResponder.ReplaceLineEndings("\n")}\n\n## Problemas\n");
 
-    private static string Uso()
-    {
-        var t = new StringBuilder();
-        var m = Memoria.Ler();
-        t.AppendLine($"- Memória em uso: {Gb(m.EmUso)} de {Gb(m.Total)} ({m.FracaoUso:P0}); reservada: {m.FracaoReservada:P0}");
-
-        var r = DoAppAberto() ?? DiretoDosSensores();
-        string V(float? v, string unidade) => v is { } x ? $"{x:0}{unidade}" : "sem leitura";
-        t.AppendLine($"- CPU: uso {V(r.CpuUso, "%")}, temperatura {V(r.CpuTemp, " °C")}, consumo {V(r.CpuWatts, " W")}, clock {V(r.CpuMhz, " MHz")}");
-        t.AppendLine($"- GPU: uso {V(r.GpuUso, "%")}, temperatura {V(r.GpuTemp, " °C")}, consumo {V(r.GpuWatts, " W")}, clock {V(r.GpuMhz, " MHz")}");
-        t.AppendLine($"- VRAM em uso: {V(r.VramUsadaMb, " MB")} de {V(r.VramTotalMb, " MB")}; temperatura do disco: {V(r.DiscoTemp, " °C")}");
-        if (r.CpuTemp == null) t.AppendLine("- A temperatura do processador só aparece com o Folga aberto como administrador e o driver PawnIO.");
-
-        t.AppendLine("\nApps que mais usam RAM agora:");
-        foreach (var a in Agrupador.Agrupar().Apps.Take(12)) t.AppendLine($"- {a.Nome}: {Gb(a.Privada)}");
-        return t.ToString();
-    }
-
-    private static Resumo? DoAppAberto()
-    {
-        try
+        var problemas = AnaliseDoPc.Problemas(retrato).Where(p => foco.Assunto == null || p.Assunto == foco.Assunto).ToList();
+        if (problemas.Count == 0) t.Append("Nenhum encontrado nestes dados.\n");
+        for (int i = 0; i < problemas.Count; i++)
         {
-            string arquivo = Path.Combine(Config.Pasta, "api.json");
-            if (!File.Exists(arquivo)) return null;
-            using var api = JsonDocument.Parse(File.ReadAllText(arquivo));
-            using var cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-            using var pedido = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{api.RootElement.GetProperty("porta").GetInt32()}/status");
-            pedido.Headers.Add("X-Folga", api.RootElement.GetProperty("senha").GetString());
-            using var resposta = cliente.Send(pedido);
-            if (!resposta.IsSuccessStatusCode) return null;
-            using var corpo = JsonDocument.Parse(resposta.Content.ReadAsStream());
-            return corpo.RootElement.GetProperty("sensores").Deserialize<Resumo>();
+            var p = problemas[i];
+            t.Append($"{i + 1}. [{Nome(p.Gravidade)}] {p.Titulo}. Visto: {p.Evidencia}. Fazer: {p.Solucao}");
+            if (p.Cuidado.Length > 0) t.Append($" Cuidado: {p.Cuidado}");
+            t.Append('\n');
         }
-        catch (Exception e) when (e is IOException or HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or UnauthorizedAccessException or InvalidOperationException)
+
+        var certo = AnaliseDoPc.JaEstaCerto(retrato, foco.Assunto);
+        if (certo.Count > 0) t.Append($"\n## Já está certo (não sugira)\n{string.Join("; ", certo)}.\n");
+
+        var falta = AnaliseDoPc.FaltaSaber(retrato, foco.Assunto);
+        if (falta.Count > 0) t.Append("\n## Falta saber\n" + string.Join("", falta.Select(f => $"- {f}\n")));
+
+        string[] secoes = foco.Assunto switch
         {
-            return null;
-        }
+            Core.Assunto.Jogos => ["pc", "uso_agora", "jogos"],
+            Core.Assunto.Espaco => ["armazenamento"],
+            Core.Assunto.Internet => ["rede"],
+            _ => ["pc", "uso_agora", "armazenamento"],
+        };
+        var curto = retrato with { Jogos = retrato.Jogos.Count > 0 ? [$"{retrato.Jogos.Count} jogos (nomes em detalhes)"] : [] };
+        foreach (var id in secoes) t.Append('\n').Append(Detalhe(curto, id));
+        return Core.Falhas.Limpar(t.ToString());
     }
 
-    private static Resumo DiretoDosSensores()
+    public static string Detalhe(RetratoDoPc retrato, string id)
     {
-        using var sensores = new Sensores();
-        sensores.Ler();
-        Thread.Sleep(600);
-        return sensores.Ler().Resumo;
+        var secao = Secoes.First(s => s.Id == id);
+        string texto = secao.Escrever(retrato).Trim();
+        return Core.Falhas.Limpar($"## {secao.Titulo}\n{(texto.Length == 0 ? "Sem dados." : texto)}\n");
     }
 
-    private static string Armazenamento() =>
-        string.Join("\n", DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
-            .Select(d => $"- {d.Name} {Gb(d.TotalFreeSpace)} livres de {Gb(d.TotalSize)}"));
+    private static string Nome(Gravidade g) => g switch { Gravidade.Alta => "alta", Gravidade.Media => "média", _ => "baixa" };
 
-    private static string Inicio()
+    private static string Linhas(IEnumerable<string> linhas) => string.Join("\n", linhas.Where(l => l.Length > 0));
+
+    private static string Pc(RetratoDoPc r) => Linhas(
+    [
+        $"- {r.Windows}",
+        $"- CPU: {r.Processador}",
+        $"- GPU: {r.Placa} {Formato.Bytes(r.Vram)}{(r.Driver is { } d ? $", driver {d.Versao}{(d.Data is { } q ? $" ({q:MM/yyyy})" : "")}" : "")}",
+        $"- RAM: {Formato.Bytes(r.Ram)}{(r.Pentes.Count > 0 ? $" em {r.Pentes.Count} pente(s) a {string.Join("/", r.Pentes.Select(p => p.Mhz).Distinct())} MHz" : "")}",
+        r.Telas.Count > 0 ? "- Monitores: " + string.Join("; ", r.Telas.Select(t => $"{t.Largura}x{t.Altura} {t.Hertz} Hz (máx. {t.HertzMaximo})")) : "",
+        r.Discos.Count > 0 ? "- Discos: " + string.Join("; ", r.Discos.Select(d => $"{d.Tipo} {Formato.Bytes(d.Bytes)}")) : "",
+    ]);
+
+    private static string Uso(RetratoDoPc r)
     {
-        var itens = Inicializacao.Listar();
-        return string.Join("\n", itens.OrderByDescending(i => i.Ativo).Select(i => $"- {i.Nome}: {(i.Ativo ? "ligado" : "desligado")}"));
+        var s = r.Sensores;
+        string V(float? v, string unidade) => v is { } x ? $"{x:0}{unidade}" : "?";
+        return Linhas(
+        [
+            $"- CPU {V(s.CpuUso, "%")} a {V(s.CpuTemp, " °C")}; GPU {V(s.GpuUso, "%")} a {V(s.GpuTemp, " °C")}",
+            $"- RAM em uso {r.Memoria.FracaoUso * 100:0}%, reservada {r.Memoria.FracaoReservada * 100:0}%",
+            r.Apps.Count > 0 ? "- Maiores: " + string.Join(", ", r.Apps.Select(a => $"{a.Nome} {Formato.Bytes(a.Bytes)}")) : "",
+        ]);
     }
 
-    private static string JogosEDesempenho()
-    {
-        var t = new StringBuilder();
-        var jogos = Jogos.Listar();
-        t.AppendLine(jogos.Count == 0 ? "Nenhum jogo encontrado nas lojas." : "Jogos instalados: " + string.Join(", ", jogos.Select(j => $"{j.Nome} ({j.Loja})")));
+    private static string Armazenamento(RetratoDoPc r) =>
+        Linhas(r.Unidades.Select(u => $"- {u.Nome} {Formato.Bytes(u.Livre)} livres de {Formato.Bytes(u.Total)}"));
 
-        var sessoes = HistoricoDeFps.Ler();
-        if (sessoes.Count > 0) t.AppendLine("\nMédia de FPS por jogo:");
-        foreach (var nome in sessoes.Select(s => s.Jogo).Distinct())
-            if (HistoricoDeFps.Resumir(sessoes, nome) is { } f)
-                t.AppendLine($"- {f.Jogo}: {f.FpsMedio:0} FPS (1% mais baixo: {f.Baixo1:0}), {f.Partidas} partidas, {f.Segundos / 60} min");
+    private static string Inicio(RetratoDoPc r) => Linhas(
+    [
+        r.NoInicio.Count > 0 ? "- Ligados: " + string.Join(", ", r.NoInicio) : "",
+        $"- Desligados: {r.InicioDesligados}",
+    ]);
 
-        var partidas = new Partidas().Ler().Take(10).ToList();
-        if (partidas.Count > 0) t.AppendLine("\nPartidas gravadas (as mais recentes):");
-        foreach (var p in partidas)
-            t.AppendLine($"- {p.Inicio:dd/MM HH:mm} {p.Jogo}: {p.FpsMedio:0} FPS (pior 1%: {p.FpsPior1:0}), CPU {p.Cpu:0}%, GPU {p.Gpu:0}%, RAM {p.Ram:0}%, " +
-                         $"CPU {p.CpuTemp:0} °C, GPU {p.GpuTemp:0} °C. {string.Join("; ", p.Conclusoes)}.");
-        return t.ToString();
-    }
+    private static string JogosEDesempenho(RetratoDoPc r) => Linhas(
+    [
+        r.Jogos.Count > 0 ? "- Instalados: " + string.Join(", ", r.Jogos) : "- Nenhum jogo encontrado nas lojas.",
+        .. r.Fps.Select(f => $"- {f.Jogo}: média {f.FpsMedio:0} FPS, 1% baixo {f.Baixo1:0}, {f.Partidas} partida(s)"),
+        .. r.Partidas.Select(p => $"- Gravada {p.Inicio:dd/MM HH:mm} {p.Jogo}: {p.FpsMedio:0} FPS (pior 1% {p.FpsPior1:0}), CPU {p.Cpu:0}%, GPU {p.Gpu:0}%, RAM {p.Ram:0}%. {string.Join("; ", p.Conclusoes)}"),
+    ]);
 
-    private static string Rede()
-    {
-        var t = new StringBuilder();
-        foreach (var a in new TrocaDeDns().Adaptadores())
-            t.AppendLine($"- {a.Nome}: DNS {ProvedoresDeDns.Nomear(a.Atuais)}{(a.Fixos.Length == 0 ? " (automático)" : "")}");
-        var testes = new HistoricoDeRede().Ler().TakeLast(10).Reverse().ToList();
-        if (testes.Count == 0) t.AppendLine("- Nenhum teste de velocidade guardado.");
-        foreach (var r in testes) t.AppendLine($"- {r.Quando:dd/MM HH:mm}: download {r.Desce:0} Mbps, upload {r.Sobe:0} Mbps, ping {r.Ping:0} ms");
-        return t.ToString();
-    }
+    private static string Rede(RetratoDoPc r) => Linhas(
+    [
+        .. r.Dns.Select(d => "- DNS de " + d),
+        .. r.Testes.Select(x => $"- {x.Quando:dd/MM HH:mm}: {x.Desce:0} Mbps desce, {x.Sobe:0} sobe, ping {x.Ping:0} ms"),
+    ]);
 
-    private static string Ajustes()
-    {
-        var otimizador = new Otimizador();
-        return string.Join("\n", Otimizador.Todas.Select(o =>
-            $"- [{(otimizador.Ligada(o) ? "aplicado" : "não aplicado")}] {o.Grupo}: {o.Titulo}. {o.Descricao}"));
-    }
+    private static string Ajustes(RetratoDoPc r) => Linhas(
+    [
+        $"- Aplicados: {r.Aplicadas}",
+        .. r.NaoAplicadas.GroupBy(o => o.Grupo).Select(g => $"- Opcionais desligados em {g.Key}: {string.Join(", ", g.Select(o => o.Titulo))}"),
+    ]);
 }

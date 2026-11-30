@@ -9,6 +9,11 @@ public sealed class CartaoIa : System.Windows.Controls.UserControl
 {
     private readonly StackPanel _lista = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+    private readonly System.Windows.Controls.ComboBox _foco = new()
+    {
+        ItemsSource = RelatorioParaIa.Focos.Select(f => f.Nome).ToList(), SelectedIndex = 0, Width = 180,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
 
     public CartaoIa()
     {
@@ -18,11 +23,16 @@ public sealed class CartaoIa : System.Windows.Controls.UserControl
         tudo.Children.Add(_lista);
 
         var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        _foco.Margin = new Thickness(0, 0, 8, 0);
+        botoes.Children.Add(_foco);
         botoes.Children.Add(Pecas.Botao("Exportar diagnóstico", async () => await Exportar(salvar: true)));
         var copiar = Pecas.Botao("Copiar diagnóstico", async () => await Exportar(salvar: false));
         copiar.Margin = new Thickness(8, 0, 0, 0);
         botoes.Children.Add(copiar);
         tudo.Children.Add(botoes);
+        var economia = Pecas.Texto("Para gastar pouco da sua IA: escolha o assunto, use uma conversa nova e um modelo mais leve. O Folga já manda os problemas analisados.");
+        economia.Margin = new Thickness(0, 8, 0, 0);
+        tudo.Children.Add(economia);
         tudo.Children.Add(_status);
         Content = new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 0, 0, 12), Child = tudo };
     }
@@ -73,13 +83,15 @@ public sealed class CartaoIa : System.Windows.Controls.UserControl
         _status.Text = "Lendo o computador…";
         try
         {
-            string texto = await Task.Run(RelatorioParaIa.Completo);
-            if (!salvar) { Copiar(texto, "Diagnóstico copiado. Cole na conversa com a IA."); return; }
-            var onde = new Microsoft.Win32.SaveFileDialog { FileName = "diagnostico-do-pc.md", Filter = "Markdown|*.md" };
+            var foco = RelatorioParaIa.Focos[Math.Max(0, _foco.SelectedIndex)];
+            string texto = await Task.Run(() => RelatorioParaIa.Montar(RetratoDoPc.Ler(), foco));
+            string tamanho = $"cerca de {RelatorioParaIa.TokensAproximados(texto):N0} tokens";
+            if (!salvar) { Copiar(texto, $"Diagnóstico copiado ({tamanho}). Cole numa conversa nova com a IA."); return; }
+            var onde = new Microsoft.Win32.SaveFileDialog { FileName = $"diagnostico-{foco.Id}.md", Filter = "Markdown|*.md" };
             if (onde.ShowDialog(Window.GetWindow(this)) != true) { _status.Text = ""; return; }
             if (!Config.PodeGravar(onde.FileName)) { _status.Text = "Esse caminho é um link; escolha outro."; return; }
             await System.IO.File.WriteAllTextAsync(onde.FileName, texto);
-            _status.Text = "Salvo. Anexe o arquivo na conversa com a IA.";
+            _status.Text = $"Salvo ({tamanho}). Anexe o arquivo numa conversa nova com a IA.";
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { _status.Text = "Não consegui salvar: " + e.Message; }
     }

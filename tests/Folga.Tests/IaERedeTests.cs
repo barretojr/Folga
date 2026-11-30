@@ -5,28 +5,78 @@ namespace Folga.Tests;
 
 public class IaERedeTests
 {
-    private static readonly SecaoDoRelatorio[] Secoes =
-    [
-        new("pc", "Peças", "O que tem.", () => $"Pasta: {Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\\x"),
-        new("quebrada", "Quebrada", "Falha.", () => throw new InvalidOperationException("sem acesso")),
-    ];
+    private const long Gb = 1024L * 1024 * 1024;
 
-    private static JsonNode Pedir(string pedido) => JsonNode.Parse(new ServidorMcp(Secoes, "9.9.9").Responder(pedido)!)!;
+    private static readonly RetratoDoPc Retrato = new()
+    {
+        Agora = new DateTime(2026, 11, 30, 20, 0, 0),
+        Processador = "Ryzen 5",
+        Memoria = new Memoria(16 * Gb, 4 * Gb, 20 * Gb, 22 * Gb),
+        Apps = [new("Navegador", 2 * Gb)],
+        Unidades = [new("C:", 100 * Gb, 200 * Gb), new("D:", 10 * Gb, 200 * Gb)],
+        Telas = [new("Monitor", 1920, 1080, 60, 144, true)],
+        Jogos = ["Um jogo"],
+        Falhas = [$"algo: {Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\\x"],
+    };
+
+    private static JsonNode Pedir(ServidorMcp servidor, string pedido) => JsonNode.Parse(servidor.Responder(pedido)!)!;
+
+    private static JsonNode Pedir(string pedido) => Pedir(new ServidorMcp(() => Retrato, "9.9.9"), pedido);
+
+    private static string Chamar(ServidorMcp servidor, string nome, string argumentos) =>
+        (string)Pedir(servidor, $$$"""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"{{{nome}}}","arguments":{{{argumentos}}}}}""")["result"]!["content"]![0]!["text"]!;
 
     [Fact]
-    public void McpApresentaListaEResponde()
+    public void AnaliseEntregaOsProblemasEmOrdemComOCaminho()
+    {
+        var problemas = AnaliseDoPc.Problemas(Retrato);
+
+        Assert.Equal(["Unidade D: com pouco espaço", "Memória quase no limite", "Monitor Monitor abaixo do máximo"], problemas.Select(p => p.Titulo));
+        Assert.All(problemas, p => Assert.Equal(Gravidade.Alta, p.Gravidade));
+        Assert.Contains("Navegador", problemas[1].Evidencia);
+        Assert.Empty(AnaliseDoPc.Problemas(new RetratoDoPc()));
+        Assert.Contains(AnaliseDoPc.FaltaSaber(Retrato, Assunto.Jogos), f => f.Contains("Ctrl+Alt+F8"));
+        Assert.DoesNotContain(AnaliseDoPc.FaltaSaber(Retrato, Assunto.Espaco), f => f.Contains("Ctrl+Alt+F8"));
+    }
+
+    [Fact]
+    public void RelatorioMudaComOFocoEFicaCurtoESemONomeDoUsuario()
+    {
+        string geral = RelatorioParaIa.Montar(Retrato, RelatorioParaIa.FocoDe("geral"));
+        string espaco = RelatorioParaIa.Montar(Retrato, RelatorioParaIa.FocoDe("espaco"));
+
+        Assert.Contains("## Como responder", geral);
+        Assert.Contains("1. [alta] Unidade D:", geral);
+        Assert.DoesNotContain("Monitor Monitor", espaco);
+        Assert.DoesNotContain("Um jogo", geral);
+        Assert.Contains("%USERPROFILE%", geral);
+        Assert.DoesNotContain("Um jogo", RelatorioParaIa.Montar(Retrato, RelatorioParaIa.FocoDe("jogos")));
+        Assert.Contains("monitores na taxa máxima", AnaliseDoPc.JaEstaCerto(Retrato with { Telas = [new("M", 1920, 1080, 144, 144, true)] }, null));
+        Assert.Empty(AnaliseDoPc.JaEstaCerto(Retrato, Assunto.Jogos));
+        Assert.DoesNotContain(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), geral);
+        Assert.True(espaco.Length < geral.Length);
+        Assert.True(RelatorioParaIa.TokensAproximados(geral) < 900);
+    }
+
+    [Fact]
+    public void McpTemDuasFerramentasPedidosProntosELeUmaVezSo()
     {
         var inicio = Pedir("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}""");
         Assert.Equal("2025-03-26", (string?)inicio["result"]!["protocolVersion"]);
         Assert.Equal("folga", (string?)inicio["result"]!["serverInfo"]!["name"]);
 
         var lista = Pedir("""{"jsonrpc":"2.0","id":"a","method":"tools/list"}""")["result"]!["tools"]!.AsArray();
-        Assert.Equal(["diagnostico_completo", "pc", "quebrada"], lista.Select(f => (string?)f!["name"]));
+        Assert.Equal(["analisar", "detalhes"], lista.Select(f => (string?)f!["name"]));
+        var prontos = Pedir("""{"jsonrpc":"2.0","id":2,"method":"prompts/list"}""")["result"]!["prompts"]!.AsArray();
+        Assert.Equal(["geral", "jogos", "espaco", "internet"], prontos.Select(f => (string?)f!["name"]));
+        var pronto = Pedir("""{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{"name":"jogos"}}""");
+        Assert.Contains("foco \"jogos\"", (string)pronto["result"]!["messages"]![0]!["content"]!["text"]!);
 
-        var texto = (string)Pedir("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"diagnostico_completo"}}""")["result"]!["content"]![0]!["text"]!;
-        Assert.Contains("%USERPROFILE%", texto);
-        Assert.DoesNotContain(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), texto);
-        Assert.Contains("Não consegui ler: sem acesso", texto);
+        int leituras = 0;
+        var servidor = new ServidorMcp(() => { leituras++; return Retrato; });
+        Assert.Contains("## Problemas", Chamar(servidor, "analisar", "{}"));
+        Assert.Contains("Um jogo", Chamar(servidor, "detalhes", """{"assunto":"jogos"}"""));
+        Assert.Equal(1, leituras);
     }
 
     [Fact]
@@ -34,9 +84,10 @@ public class IaERedeTests
     {
         Assert.Equal(-32601, (int)Pedir("""{"jsonrpc":"2.0","id":3,"method":"resources/list"}""")["error"]!["code"]!);
         Assert.Equal(-32602, (int)Pedir("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"formatar"}}""")["error"]!["code"]!);
+        Assert.Equal(-32602, (int)Pedir("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"detalhes"}}""")["error"]!["code"]!);
 
         var saida = new StringWriter();
-        await new ServidorMcp(Secoes).Rodar(new StringReader("""
+        await new ServidorMcp(() => Retrato).Rodar(new StringReader("""
             {"jsonrpc":"2.0","method":"notifications/initialized"}
 
             nada
