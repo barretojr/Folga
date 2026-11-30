@@ -59,10 +59,12 @@ public partial class MainWindow : Window
         PagJogos.Visibility = Ver(AbaJogos);
         PagOtimizar.Visibility = Ver(AbaOtimizar);
         PagApps.Visibility = Ver(AbaApps);
+        PagMeuPc.Visibility = Ver(AbaMeuPc);
         PagFerramentas.Visibility = Ver(AbaFerramentas);
 
         if (sender == AbaFerramentas) PagFerramentas.Mostrar();
         if (sender == AbaApps) PagApps.Mostrar();
+        if (sender == AbaMeuPc) PagMeuPc.Mostrar();
 
         if (sender == AbaSensores) PagSensores.Mostrar(_app);
         if (sender == AbaJogos) PagJogos.Mostrar(_app);

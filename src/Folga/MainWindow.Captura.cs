@@ -54,6 +54,11 @@ public partial class MainWindow
             await Task.Delay(6000);
             Foto("6-otimizar");
 
+            AbaMeuPc.IsChecked = true;
+            await PagMeuPc.Carregar();
+            await Task.Delay(3000);
+            Foto("18-meu-pc");
+
             AbaApps.IsChecked = true;
             await Task.Delay(500);
             Foto("9-apps");

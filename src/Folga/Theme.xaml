@@ -146,7 +146,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="b" Height="31" CornerRadius="6" Background="Transparent">
+                    <Border x:Name="b" Height="29" CornerRadius="6" Background="Transparent">
                         <Grid>
                             <Border x:Name="marca" Width="3" Height="15" CornerRadius="1.5" HorizontalAlignment="Left"
                                     Background="{DynamicResource Destaque}" Visibility="Hidden"/>
