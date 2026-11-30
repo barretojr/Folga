@@ -110,7 +110,7 @@ public static partial class Teclas
             if (alvo != null)
             {
                 // Como o botão Fechar do painel: app comum só recebe o pedido, como no X da janela.
-                var modo = alvo.Conhecido?.SegundoPlano == true ? Forcar.Sempre : Forcar.Nunca;
+                var modo = alvo.Loja != null ? Forcar.Sempre : Forcar.Nunca;
                 var r = await Task.Run(() => Fechador.FecharAsync(alvo, modo, TimeSpan.FromSeconds(6)));
                 bool fechou = r.Desfecho == Desfecho.Fechado;
                 lock (Pedidos) _abertos = default;

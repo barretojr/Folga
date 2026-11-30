@@ -1,4 +1,5 @@
-// Consulta de versão adaptada de DriverManager.cs do ResetExplode (MIT, © Gustavo).
+// Versão do driver de vídeo: a instalada vem do registro do Windows; a mais nova, do site do fabricante.
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -12,34 +13,42 @@ public sealed record DriverInstalado(string Placa, string Fabricante, string Ver
 /// <param name="Nova">null quando não deu para comparar</param>
 public sealed record SituacaoDoDriver(string? UltimaVersao, bool? Nova, string Pagina, string Mensagem);
 
-/// <summary>
-/// O driver de vídeo instalado e, quando o fabricante permite, o mais novo. O Folga não baixa nem instala driver:
-/// abre a página oficial no navegador.
-/// </summary>
+/// <summary>O Folga não baixa nem instala driver: informa e abre a página oficial.</summary>
 public static class Driver
 {
-    private const string Adaptadores = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    private const string ClasseDeVideo = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    private const string ListasDaNvidia = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx";
+    private const string BuscaDaNvidia = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php";
+
+    private static readonly Dictionary<string, string> Paginas = new()
+    {
+        ["NVIDIA"] = "https://www.nvidia.com/Download/index.aspx",
+        ["AMD"] = "https://www.amd.com/en/support/download/drivers.html",
+        ["Intel"] = "https://www.intel.com/content/www/us/en/download-center/home.html",
+    };
+
+    // ----- instalado -----
 
     public static DriverInstalado? Ler(string placa)
     {
-        using var classe = Registry.LocalMachine.OpenSubKey(Adaptadores);
-        foreach (var sub in classe?.GetSubKeyNames().Where(n => n.Length == 4 && n.All(char.IsDigit)) ?? [])
+        using var classe = Registry.LocalMachine.OpenSubKey(ClasseDeVideo);
+        if (classe == null) return null;
+        foreach (string numero in classe.GetSubKeyNames())
         {
+            if (!int.TryParse(numero, out _)) continue; // "Properties" e afins não abrem sem administrador
             try
             {
-                using var k = classe!.OpenSubKey(sub);
-                if (k?.GetValue("DriverDesc") as string != placa) continue;
-                string windows = k.GetValue("DriverVersion") as string ?? "";
-                DateTime? data = DateTime.TryParseExact(k.GetValue("DriverDate") as string, "M-d-yyyy",
-                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
-                string fabricante = Fabricante((k.GetValue("ProviderName") as string) + " " + placa);
-                string versao = fabricante switch
-                {
-                    "NVIDIA" => VersaoDaNvidia(windows),
-                    "AMD" => k.GetValue("RadeonSoftwareVersion") as string ?? windows,
-                    _ => windows,
-                };
-                return new DriverInstalado(placa, fabricante, versao, data);
+                using var adaptador = classe.OpenSubKey(numero);
+                if (adaptador?.GetValue("DriverDesc") as string != placa) continue;
+
+                string fabricante = Fabricante($"{adaptador.GetValue("ProviderName")} {placa}");
+                string doWindows = adaptador.GetValue("DriverVersion") as string ?? "";
+                string versao = fabricante == "NVIDIA" ? VersaoDaNvidia(doWindows)
+                              : fabricante == "AMD" && adaptador.GetValue("RadeonSoftwareVersion") is string radeon ? radeon
+                              : doWindows;
+                bool temData = DateTime.TryParseExact(adaptador.GetValue("DriverDate") as string, "M-d-yyyy",
+                                                      CultureInfo.InvariantCulture, DateTimeStyles.None, out var data);
+                return new DriverInstalado(placa, fabricante, versao, temData ? data : null);
             }
             catch (System.Security.SecurityException) { }
         }
@@ -47,109 +56,110 @@ public static class Driver
     }
 
     public static string Fabricante(string texto) =>
-        texto.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? "NVIDIA"
-        : Regex.IsMatch(texto, "AMD|Radeon|Advanced Micro", RegexOptions.IgnoreCase) ? "AMD"
-        : texto.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "Intel" : "";
+        Regex.IsMatch(texto, "nvidia", RegexOptions.IgnoreCase) ? "NVIDIA"
+        : Regex.IsMatch(texto, "amd|radeon|advanced micro", RegexOptions.IgnoreCase) ? "AMD"
+        : Regex.IsMatch(texto, "intel", RegexOptions.IgnoreCase) ? "Intel" : "";
 
-    /// <summary>O Windows chama de 32.0.15.6094 o que a NVIDIA chama de 560.94.</summary>
+    /// <summary>Os cinco últimos algarismos da versão do Windows são a versão da NVIDIA: 32.0.15.6094 → 560.94.</summary>
     public static string VersaoDaNvidia(string windows)
     {
-        string digitos = windows.Replace(".", "");
-        if (digitos.Length < 5) return windows;
-        digitos = digitos[^5..];
-        return $"{digitos[..3]}.{digitos[3..]}";
+        var algarismos = new string(windows.Where(char.IsDigit).ToArray());
+        return algarismos.Length < 5 ? windows : algarismos[^5..].Insert(3, ".");
     }
 
-    public static string PaginaOficial(string fabricante) => fabricante switch
-    {
-        "NVIDIA" => "https://www.nvidia.com/Download/index.aspx",
-        "AMD" => "https://www.amd.com/en/support/download/drivers.html",
-        _ => "https://www.intel.com/content/www/us/en/download-center/home.html",
-    };
+    public static string PaginaOficial(string fabricante) => Paginas.GetValueOrDefault(fabricante, Paginas["Intel"]);
 
     public static bool MaisNova(string ultima, string instalada) =>
-        Version.TryParse(ultima, out var a) && Version.TryParse(instalada, out var b) && a > b;
+        Version.TryParse(ultima, out var u) && Version.TryParse(instalada, out var i) && u.CompareTo(i) > 0;
+
+    // ----- mais novo -----
 
     public static async Task<SituacaoDoDriver> Verificar(DriverInstalado d, HttpClient cliente, CancellationToken ct = default)
     {
         string pagina = PaginaOficial(d.Fabricante);
+        SituacaoDoDriver SemResposta(string porque, string? onde = null) => new(null, null, onde ?? pagina, porque);
         try
         {
-            if (d.Fabricante == "NVIDIA") return await Nvidia(d, cliente, ct);
-            if (d.Fabricante == "AMD") return await Amd(d, cliente, ct);
-            return new SituacaoDoDriver(null, null, pagina, "Para esta placa, confira na página do fabricante.");
+            (string? Versao, string Onde) achado = d.Fabricante switch
+            {
+                "NVIDIA" => await NaNvidia(d.Placa, cliente, ct),
+                "AMD" => await NaAmd(d.Placa, cliente, ct),
+                _ => (null, pagina),
+            };
+            if (achado.Versao == null) return SemResposta("Para esta placa, confira na página do fabricante.", achado.Onde);
+            bool nova = MaisNova(achado.Versao, d.Versao);
+            return new SituacaoDoDriver(achado.Versao, nova, achado.Onde,
+                nova ? $"Há um driver mais novo: {achado.Versao} (o seu é {d.Versao})." : $"Seu driver {d.Versao} está em dia.");
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException
-                                      or System.Xml.XmlException or InvalidOperationException or FormatException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or System.Xml.XmlException
+                                      or InvalidOperationException or FormatException or KeyNotFoundException or IndexOutOfRangeException)
         {
-            return new SituacaoDoDriver(null, null, pagina, "Não consegui consultar o fabricante. Confira na página oficial.");
+            return SemResposta("Não consegui consultar o fabricante. Confira na página oficial.");
         }
     }
 
-    private static SituacaoDoDriver Comparado(DriverInstalado d, string ultima, string pagina) =>
-        MaisNova(ultima, d.Versao)
-            ? new SituacaoDoDriver(ultima, true, pagina, $"Há um driver mais novo: {ultima} (o seu é {d.Versao}).")
-            : new SituacaoDoDriver(ultima, false, pagina, $"Seu driver {d.Versao} está em dia.");
-
-    private static async Task<SituacaoDoDriver> Nvidia(DriverInstalado d, HttpClient cliente, CancellationToken ct)
+    // A NVIDIA pede dois números: o da família da placa e o de um produto dela.
+    private static async Task<(string?, string)> NaNvidia(string placa, HttpClient cliente, CancellationToken ct)
     {
-        var modelo = Regex.Match(d.Placa, @"(RTX|GTX|GT)\s*(\d{3,4})", RegexOptions.IgnoreCase);
-        if (!modelo.Success) throw new InvalidOperationException("modelo");
-        int n = int.Parse(modelo.Groups[2].Value);
-        string serie = modelo.Groups[1].Value.Equals("RTX", StringComparison.OrdinalIgnoreCase) ? $"RTX {n / 100} Series"
-                     : n is >= 1600 and < 1700 ? "16 Series" : n is >= 1000 and < 1100 ? "10 Series" : $"{n / 100 * 100} Series";
-        bool notebook = Regex.IsMatch(d.Placa, "Laptop|Max-Q|Mobile|Notebook", RegexOptions.IgnoreCase);
+        var modelo = Regex.Match(placa, @"\b(RTX|GTX|GT)\s*(\d{3,4})", RegexOptions.IgnoreCase);
+        if (!modelo.Success) return (null, Paginas["NVIDIA"]);
 
-        async Task<List<(string Nome, string Valor)>> Lista(int tipo, string pai) =>
-            XDocument.Parse(await cliente.GetStringAsync($"https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID={tipo}&ParentID={pai}", ct))
-                     .Descendants("LookupValue").Select(x => ((string?)x.Element("Name") ?? "", (string?)x.Element("Value") ?? "")).ToList();
+        bool rtx = modelo.Groups[1].Value.Equals("RTX", StringComparison.OrdinalIgnoreCase);
+        int numero = int.Parse(modelo.Groups[2].Value, CultureInfo.InvariantCulture);
+        // Nomes das famílias no site: "RTX 30 Series", "16 Series", "10 Series", "900 Series".
+        string familia = rtx ? $"RTX {numero / 100} Series" : numero >= 1000 ? $"{numero / 100} Series" : $"{numero / 100 * 100} Series";
+        bool notebook = Regex.IsMatch(placa, "laptop|max-q|mobile|notebook", RegexOptions.IgnoreCase);
 
-        var familia = (await Lista(2, "1"))
-            .Where(s => s.Nome.Contains(serie, StringComparison.OrdinalIgnoreCase) &&
-                        s.Nome.Contains("Notebook", StringComparison.OrdinalIgnoreCase) == notebook)
-            .OrderBy(s => s.Nome.Length).First();
-        var produtos = await Lista(3, familia.Valor);
+        async Task<IEnumerable<(string Nome, int Numero)>> Lista(int tipo, int pai)
+        {
+            var xml = XDocument.Parse(await cliente.GetStringAsync($"{ListasDaNvidia}?TypeID={tipo}&ParentID={pai}", ct));
+            return xml.Descendants("LookupValue").Select(x => ((string?)x.Element("Name") ?? "", (int?)x.Element("Value") ?? 0)).ToList();
+        }
+
+        var serie = (await Lista(2, 1))
+            .Where(s => s.Nome.Contains(familia, StringComparison.OrdinalIgnoreCase))
+            .Where(s => s.Nome.Contains("Notebook", StringComparison.OrdinalIgnoreCase) == notebook)
+            .MinBy(s => s.Nome.Length);
+        if (serie.Numero == 0) return (null, Paginas["NVIDIA"]);
+
+        var produtos = (await Lista(3, serie.Numero)).ToList();
+        // O driver é o mesmo para a família toda: se o modelo exato não estiver, qualquer um serve.
         var produto = produtos.FirstOrDefault(p => p.Nome.Contains(modelo.Value, StringComparison.OrdinalIgnoreCase));
-        if (produto.Valor == null) produto = produtos.First(); // o driver é o mesmo para a série toda
+        if (produto.Numero == 0) produto = produtos[0];
 
-        string json = await cliente.GetStringAsync(
-            "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup" +
-            $"&psid={int.Parse(familia.Valor)}&pfid={int.Parse(produto.Valor)}&osID=57&languageCode=1033&beta=0&isWHQL=1&dch=1&upCRD=0&qnf=0&sort1=1&numberOfResults=1", ct);
-        using var doc = JsonDocument.Parse(json);
-        var info = doc.RootElement.GetProperty("IDS")[0].GetProperty("downloadInfo");
-        string ultima = info.GetProperty("Version").GetString()!.Trim();
-        string link = (info.GetProperty("DownloadURL").GetString() ?? "").Replace("http://", "https://");
-        bool oficial = Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme == "https" && u.Host.EndsWith(".nvidia.com", StringComparison.Ordinal);
-        return Comparado(d, ultima, oficial ? link : PaginaOficial("NVIDIA"));
+        const string windows64 = "57";
+        string resposta = await cliente.GetStringAsync(
+            $"{BuscaDaNvidia}?func=DriverManualLookup&psid={serie.Numero}&pfid={produto.Numero}&osID={windows64}" +
+            "&languageCode=1033&beta=0&isWHQL=1&dch=1&upCRD=0&qnf=0&sort1=1&numberOfResults=1", ct);
+
+        using var json = JsonDocument.Parse(resposta);
+        var dados = json.RootElement.GetProperty("IDS")[0].GetProperty("downloadInfo");
+        string link = (dados.GetProperty("DownloadURL").GetString() ?? "").Replace("http://", "https://");
+        bool daNvidia = Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps &&
+                        u.Host.EndsWith(".nvidia.com", StringComparison.OrdinalIgnoreCase);
+        return (dados.GetProperty("Version").GetString()?.Trim(), daNvidia ? link : Paginas["NVIDIA"]);
     }
 
-    /// <summary>A AMD não tem serviço de versão: lê o número no link do instalador da página do modelo.</summary>
-    private static async Task<SituacaoDoDriver> Amd(DriverInstalado d, HttpClient cliente, CancellationToken ct)
+    // A AMD não tem serviço de versão: o número aparece no nome do instalador, na página do modelo.
+    private static async Task<(string?, string)> NaAmd(string placa, HttpClient cliente, CancellationToken ct)
     {
-        string? pagina = PaginaDaAmd(d.Placa);
-        if (pagina == null) return new SituacaoDoDriver(null, null, PaginaOficial("AMD"), "Modelo sem consulta automática. Confira na página da AMD.");
-        using var pedido = new HttpRequestMessage(HttpMethod.Get, pagina);
-        pedido.Headers.Referrer = new Uri("https://www.amd.com/");
+        if (PaginaDaAmd(placa) is not { } pagina) return (null, Paginas["AMD"]);
+        using var pedido = new HttpRequestMessage(HttpMethod.Get, pagina) { Headers = { Referrer = new Uri("https://www.amd.com/") } };
         using var resposta = await cliente.SendAsync(pedido, ct);
-        return VersaoNaPaginaDaAmd(await resposta.Content.ReadAsStringAsync(ct)) is { } ultima
-            ? Comparado(d, ultima, pagina)
-            : new SituacaoDoDriver(null, null, pagina, "A AMD não informou a versão. Confira na página do seu modelo.");
+        return (VersaoNaPaginaDaAmd(await resposta.Content.ReadAsStringAsync(ct)), pagina);
     }
 
     public static string? PaginaDaAmd(string placa)
     {
-        var m = Regex.Match(placa, @"RX\s*(\d{4})\s*(XTX|XT|GRE|M)?\b", RegexOptions.IgnoreCase);
+        var m = Regex.Match(placa, @"\bRX\s*(?<numero>\d{4})(?:\s*(?<sufixo>XTX|XT|GRE|M))?\b", RegexOptions.IgnoreCase);
         if (!m.Success) return null;
-        int n = int.Parse(m.Groups[1].Value);
-        string sufixo = m.Groups[2].Success ? "-" + m.Groups[2].Value.ToLowerInvariant() : "";
-        return $"https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-{n / 1000}000-series/amd-radeon-rx-{n}{sufixo}.html";
+        string numero = m.Groups["numero"].Value;
+        string nome = m.Groups["sufixo"].Success ? $"{numero}-{m.Groups["sufixo"].Value.ToLowerInvariant()}" : numero;
+        return $"https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-{numero[0]}000-series/amd-radeon-rx-{nome}.html";
     }
 
-    public static string? VersaoNaPaginaDaAmd(string html)
-    {
-        var versoes = Regex.Matches(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*?(\d{2}\.\d{1,2}\.\d{1,2})[^""'\s<>\\]*\.exe",
-                                    RegexOptions.IgnoreCase)
-                           .Select(x => Version.Parse(x.Groups[1].Value)).ToList();
-        return versoes.Count == 0 ? null : versoes.Max()!.ToString();
-    }
+    public static string? VersaoNaPaginaDaAmd(string html) =>
+        Regex.Matches(html, @"https://drivers\.amd\.com/drivers/[\w./-]*?(?<versao>\d{2}\.\d{1,2}\.\d{1,2})[\w./-]*\.exe", RegexOptions.IgnoreCase)
+             .Select(m => Version.Parse(m.Groups["versao"].Value))
+             .Max()?.ToString();
 }

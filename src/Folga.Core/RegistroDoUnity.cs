@@ -12,10 +12,10 @@ internal static class RegistroDoUnity
 {
     private static readonly Regex Nome = new(@"^(.+)_h\d+$", RegexOptions.Compiled);
 
-    public static bool Existe(string chave)
+    public static bool TemTodas(string chave, IEnumerable<string> opcoes)
     {
-        using var k = Registry.CurrentUser.OpenSubKey(chave);
-        return k?.GetValueNames().Any(n => n.StartsWith("ShadowQuality_h", StringComparison.Ordinal)) == true;
+        var achadas = Ler(chave);
+        return opcoes.All(o => achadas.ContainsKey(("", o)));
     }
 
     /// <summary>Mesmo formato do leitor de arquivos: (seção vazia, nome sem o código) → valor.</summary>

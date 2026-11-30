@@ -44,8 +44,6 @@ public sealed class LinhaRegra(Achado achado, Action mudou) : Notifica
             "browser" => "Navegadores",
             "application" => "Programas",
             "development" => "Desenvolvimento",
-            "ai" => "Inteligência artificial",
-            "container" => "Contêineres",
             var c => c,
         };
 }
@@ -76,7 +74,7 @@ public partial class MainWindow
         var andamento = new Progress<string>(nome => LimpezaStatus.Text = "Analisando: " + nome);
         try
         {
-            var (achados, recusadas) = await Task.Run(() =>
+            var achados = await Task.Run(() =>
             {
                 var catalogo = LeitorDeRegras.Embutidas();
                 var lista = new List<Achado>();
@@ -90,7 +88,7 @@ public partial class MainWindow
                     var a = _limpador.Analisar(regra, cts.Token);
                     if (a.Arquivos.Count > 0) lista.Add(a);
                 }
-                return (lista, catalogo.Recusadas.Count);
+                return lista;
             }, cts.Token);
 
             _regras = achados.OrderByDescending(a => a.Bytes).Select(a => new LinhaRegra(a, AtualizarTotal)).ToList();
@@ -104,7 +102,6 @@ public partial class MainWindow
             vista.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LinhaRegra.Grupo)));
             ListaRegras.ItemsSource = vista;
             AtualizarTotal();
-            if (recusadas > 0) LimpezaStatus.Text += $" {recusadas} regra(s) recusada(s) na leitura.";
         }
         catch (OperationCanceledException) { LimpezaStatus.Text = "Análise cancelada."; }
         catch (Exception ex) { LimpezaStatus.Text = "A análise falhou: " + ex.Message; }

@@ -1,10 +1,9 @@
 using System.Diagnostics;
-using System.Text.Json;
+using System.IO.Enumeration;
 
 namespace Folga.Core;
 
-/// <summary>Arquivo visto na análise. Tamanho e data servem para saber se mudou até a hora de apagar.</summary>
-public sealed record Candidato(string Caminho, string Raiz, string Base, long Tamanho, DateTime ModificadoUtc);
+public sealed record Candidato(string Caminho, string Raiz, string RaizReal, long Tamanho, DateTime ModificadoUtc);
 
 public sealed record Achado(Regra Regra, List<Candidato> Arquivos, int Ilegiveis, string[] Abertos)
 {
@@ -13,215 +12,195 @@ public sealed record Achado(Regra Regra, List<Candidato> Arquivos, int Ilegiveis
 
 public enum StatusLimpeza { Limpo, Parcial, Bloqueado, NadaFeito }
 
-/// <param name="Mantidos">mudaram desde a análise ou passaram a ser protegidos</param>
-/// <param name="Falhas">em uso ou sem permissão</param>
 public sealed record Limpado(Regra Regra, StatusLimpeza Status, long Bytes, int Apagados, int Mantidos, int Falhas, string[] Abertos);
 
 public sealed class Limpador(Pastas pastas, Func<IReadOnlyList<string>>? imagensAbertas = null, bool? elevado = null)
 {
+    private const string SemLista = "não foi possível conferir os programas abertos";
+    private static readonly TimeSpan Reconferir = TimeSpan.FromSeconds(1);
+
+    private readonly Func<IReadOnlyList<string>> _imagens = imagensAbertas ?? ProcessosAbertos;
     private readonly bool _elevado = elevado ?? Environment.IsPrivilegedProcess;
 
-    private readonly Func<IReadOnlyList<string>> _imagens =
-        imagensAbertas ?? (() => Processos.Listar().Select(p => p.Imagem).ToList());
-
-    /// <summary>Apps que precisam ser fechados antes desta regra. Se não der para saber, bloqueia.</summary>
     public string[] Abertos(Regra regra)
     {
-        if (regra.ProcessosParados.Length == 0) return [];
-        IReadOnlyList<string> imagens;
-        try { imagens = _imagens(); }
-        catch { return ["(não foi possível listar os processos)"]; }
-        return imagens.Where(i => regra.ProcessosParados.Any(p =>
-                          p.Equals(i, StringComparison.OrdinalIgnoreCase) ||
-                          p.Equals(Path.GetFileNameWithoutExtension(i), StringComparison.OrdinalIgnoreCase)))
-                      .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (regra.Processos.Length == 0) return [];
+        try
+        {
+            var abertas = _imagens().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return regra.Processos.Where(abertas.Contains).ToArray();
+        }
+        catch (Exception) { return [SemLista]; }
     }
 
-    /// <summary>
-    /// Caminho de verdade da pasta-base. Como administrador, base com link em qualquer ponto é recusada:
-    /// um programa comum poderia apontá-la para uma pasta do sistema.
-    /// </summary>
-    private string? BaseReal(string @base)
-    {
-        string? real = RemocaoSegura.CaminhoReal(@base);
-        if (real == null || !_elevado) return real;
-        return Path.TrimEndingDirectorySeparator(real)
-            .Equals(Path.TrimEndingDirectorySeparator(@base), StringComparison.OrdinalIgnoreCase) ? real : null;
-    }
-
-    /// <summary>Pastas reais que a regra cobre neste computador.</summary>
     public List<(string Raiz, string Base)> Raizes(Regra regra)
     {
-        var vistas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var lista = new List<(string, string)>();
-        foreach (var def in regra.Raizes)
+        var achadas = new List<(string Raiz, string Base)>();
+        bool doSistema = regra.Id.StartsWith(RegrasDoSistema.Prefixo, StringComparison.Ordinal);
+        if (doSistema && !_elevado) return achadas;
+
+        foreach (var onde in regra.Raizes)
         {
-            var partes = def.Modelo.Split('/');
-            string @base = pastas.Variavel(partes[0]);
-            if (string.IsNullOrEmpty(@base) || (_elevado && BaseReal(@base) == null)) continue;
-            string inicio = Path.Combine([@base, .. partes.Skip(1)]);
-
-            IEnumerable<string> candidatas = [inicio];
-            if (def.FilhosDiretos)
+            string @base = pastas.De(onde.Base);
+            if (!Path.IsPathFullyQualified(@base)) continue;
+            @base = Pastas.Normalizar(@base);
+            foreach (string raiz in Expandir(@base, onde.Caminho))
             {
-                if (!Directory.Exists(inicio)) continue;
-                try
-                {
-                    candidatas = new DirectoryInfo(inicio).EnumerateDirectories()
-                        .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0)
-                        .Where(d => def.TodosFilhos ||
-                                    def.Nomes.Contains(d.Name, StringComparer.OrdinalIgnoreCase) ||
-                                    def.Prefixos.Any(p => d.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
-                        .SelectMany(d => def.Sufixos.Select(s => Path.Combine([d.FullName, .. s.Split('/', '\\')])))
-                        .ToList();
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+                if (!Protecao.RaizPermitida(raiz, regra.Id, pastas) || !Directory.Exists(raiz)) continue;
+                if (!Protecao.SemLinks(raiz, _elevado ? Path.GetPathRoot(raiz)! : @base)) continue;
+                if (!achadas.Any(a => a.Raiz.Equals(raiz, StringComparison.OrdinalIgnoreCase))) achadas.Add((raiz, @base));
             }
-
-            foreach (var c in candidatas)
-                if (Directory.Exists(c) && Protecao.RaizPermitida(c, regra.Id, pastas) && Protecao.SemLinks(c, @base) && vistas.Add(c))
-                    lista.Add((c, @base));
         }
-        return lista;
+        return achadas;
     }
 
-    /// <summary>Só lê. Não apaga nada.</summary>
     public Achado Analisar(Regra regra, CancellationToken ct = default)
     {
-        var arquivos = new List<Candidato>();
-        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var arquivos = new Dictionary<string, Candidato>(StringComparer.OrdinalIgnoreCase);
         int ilegiveis = 0;
         var agora = DateTime.UtcNow;
-        int? limite = regra.Filtro.ProfundidadeMaxima;
+        string extraidos = Path.Combine(pastas.Temp, ".net");
 
-        foreach (var (raiz, @base) in Raizes(regra))
+        foreach (var (raiz, _) in Raizes(regra))
         {
-            var pilha = new Stack<(DirectoryInfo Pasta, int Nivel)>();
-            pilha.Push((new DirectoryInfo(raiz), 0));
-            while (pilha.Count > 0)
+            if (RemocaoSegura.CaminhoReal(raiz) is not { } real) { ilegiveis++; continue; }
+            if (!regra.Id.StartsWith(RegrasDoSistema.Prefixo, StringComparison.Ordinal) &&
+                pastas.Pessoais.Concat(pastas.DoSistema).Any(p => Protecao.Dentro(real, p))) continue;
+
+            var pendentes = new Stack<(DirectoryInfo Pasta, int Nivel)>();
+            pendentes.Push((new DirectoryInfo(raiz), 1));
+            while (pendentes.TryPop(out var item))
             {
                 ct.ThrowIfCancellationRequested();
-                var (pasta, nivel) = pilha.Pop();
                 try
                 {
-                    foreach (var item in pasta.EnumerateFileSystemInfos())
+                    foreach (var entrada in item.Pasta.EnumerateFileSystemInfos("*", new EnumerationOptions
+                             { AttributesToSkip = 0, IgnoreInaccessible = false }))
                     {
-                        if ((item.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-                        if (item is DirectoryInfo sub)
+                        ct.ThrowIfCancellationRequested();
+                        var atributos = entrada.Attributes;
+                        if ((atributos & FileAttributes.ReparsePoint) != 0 || Protecao.SoNaNuvem(atributos)) continue;
+                        if (entrada is DirectoryInfo pasta)
                         {
-                            if (Protecao.EhRepositorio(sub.Name) || (limite is { } l && nivel + 1 >= l)) continue;
-                            // Temp\.net\Folga: bibliotecas que o próprio Folga.exe usa enquanto roda.
-                            if (sub.Name.Equals("Folga", StringComparison.OrdinalIgnoreCase) &&
-                                pasta.Name.Equals(".net", StringComparison.OrdinalIgnoreCase)) continue;
-                            pilha.Push((sub, nivel + 1));
+                            if (item.Nivel < regra.Filtro.NiveisMaximos && !Protecao.EhRepositorio(pasta.Name) &&
+                                !Protecao.Dentro(pasta.FullName, extraidos))
+                                pendentes.Push((pasta, item.Nivel + 1));
                         }
-                        else if (item is FileInfo f)
+                        else if (entrada is FileInfo arquivo && (atributos & FileAttributes.ReadOnly) == 0 &&
+                                 Aceita(regra.Filtro, arquivo, agora) && !EhOProprioPrograma(arquivo.FullName))
                         {
-                            if (Protecao.SoNaNuvem(f.Attributes) || (f.Attributes & FileAttributes.ReadOnly) != 0) continue;
-                            var modificado = f.LastWriteTimeUtc;
-                            if (!regra.Filtro.Aceita(Path.GetRelativePath(raiz, f.FullName), modificado, agora)) continue;
-                            if (vistos.Add(f.FullName))
-                                arquivos.Add(new Candidato(f.FullName, raiz, @base, f.Length, modificado));
+                            arquivos.TryAdd(arquivo.FullName,
+                                new Candidato(arquivo.FullName, raiz, real, arquivo.Length, arquivo.LastWriteTimeUtc));
                         }
                     }
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ilegiveis++; }
             }
         }
-        return new Achado(regra, arquivos, ilegiveis, Abertos(regra));
+        return new Achado(regra, [.. arquivos.Values], ilegiveis, Abertos(regra));
     }
 
-    /// <summary>Apaga de vez o que a análise listou, conferindo cada arquivo de novo.</summary>
     public Limpado Limpar(Achado achado, CancellationToken ct = default, Action<Candidato>? andou = null)
     {
         var regra = achado.Regra;
-        var abertos = Abertos(regra);
-        if (abertos.Length > 0) return new Limpado(regra, StatusLimpeza.Bloqueado, 0, 0, 0, 0, abertos);
+        if (Abertos(regra) is { Length: > 0 } antes)
+            return new Limpado(regra, StatusLimpeza.Bloqueado, 0, 0, 0, 0, antes);
 
+        var permitidas = Raizes(regra).Select(r => r.Raiz).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var esvaziadas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         long bytes = 0;
         int apagados = 0, mantidos = 0, falhas = 0;
-        var mexidas = new Dictionary<string, Candidato>(StringComparer.OrdinalIgnoreCase); // pasta -> um arquivo dela
-        var bases = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        string[] abertos = [];
         var relogio = Stopwatch.StartNew();
-
-        // Onde "caminho" deveria estar de verdade, partindo da base real.
-        string? Esperado(string @base, string caminho)
-        {
-            if (!bases.TryGetValue(@base, out var real)) bases[@base] = real = BaseReal(@base);
-            return real == null ? null : Path.Combine(real, Path.GetRelativePath(@base, caminho));
-        }
 
         foreach (var c in achado.Arquivos)
         {
             if (ct.IsCancellationRequested) break;
-            // O app pode ter sido aberto no meio da limpeza.
-            if (relogio.ElapsedMilliseconds >= 500)
+            if (relogio.Elapsed >= Reconferir)
             {
-                relogio.Restart();
                 abertos = Abertos(regra);
                 if (abertos.Length > 0) break;
+                relogio.Restart();
             }
-            try
+
+            switch (Apagar(c, permitidas))
             {
-                string pasta = Path.GetDirectoryName(c.Caminho)!;
-                // Conferido a cada arquivo: a pasta pode ter virado um link depois da análise.
-                if (!Protecao.RaizPermitida(c.Raiz, regra.Id, pastas) || !Protecao.Dentro(c.Caminho, c.Raiz) ||
-                    (File.Exists(c.Caminho) && !Protecao.SemLinks(pasta, c.Base)) ||
-                    Esperado(c.Base, c.Caminho) is not { } esperado)
-                { mantidos++; continue; }
-
-                switch (RemocaoSegura.Arquivo(c.Caminho, esperado, c.Tamanho, c.ModificadoUtc))
-                {
-                    case Remocao.Apagado: apagados++; bytes += c.Tamanho; mexidas[pasta] = c; break;
-                    case Remocao.Mantido: mantidos++; break;
-                    case Remocao.Falhou: falhas++; break;
-                }
+                case Remocao.Apagado:
+                    apagados++;
+                    bytes += c.Tamanho;
+                    for (string? p = Path.GetDirectoryName(c.Caminho);
+                         p != null && !p.Equals(c.Raiz, StringComparison.OrdinalIgnoreCase) && Protecao.Dentro(p, c.Raiz);
+                         p = Path.GetDirectoryName(p))
+                        esvaziadas[p] = Path.Combine(c.RaizReal, Path.GetRelativePath(c.Raiz, p));
+                    break;
+                case Remocao.Mantido: mantidos++; break;
+                case Remocao.Falhou: falhas++; break;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { falhas++; }
-            finally { andou?.Invoke(c); } // apagado, mantido ou com falha: conta como visto
+            andou?.Invoke(c);
         }
 
-        // Remove só as pastas que ficaram vazias por causa da limpeza. A raiz da regra fica.
-        foreach (var (pasta, c) in mexidas.OrderByDescending(p => p.Key.Length))
-        {
-            string atual = pasta;
-            while (Protecao.Dentro(atual, c.Raiz) && Esperado(c.Base, atual) is { } esperado &&
-                   RemocaoSegura.PastaVazia(atual, esperado))
-                atual = Path.GetDirectoryName(atual)!;
-        }
+        foreach (var (pasta, real) in esvaziadas.OrderByDescending(p => p.Key.Length))
+            RemocaoSegura.PastaVazia(pasta, real);
 
-        var status = apagados == 0 ? (abertos.Length > 0 ? StatusLimpeza.Bloqueado : StatusLimpeza.NadaFeito)
-                   : falhas + mantidos > 0 || abertos.Length > 0 || ct.IsCancellationRequested ? StatusLimpeza.Parcial
-                   : StatusLimpeza.Limpo;
+        var status = abertos.Length > 0 ? StatusLimpeza.Bloqueado
+            : mantidos + falhas == 0 && !ct.IsCancellationRequested && achado.Arquivos.Count > 0 ? StatusLimpeza.Limpo
+            : apagados > 0 ? StatusLimpeza.Parcial
+            : StatusLimpeza.NadaFeito;
         return new Limpado(regra, status, bytes, apagados, mantidos, falhas, abertos);
     }
-}
 
-public sealed record RegistroHistorico(DateTime Quando, string Regra, string Nome, string Status, long Bytes, int Apagados, int Mantidos, int Falhas);
-
-public static class Historico
-{
-    public static string Arquivo => Path.Combine(Config.Pasta, "historico.jsonl");
-
-    public static void Anotar(Limpado l, string? arquivo = null)
+    private static Remocao Apagar(Candidato c, HashSet<string> permitidas)
     {
-        string f = arquivo ?? Arquivo;
-        Directory.CreateDirectory(Path.GetDirectoryName(f)!);
-        if (!Config.PodeGravar(f)) return;
-        var r = new RegistroHistorico(DateTime.Now, l.Regra.Id, l.Regra.Nome, l.Status.ToString(), l.Bytes, l.Apagados, l.Mantidos, l.Falhas);
-        File.AppendAllText(f, JsonSerializer.Serialize(r) + Environment.NewLine);
+        try
+        {
+            if (!File.Exists(c.Caminho)) return Remocao.JaNaoExiste;
+            if (!permitidas.Contains(c.Raiz) || !Protecao.Dentro(c.Caminho, c.Raiz) ||
+                !Protecao.SemLinks(Path.GetDirectoryName(c.Caminho)!, c.Raiz))
+                return Remocao.Mantido;
+            string esperado = Path.Combine(c.RaizReal, Path.GetRelativePath(c.Raiz, c.Caminho));
+            return RemocaoSegura.Arquivo(c.Caminho, esperado, c.Tamanho, c.ModificadoUtc);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Remocao.Falhou; }
     }
 
-    public static List<RegistroHistorico> Ler(int maximo = 100, string? arquivo = null)
+    private static bool Aceita(Filtro filtro, FileInfo arquivo, DateTime agoraUtc) =>
+        (filtro.DiasParados == 0 || agoraUtc - arquivo.LastWriteTimeUtc >= TimeSpan.FromDays(filtro.DiasParados)) &&
+        (filtro.Nomes.Length == 0 || filtro.Nomes.Any(n => FileSystemName.MatchesSimpleExpression(n, arquivo.Name)));
+
+    private static bool EhOProprioPrograma(string caminho) =>
+        caminho.Equals(Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> Expandir(string @base, string caminho)
     {
-        string f = arquivo ?? Arquivo;
-        var lista = new List<RegistroHistorico>();
-        if (!File.Exists(f)) return lista;
-        foreach (var linha in File.ReadLines(f).Reverse().Take(maximo))
+        IEnumerable<string> atuais = [@base];
+        foreach (string trecho in caminho.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
-            try { if (JsonSerializer.Deserialize<RegistroHistorico>(linha) is { } r) lista.Add(r); }
-            catch (JsonException) { }
+            string[] opcoes = trecho.Split('|');
+            atuais = atuais.SelectMany(pai => opcoes.SelectMany(o => Filhas(pai, o))).ToList();
         }
-        return lista;
+        return atuais;
+    }
+
+    private static IEnumerable<string> Filhas(string pai, string nome)
+    {
+        if (nome is "." or "..") return [];
+        if (!nome.Contains('*')) return [Path.Combine(pai, nome)];
+        try
+        {
+            return Directory.Exists(pai)
+                ? new DirectoryInfo(pai).GetDirectories()
+                    .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0 &&
+                                FileSystemName.MatchesSimpleExpression(nome, d.Name))
+                    .Select(d => d.FullName).ToArray()
+                : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    private static string[] ProcessosAbertos()
+    {
+        var processos = Process.GetProcesses();
+        try { return processos.Select(p => p.ProcessName + ".exe").ToArray(); }
+        finally { foreach (var p in processos) p.Dispose(); }
     }
 }

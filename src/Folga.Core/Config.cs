@@ -8,7 +8,7 @@ public sealed class Config
     public string AtalhoPainel { get; set; } = "Ctrl+Alt+F9";
     public string AtalhoGrupo { get; set; } = "Ctrl+Alt+F10";
     /// <summary>Chaves dos apps fechados de uma vez pelo atalho.</summary>
-    public List<string> Grupo { get; set; } = [.. Catalogo.GrupoPadrao];
+    public List<string> Grupo { get; set; } = [];
     public bool AvisarMemoria { get; set; } = true;
     public bool AvisouBandeja { get; set; }
     /// <summary>Servidor local (só neste PC, com senha) usado pelo plugin do Ulanzi Deck.</summary>

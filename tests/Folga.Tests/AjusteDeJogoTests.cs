@@ -4,7 +4,7 @@ namespace Folga.Tests;
 
 public class AjusteDeJogoTests
 {
-    private const string Lol = "[General]\r\nWindowMode=2\r\nWaitForVerticalSync=1\r\n[Performance]\r\nShadowQuality=2\r\n" +
+    private const string Cfg = "[General]\r\nWindowMode=2\r\nWaitForVerticalSync=1\r\n[Performance]\r\nShadowQuality=2\r\n" +
                                "FrameCapType=2\r\nCharacterQuality=2\r\nEnableFXAA=1\r\n";
 
     private static (Caixa Caixa, string Arquivo, AjusteDeJogo Ajuste) Montar(string conteudo, MotorDeJogo motor)
@@ -19,18 +19,18 @@ public class AjusteDeJogoTests
     [Fact]
     public void MudaSoAsOpcoesGraficasEDesfazIgual()
     {
-        var (caixa, arquivo, ajuste) = Montar(Lol, MotorDeJogo.LeagueOfLegends);
+        var (caixa, arquivo, ajuste) = Montar(Cfg, MotorDeJogo.GameCfg);
         using var _ = caixa;
         Assert.Equal("Média", ajuste.Comparar(4).Single(o => o.Chave == "CharacterQuality").AtualTexto);
 
         Assert.True(ajuste.Aplicar(0) > 0);
-        Assert.Equal(Lol.Replace("VerticalSync=1", "VerticalSync=0").Replace("ShadowQuality=2", "ShadowQuality=0")
+        Assert.Equal(Cfg.Replace("VerticalSync=1", "VerticalSync=0").Replace("ShadowQuality=2", "ShadowQuality=0")
                         .Replace("CharacterQuality=2", "CharacterQuality=0").Replace("FXAA=1", "FXAA=0"), File.ReadAllText(arquivo));
 
         // Aplicar de novo não pode trocar o "original" guardado.
         ajuste.Aplicar(4);
         ajuste.Desfazer();
-        Assert.Equal(Lol, File.ReadAllText(arquivo));
+        Assert.Equal(Cfg, File.ReadAllText(arquivo));
         Assert.False(ajuste.PodeDesfazer);
     }
 
@@ -61,28 +61,76 @@ public class AjusteDeJogoTests
 
     [Fact]
     public void LeAPastaDeInstalacaoRegistradaPelaRiot() =>
-        Assert.Equal(@"D:\Jogos\Riot\VALORANT\live",
-                     Jogos.PastaDaRiot("auto_patching_enabled_by_player: false\r\nproduct_install_full_path: \"D:/Jogos/Riot/VALORANT/live\"\r\n"));
+        Assert.Equal(@"D:\Jogos\Riot\Jogo\live",
+                     Jogos.PastaDaRiot("auto_patching_enabled_by_player: false\r\nproduct_install_full_path: \"D:/Jogos/Riot/Jogo/live\"\r\n"));
 
     [Fact]
-    public void AchaAsOpcoesDoValorantNaContaUsadaPorUltimo()
+    public void ListaQualquerProdutoQueARiotRegistrar()
     {
         using var caixa = new Caixa();
-        string jogo = Path.Combine(caixa.Pastas.Temp, "VALORANT"), local = Path.Combine(caixa.Pastas.Temp, "local");
-        Directory.CreateDirectory(jogo);
-        string Conta(string nome, int diasAtras)
+        string raiz = caixa.Pastas.Temp, metadados = Path.Combine(raiz, "Metadata");
+        string cliente = Path.Combine(raiz, "Riot Client", "RiotClientServices.exe");
+        void Produto(string codigo, string instalado)
         {
-            string pasta = Path.Combine(local, "VALORANT", "Saved", "Config", nome, "Windows");
-            Directory.CreateDirectory(pasta);
-            string f = Path.Combine(pasta, "GameUserSettings.ini");
+            Directory.CreateDirectory(Path.Combine(metadados, codigo));
+            File.WriteAllText(Path.Combine(metadados, codigo, codigo + ".product_settings.yaml"),
+                              $"product_install_full_path: \"{instalado.Replace('\\', '/')}\"\n");
+        }
+        Produto("um.live", Directory.CreateDirectory(Path.Combine(raiz, "Primeiro Jogo", "live")).FullName);
+        Produto("dois.live", Directory.CreateDirectory(Path.Combine(raiz, "Segundo Jogo")).FullName);
+        Produto("dois.pbe", Directory.CreateDirectory(Path.Combine(raiz, "Teste")).FullName);
+        Produto("apagado.live", Path.Combine(raiz, "Sumiu"));
+        Produto("cliente.live", Directory.CreateDirectory(Path.GetDirectoryName(cliente)!).FullName);
+
+        var jogos = Jogos.DaRiot(metadados, cliente);
+
+        Assert.Equal(["Primeiro Jogo", "Segundo Jogo"], jogos.Select(j => j.Nome).Order());
+        Assert.All(jogos, j => Assert.Equal(cliente, j.Abrir));
+    }
+
+    [Theory]
+    [InlineData("\"C:\\Arquivos de Programas\\Loja\\Loja.exe\" %1", "C:\\Arquivos de Programas\\Loja\\Loja.exe")]
+    [InlineData("C:\\Loja\\Loja.exe %1", "C:\\Loja\\Loja.exe")]
+    [InlineData("rundll32", null)]
+    public void LeOExecutavelDeUmComandoRegistrado(string comando, string? esperado) =>
+        Assert.Equal(esperado, Jogos.ExecutavelDoComando(comando));
+
+    [Fact]
+    public void AchaAsOpcoesNaContaUsadaPorUltimoSemOlharONomeDoJogo()
+    {
+        using var caixa = new Caixa();
+        string jogo = Path.Combine(caixa.Pastas.Temp, "Arena"), local = Path.Combine(caixa.Pastas.Temp, "local");
+        Directory.CreateDirectory(Path.Combine(jogo, "live", "Projeto", "Content", "Paks"));
+        string Conta(string pasta, string nome, int diasAtras)
+        {
+            string onde = Path.Combine(local, pasta, "Saved", "Config", nome, "Windows");
+            Directory.CreateDirectory(onde);
+            string f = Path.Combine(onde, "GameUserSettings.ini");
             File.WriteAllText(f, "[ScalabilityGroups]\nsg.ShadowQuality=1\n");
             File.SetLastWriteTimeUtc(f, DateTime.UtcNow.AddDays(-diasAtras));
             return f;
         }
-        Conta("conta-antiga", 30);
-        string atual = Conta("conta-atual", 1);
+        Conta("Arena", "conta-antiga", 30);
+        string atual = Conta("Arena", "conta-atual", 5);
+        Conta("Projeto", "de-outro-jogo", 1);
 
-        Assert.Equal(atual, AjusteDeJogo.Localizar(new Jogo("Riot", "VALORANT", jogo, null), local, caixa.Pastas.Temp)!.Arquivo);
+        Assert.Equal(atual, AjusteDeJogo.Localizar(new Jogo("Riot", "Arena", jogo, null), local, caixa.Pastas.Temp)!.Arquivo);
+    }
+
+    [Fact]
+    public void ReconheceOGameCfgPeloConteudo()
+    {
+        using var caixa = new Caixa();
+        string jogo = Path.Combine(caixa.Pastas.Temp, "Qualquer");
+        string cfg = Path.Combine(jogo, "Config", "game.cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(cfg)!);
+        var dados = new Jogo("Outra", "Qualquer", jogo, null);
+
+        File.WriteAllText(cfg, "[Video]\nLargura=1920\n");
+        Assert.Null(AjusteDeJogo.Localizar(dados, caixa.Pastas.Temp, caixa.Pastas.Temp));
+
+        File.WriteAllText(cfg, Cfg);
+        Assert.Equal(MotorDeJogo.GameCfg, AjusteDeJogo.Localizar(dados, caixa.Pastas.Temp, caixa.Pastas.Temp)!.Motor);
     }
 
     [Fact]

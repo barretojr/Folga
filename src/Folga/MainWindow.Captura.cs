@@ -88,6 +88,31 @@ public partial class MainWindow
             teclas.Arrange(new Rect(teclas.DesiredSize));
             Salvar(teclas, "8-teclas");
 
+            AbaInicio.IsChecked = true;
+            await Task.Delay(1000);
+            Foto("14-inicio");
+
+            var andamento = new Andamento(this, "Limpando") { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
+            andamento.Passo("Cache do Google Chrome (1,2 GB)").Text = "limpando…";
+            andamento.Passo("Temporários do seu usuário (300 MB)");
+            andamento.Ler = () => (0.4, "Cache do Google Chrome · 400 de 1.000 arquivos");
+            andamento.Show();
+            await Task.Delay(2000);
+            Salvar((FrameworkElement)andamento.Content, "15-andamento");
+            andamento.Terminar("Liberados 1,5 GB.");
+            andamento.Close();
+
+            var mostruario = new Window
+            {
+                Content = Mostruario(), Width = 620, SizeToContent = SizeToContent.Height, Background = Background, Foreground = Foreground,
+                FontFamily = FontFamily, ShowActivated = false, ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0,
+            };
+            mostruario.Show();
+            await Task.Delay(800);
+            Salvar((FrameworkElement)mostruario.Content, "16-controles");
+            mostruario.Close();
+
             AbaAjustes.IsChecked = true;
             await Task.Delay(500);
             Foto("11-ajustes");
@@ -100,6 +125,52 @@ public partial class MainWindow
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(destino, "erro.txt"), e.ToString()); }
         finally { System.Windows.Application.Current.Shutdown(); }
+
+        static FrameworkElement Mostruario()
+        {
+            var tudo = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
+            System.Windows.Controls.StackPanel Fila(params UIElement[] itens)
+            {
+                var fila = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
+                foreach (var item in itens)
+                {
+                    if (item is FrameworkElement elemento) elemento.Margin = new Thickness(0, 0, 12, 0);
+                    fila.Children.Add(item);
+                }
+                tudo.Children.Add(fila);
+                return fila;
+            }
+
+            Fila(new System.Windows.Controls.Button { Content = "Botão", Style = Pecas.Estilo("Botao") },
+                 new System.Windows.Controls.Button { Content = "Desligado", Style = Pecas.Estilo("Botao"), IsEnabled = false },
+                 new System.Windows.Controls.Button { Content = "Forte", Style = Pecas.Estilo("BotaoForte") },
+                 new System.Windows.Controls.Button { Content = "Forte desligado", Style = Pecas.Estilo("BotaoForte"), IsEnabled = false },
+                 new System.Windows.Controls.Button { Content = "Um link", Style = Pecas.Estilo("Link") });
+            Fila(new System.Windows.Controls.CheckBox { Content = "Marcado", IsChecked = true },
+                 new System.Windows.Controls.CheckBox { Content = "Desmarcado" },
+                 new System.Windows.Controls.CheckBox { Content = "Desligado", IsChecked = true, IsEnabled = false },
+                 new System.Windows.Controls.CheckBox { IsChecked = true });
+            Fila(new System.Windows.Controls.TextBox { Text = "Ctrl+Alt+F9", Width = 200 },
+                 new System.Windows.Controls.RadioButton { Content = "0,5 s", Style = Pecas.Estilo("Segmento"), GroupName = "m" },
+                 new System.Windows.Controls.RadioButton { Content = "1 s", Style = Pecas.Estilo("Segmento"), GroupName = "m", IsChecked = true });
+            Fila(new System.Windows.Controls.RadioButton { Content = "Escolhida", Tag = "\uE950", Style = Pecas.Estilo("Lateral"), GroupName = "l", IsChecked = true, Width = 180 },
+                 new System.Windows.Controls.RadioButton { Content = "Outra", Tag = "\uE74D", Style = Pecas.Estilo("Lateral"), GroupName = "l", Width = 180 });
+            foreach (var valor in new[] { 0.0, 0.35, 1.0 })
+                tudo.Children.Add(new System.Windows.Controls.ProgressBar { Style = Pecas.Estilo("Barra"), Value = valor, Margin = new Thickness(0, 0, 0, 8) });
+            tudo.Children.Add(new System.Windows.Controls.Slider { Minimum = 0, Maximum = 4, Value = 1, Margin = new Thickness(0, 8, 0, 8) });
+            tudo.Children.Add(new System.Windows.Controls.Expander { Header = "Aberto", IsExpanded = true, Content = Pecas.Texto("Conteúdo visível.") });
+            tudo.Children.Add(new System.Windows.Controls.Expander { Header = "Fechado", Content = Pecas.Texto("Escondido.") });
+            var lista = new System.Windows.Controls.ListBox { Height = 140, ItemContainerStyle = Pecas.Estilo("Linha"), SelectedIndex = 1, Margin = new Thickness(0, 10, 0, 10) };
+            for (int i = 1; i <= 20; i++) lista.Items.Add($"Linha {i}");
+            tudo.Children.Add(lista);
+            tudo.Children.Add(new System.Windows.Controls.ScrollViewer
+            {
+                HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Visible,
+                VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled,
+                Content = new System.Windows.Controls.Border { Width = 1200, Height = 20 },
+            });
+            return tudo;
+        }
 
         void Foto(string nome) { UpdateLayout(); Salvar((FrameworkElement)Content, nome); }
 
