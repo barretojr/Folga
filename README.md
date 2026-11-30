@@ -35,11 +35,17 @@ Criado por [barretojr](https://github.com/barretojr)
 
 ## Recursos
 
+### 📊 Painel
+- **Sua tela inicial:** anéis, gráficos e números em tempo real. Escolha as medidas, a cor e o tamanho, e arraste para organizar.
+- **Atalhos:** todos num lugar só, em Ajustes, para trocar ou desligar.
+
 ### 🎮 Para jogar
 - **O que limita o jogo:** joga 3 minutos e o Folga diz quem está segurando o desempenho.
-- **Monitor de quadros** (`Ctrl+Alt+F11`): FPS, 1% low, tempo de quadro e temperaturas por cima do jogo, sem injetar nada nele.
+- **Overlay** (`Ctrl+Alt+F11`): FPS, 1% low, uso do PC e temperaturas por cima do jogo, sem injetar nada nele. Você escolhe o que aparece e o canto.
+- **Gravar partida** (`Ctrl+Alt+F8`): guarda o desempenho segundo a segundo e sugere o que mudar.
 - **Histórico de FPS:** a média de cada jogo, guardada só no seu PC, se você marcar.
 - **Opções gráficas:** ajusta os jogos compatíveis ao seu hardware e desfaz quando você quiser.
+- **Processador e placa por jogo:** núcleos usados, prioridade e placa de vídeo dedicada, sem mexer nos arquivos do jogo.
 - **Modo jogo:** fecha o que você escolheu antes de abrir o jogo.
 - **Biblioteca** da Steam, Epic e Riot, com teste de ping.
 
@@ -51,7 +57,7 @@ Criado por [barretojr](https://github.com/barretojr)
 - **Memória:** o que ocupa a RAM, app por app, com um grupo para fechar de uma vez (`Ctrl+Alt+F10`).
 - **Limpeza:** caches de navegadores, programas e ferramentas de desenvolvimento, temporários e downloads pela metade.
 - **Espaço:** o que pesa em cada unidade.
-- **Otimizar:** ajustes do Windows que voltam como eram e remoção de apps de fábrica.
+- **Otimizar:** ajustes do Windows (privacidade e segundo plano) que voltam como eram e remoção de apps de fábrica.
 - **Inicialização:** o que abre junto com o Windows.
 
 ### 🛠 Para cuidar
@@ -160,7 +166,7 @@ dotnet run --project src\Folga
 ```
 
 - **Versão final:** só pelo botão, em *Actions > Publicar > Run workflow* na `main`, digitando o número (ex.: `1.1.0`).
-- **Versão de teste:** cada envio para a branch `pre-release`.
+- **Versão de teste:** o mesmo botão, na branch `pre-release`, com o campo vazio. Nenhum envio publica sozinho.
 - Para mandar o app direto a alguém, use `release\Folga-x.y.z-para-amigos.zip`: ele leva o código-fonte e as licenças, como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 
 ## Code signing policy

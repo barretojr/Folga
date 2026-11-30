@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Folga"
-        Title="Folga" Width="1140" Height="760" MinWidth="980" MinHeight="680"
+        Title="Folga" Width="1140" Height="760" MinWidth="980" MinHeight="720"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}" FontFamily="{StaticResource Texto}" Icon="folga.ico"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
 
@@ -28,10 +28,12 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Grupo}" Text="Acompanhar"/>
+                    <RadioButton x:Name="AbaPainel" GroupName="Abas" Style="{StaticResource Lateral}" Content="Painel" Tag="&#xE80F;" Checked="Aba_Checked" IsChecked="True"/>
                     <RadioButton x:Name="AbaMeuPc" GroupName="Abas" Style="{StaticResource Lateral}" Content="Meu PC" Tag="&#xE7F4;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaMemoria" GroupName="Abas" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked" IsChecked="True"/>
+                    <RadioButton x:Name="AbaMemoria" GroupName="Abas" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaSensores" GroupName="Abas" Style="{StaticResource Lateral}" Content="Sensores" Tag="&#xE9D9;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaJogos" GroupName="Abas" Style="{StaticResource Lateral}" Content="Jogos" Tag="&#xE7FC;" Checked="Aba_Checked"/>
                     <TextBlock Style="{StaticResource Grupo}" Text="Liberar"/>
@@ -44,6 +46,7 @@
                     <RadioButton x:Name="AbaFerramentas" GroupName="Abas" Style="{StaticResource Lateral}" Content="Ferramentas" Tag="&#xE90F;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaInicio" GroupName="Abas" Style="{StaticResource Lateral}" Content="Inicialização" Tag="&#xE7B5;" Checked="Aba_Checked"/>
                 </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
@@ -79,7 +82,8 @@
             <local:PaginaRede x:Name="PagRede" Visibility="Collapsed"/>
 
             <!-- ===== Memória ===== -->
-            <DockPanel x:Name="PagMemoria">
+            <local:PaginaPainel x:Name="PagPainel"/>
+            <DockPanel x:Name="PagMemoria" Visibility="Collapsed">
                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                     <TextBlock Style="{StaticResource Titulo}" Text="Memória"/>
                     <TextBlock Style="{StaticResource Apagado}" Text="O que está ocupando a RAM agora, app por app."/>
@@ -290,21 +294,7 @@
             <ScrollViewer x:Name="PagAjustes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Style="{StaticResource Titulo}" Text="Ajustes" Margin="0,0,0,14"/>
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Label}" Text="Atalhos (clique no campo e aperte a combinação)"/>
-                            <DockPanel Margin="0,0,0,8">
-                                <TextBlock Width="150" Text="Abrir o painel" VerticalAlignment="Center"/>
-                                <TextBox x:Name="CampoPainel" Width="200" IsReadOnly="True" PreviewKeyDown="CampoAtalho_KeyDown" GotKeyboardFocus="CampoAtalho_Foco" LostKeyboardFocus="CampoAtalho_SemFoco"/>
-                                <TextBlock x:Name="EstadoPainel" Style="{StaticResource Apagado}" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                            </DockPanel>
-                            <DockPanel>
-                                <TextBlock Width="150" Text="Fechar o grupo" VerticalAlignment="Center"/>
-                                <TextBox x:Name="CampoGrupo" Width="200" IsReadOnly="True" PreviewKeyDown="CampoAtalho_KeyDown" GotKeyboardFocus="CampoAtalho_Foco" LostKeyboardFocus="CampoAtalho_SemFoco"/>
-                                <TextBlock x:Name="EstadoGrupo" Style="{StaticResource Apagado}" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                            </DockPanel>
-                        </StackPanel>
-                    </Border>
+                    <local:CartaoAtalhos x:Name="CartaoDeAtalhos"/>
 
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>

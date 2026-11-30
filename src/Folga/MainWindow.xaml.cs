@@ -31,7 +31,11 @@ public partial class MainWindow : Window
         };
         _relogio.Tick += async (_, _) => await AtualizarMemoriaAsync();
         _relogio.Start();
-        Loaded += async (_, _) => await AtualizarMemoriaAsync();
+        Loaded += async (_, _) =>
+        {
+            if (AbaPainel.IsChecked == true) PagPainel.Mostrar(_app);
+            await AtualizarMemoriaAsync();
+        };
         Closed += (_, _) =>
         {
             _relogio.Stop();
@@ -50,6 +54,7 @@ public partial class MainWindow : Window
     private void Aba_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsInitialized || PagAjustes == null) return;
+        PagPainel.Visibility = Ver(AbaPainel);
         PagMemoria.Visibility = Ver(AbaMemoria);
         PagLimpeza.Visibility = Ver(AbaLimpeza);
         PagEspaco.Visibility = Ver(AbaEspaco);
@@ -63,6 +68,7 @@ public partial class MainWindow : Window
         PagMeuPc.Visibility = Ver(AbaMeuPc);
         PagFerramentas.Visibility = Ver(AbaFerramentas);
 
+        if (sender == AbaPainel) PagPainel.Mostrar(_app);
         if (sender == AbaFerramentas) PagFerramentas.Mostrar();
         if (sender == AbaApps) PagApps.Mostrar();
         if (sender == AbaMeuPc) PagMeuPc.Mostrar();

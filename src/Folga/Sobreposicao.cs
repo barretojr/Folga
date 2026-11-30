@@ -18,6 +18,7 @@ public sealed class Sobreposicao : Window
     private readonly TextBlock _fps = new() { FontSize = 26, FontWeight = FontWeights.SemiBold };
     private readonly TextBlock _detalhe = new() { FontSize = 11 };
     private readonly Polyline _grafico = new() { StrokeThickness = 1 };
+    private readonly Canvas _tela = new() { Width = GraficoLargura, Height = GraficoAltura, Margin = new Thickness(0, 6, 0, 0) };
     private readonly App _app;
     private bool _lendo;
 
@@ -37,7 +38,8 @@ public sealed class Sobreposicao : Window
         var conteudo = new StackPanel { Width = GraficoLargura };
         conteudo.Children.Add(_fps);
         conteudo.Children.Add(_detalhe);
-        conteudo.Children.Add(new Canvas { Width = GraficoLargura, Height = GraficoAltura, Margin = new Thickness(0, 6, 0, 0), Children = { _grafico } });
+        _tela.Children.Add(_grafico);
+        conteudo.Children.Add(_tela);
         Content = new Border
         {
             Child = conteudo, Padding = new Thickness(10, 6, 10, 8), CornerRadius = new CornerRadius(6),
@@ -67,13 +69,31 @@ public sealed class Sobreposicao : Window
                 return;
             }
             var (q, r) = await Task.Run(() => (_app.Quadros.PrimeiroPlano(), _app.Sensores.Ler().Resumo));
-            string temperaturas = $"CPU {(r.CpuTemp is { } c ? $"{c:0}°" : "--")} · GPU {(r.GpuTemp is { } g ? $"{g:0}°" : "--")}";
+            var itens = _app.Config.ItensDoOverlay;
+            static string N(float? v, string unidade) => v is { } x ? $"{x:0}{unidade}" : "--";
             _fps.Text = q == null ? "-- FPS" : $"{q.Atual:0} FPS";
-            _detalhe.Text = (q == null ? "sem jogo em primeiro plano" : $"1% {q.Baixo1:0} · {q.QuadroMs:0.0} ms") + "\n" + temperaturas;
+            var linhas = new List<string>();
+            if (q == null) linhas.Add("sem jogo em primeiro plano");
+            else if (itens.Contains("detalhe")) linhas.Add($"1% {q.Baixo1:0} · {q.QuadroMs:0.0} ms");
+            if (itens.Contains("uso"))
+                linhas.Add($"CPU {N(r.CpuUso, "%")} · GPU {N(r.GpuUso, "%")} · RAM {Memoria.Ler().FracaoUso * 100:0}%");
+            if (itens.Contains("temperatura")) linhas.Add($"CPU {N(r.CpuTemp, "°")} · GPU {N(r.GpuTemp, "°")}");
+            if (_app.Gravando) linhas.Add($"● gravando {_app.AmostrasDoGargalo.Count / 60:00}:{_app.AmostrasDoGargalo.Count % 60:00}");
+            _detalhe.Text = string.Join("\n", linhas);
+            _tela.Visibility = itens.Contains("grafico") ? Visibility.Visible : Visibility.Collapsed;
             Desenhar(q?.Tempos ?? []);
+            Posicionar();
         }
         catch (Exception e) { _detalhe.Text = "Não consegui ler: " + e.Message; }
         finally { _lendo = false; }
+    }
+
+    private void Posicionar()
+    {
+        UpdateLayout();
+        int canto = _app.Config.CantoDoOverlay;
+        Left = canto is 1 or 3 ? SystemParameters.PrimaryScreenWidth - ActualWidth - 12 : 12;
+        Top = canto is 2 or 3 ? SystemParameters.PrimaryScreenHeight - ActualHeight - 12 : 12;
     }
 
     private void Desenhar(IReadOnlyList<double> tempos)

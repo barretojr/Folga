@@ -25,8 +25,9 @@ public partial class App : System.Windows.Application
     private bool _fechandoGrupo;
 
     public Config Config { get; private set; } = new();
-    public bool AtalhoPainelOk { get; private set; }
-    public bool AtalhoGrupoOk { get; private set; }
+    private readonly HashSet<string> _funcionando = [];
+    public bool AtalhoPainelOk => AtalhoFunciona("painel");
+    public bool AtalhoGrupoOk => AtalhoFunciona("grupo");
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -53,6 +54,7 @@ public partial class App : System.Windows.Application
         RegistrarAtalhos();
         LigarApi();
         LigarRegistroDeFps();
+        LigarAjustesDeProcesso();
 
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _relogio.Tick += (_, _) => Vigiar();
@@ -121,10 +123,16 @@ public partial class App : System.Windows.Application
     {
         if (_atalhos == null) return;
         _atalhos.Limpar();
-        AtalhoPainelOk = _atalhos.Registrar(Config.AtalhoPainel, MostrarPainel);
-        AtalhoGrupoOk = _atalhos.Registrar(Config.AtalhoGrupo, () => _ = FecharGrupoAsync(avisar: true));
-        _atalhos.Registrar(Config.AtalhoMonitor, AlternarMonitor);
+        _funcionando.Clear();
+        foreach (var (id, acao) in new (string, Action)[]
+        {
+            ("painel", MostrarPainel), ("grupo", () => _ = FecharGrupoAsync(avisar: true)),
+            ("monitor", AlternarMonitor), ("gravar", AlternarGravacao),
+        })
+            if (_atalhos.Registrar(AtalhosDoApp.Acoes.First(x => x.Id == id).Ler(Config), acao)) _funcionando.Add(id);
     }
+
+    public bool AtalhoFunciona(string id) => _funcionando.Contains(id);
 
     public void PausarAtalhos() => _atalhos?.Limpar();
 

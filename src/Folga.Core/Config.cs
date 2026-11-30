@@ -15,6 +15,11 @@ public sealed class Config
     public bool UlanziAtivo { get; set; } = true;
     public bool ModoJogoAoJogar { get; set; } = true;
     public bool RegistrarFps { get; set; }
+    public string AtalhoGravar { get; set; } = "Ctrl+Alt+F8";
+    public List<string> ItensDoOverlay { get; set; } = ["detalhe", "grafico", "uso", "temperatura"];
+    public int CantoDoOverlay { get; set; }
+    public List<BlocoDoPainel> BlocosDoPainel { get; set; } = Painel.Padrao();
+    public Dictionary<string, OpcoesDeProcesso> ProcessoPorJogo { get; set; } = [];
     public int IntervaloSensoresMs { get; set; } = 2000;
     public string AtalhoMonitor { get; set; } = "Ctrl+Alt+F11";
     public string DriverAvisado { get; set; } = "";

@@ -17,6 +17,7 @@ public partial class MainWindow
         await MedirAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp"));
         AbaInicio.IsChecked = true;
         AbaAjustes.IsChecked = true;
+        AbaPainel.IsChecked = true;
         AbaMemoria.IsChecked = true;
         await Task.Delay(300);
     }
@@ -29,7 +30,14 @@ public partial class MainWindow
             // Fora da área visível, sem barra de tarefas e sem tomar o foco.
             (WindowStartupLocation, Left, Top, ShowInTaskbar, ShowActivated) = (WindowStartupLocation.Manual, -20000, 0, false, false);
             Show();
+            await Task.Delay(7000);
+            Foto("0-painel");
+            PagPainel.Editar(true);
             await Task.Delay(2500);
+            Foto("0b-painel-editando");
+            PagPainel.Editar(false);
+            AbaMemoria.IsChecked = true;
+            await Task.Delay(1500);
             Foto("1-memoria");
 
             AbaLimpeza.IsChecked = true;
