@@ -30,8 +30,6 @@ public partial class MainWindow
 {
     private void IniciarAjustes()
     {
-        CampoPainel.Text = _app.Config.AtalhoPainel;
-        CampoGrupo.Text = _app.Config.AtalhoGrupo;
         ChkAvisar.IsChecked = _app.Config.AvisarMemoria;
         ChkDeck.IsChecked = _app.Config.UlanziAtivo;
         ChkAtualizar.IsChecked = _app.Config.AtualizarAoAbrir;
@@ -51,7 +49,7 @@ public partial class MainWindow
     private async void MostrarAjustes()
     {
         ChkIniciar.IsChecked = App.AbreComWindows;
-        MostrarEstadoAtalhos();
+        CartaoDeAtalhos.Mostrar(_app);
 
         List<AppAberto> abertos;
         try { abertos = await Task.Run(() => Agrupador.Agrupar().Apps); }
@@ -64,59 +62,6 @@ public partial class MainWindow
         ListaGrupo.ItemsSource = escolhidos.Concat(outros)
             .Select(a => new LinhaGrupo(a.Chave, a.Nome, grupo.Contains(a.Chave, StringComparer.OrdinalIgnoreCase), DefinirNoGrupo))
             .ToList();
-    }
-
-    private void MostrarEstadoAtalhos()
-    {
-        EstadoPainel.Text = _app.AtalhoPainelOk ? "funcionando" : "não registrou: outro programa usa";
-        EstadoGrupo.Text = _app.AtalhoGrupoOk ? "funcionando" : "não registrou: outro programa usa";
-    }
-
-    // Enquanto se grava um atalho, os atuais ficam desligados para a combinação chegar ao campo.
-    private void CampoAtalho_Foco(object sender, KeyboardFocusChangedEventArgs e) => _app.PausarAtalhos();
-
-    private void CampoAtalho_SemFoco(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        _app.RegistrarAtalhos();
-        MostrarEstadoAtalhos();
-    }
-
-    private void CampoAtalho_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        var tecla = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (tecla == Key.Tab) return;
-        e.Handled = true;
-        if (tecla is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
-            or Key.LWin or Key.RWin) return;
-
-        uint mods = 0;
-        var m = Keyboard.Modifiers;
-        if (m.HasFlag(ModifierKeys.Control)) mods |= Atalho.Ctrl;
-        if (m.HasFlag(ModifierKeys.Alt)) mods |= Atalho.Alt;
-        if (m.HasFlag(ModifierKeys.Shift)) mods |= Atalho.Shift;
-        if (m.HasFlag(ModifierKeys.Windows)) mods |= Atalho.Win;
-
-        string texto = new Atalho(mods, (uint)KeyInterop.VirtualKeyFromKey(tecla)).ToString();
-        if (!Atalho.Tentar(texto, out _))
-        {
-            AjustesStatus.Text = "Use Ctrl, Alt ou Win junto com uma letra, número ou tecla F.";
-            return;
-        }
-        var campo = (System.Windows.Controls.TextBox)sender;
-        string outro = campo == CampoPainel ? _app.Config.AtalhoGrupo : _app.Config.AtalhoPainel;
-        if (texto == outro)
-        {
-            AjustesStatus.Text = "Os dois atalhos precisam ser diferentes.";
-            return;
-        }
-        campo.Text = texto;
-        if (campo == CampoPainel) _app.Config.AtalhoPainel = texto;
-        else _app.Config.AtalhoGrupo = texto;
-        _app.Config.Salvar();
-        AjustesStatus.Text = "Atalho salvo.";
-        Keyboard.ClearFocus();
-        _app.RegistrarAtalhos();
-        MostrarEstadoAtalhos();
     }
 
     private void Deck_Click(object sender, RoutedEventArgs e)

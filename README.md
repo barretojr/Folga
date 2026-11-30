@@ -35,9 +35,14 @@ Criado por [barretojr](https://github.com/barretojr)
 
 ## Recursos
 
+### 📊 Painel
+- **Sua tela inicial:** anéis, gráficos e números em tempo real. Escolha as medidas, a cor e o tamanho, e arraste para organizar.
+- **Atalhos:** todos num lugar só, em Ajustes, para trocar ou desligar.
+
 ### 🎮 Para jogar
 - **O que limita o jogo:** joga 3 minutos e o Folga diz quem está segurando o desempenho.
-- **Monitor de quadros** (`Ctrl+Alt+F11`): FPS, 1% low, tempo de quadro e temperaturas por cima do jogo, sem injetar nada nele.
+- **Overlay** (`Ctrl+Alt+F11`): FPS, 1% low, uso do PC e temperaturas por cima do jogo, sem injetar nada nele. Você escolhe o que aparece e o canto.
+- **Gravar partida** (`Ctrl+Alt+F8`): guarda o desempenho segundo a segundo e sugere o que mudar.
 - **Histórico de FPS:** a média de cada jogo, guardada só no seu PC, se você marcar.
 - **Opções gráficas:** ajusta os jogos compatíveis ao seu hardware e desfaz quando você quiser.
 - **Processador e placa por jogo:** núcleos usados, prioridade e placa de vídeo dedicada, sem mexer nos arquivos do jogo.

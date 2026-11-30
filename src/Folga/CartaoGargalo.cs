@@ -45,6 +45,7 @@ public sealed class CartaoGargalo : System.Windows.Controls.UserControl
         _situacao.Text = app.MedindoGargalo
                 ? amostras.Count == 0
                     ? "Esperando o jogo. Entre nele e jogue normalmente; pode fechar o Folga na bandeja."
+                    : app.Gravando ? $"Gravando {amostras[0].Jogo}. O resultado sai quando você encerrar."
                     : $"Medindo {amostras[0].Jogo}: {amostras.Count} de {Gargalo.SegundosIdeais} s de jogo."
             : app.AvisoDoGargalo.Length > 0 ? app.AvisoDoGargalo
             : app.UltimoGargalo is { } d ? $"{d.Jogo}: {d.Segundos} s medidos, perto de {d.FpsTipico:0} FPS."
