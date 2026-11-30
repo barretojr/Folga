@@ -35,9 +35,9 @@ public partial class App
         _naBandeja = naBandeja;
         ApagarSobras();
         _procura = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
-        _procura.Tick += async (_, _) => await ProcurarAtualizacao(aoAbrir: false);
+        _procura.Tick += async (_, _) => { if (Config.UsarInternet) await ProcurarAtualizacao(aoAbrir: false); };
         _procura.Start();
-        _ = ProcurarAtualizacao(aoAbrir: true);
+        if (Config.UsarInternet) _ = ProcurarAtualizacao(aoAbrir: true);
     }
 
     private static void ApagarSobras()

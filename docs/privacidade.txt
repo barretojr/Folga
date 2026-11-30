@@ -1,0 +1,25 @@
+﻿Folga: o que sai do seu computador
+
+O Folga não tem cadastro, não tem anúncios e não envia dados sobre você ou sobre o uso do app.
+
+Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"):
+- GitHub: pergunta se há versão nova do Folga e, se houver, baixa o arquivo. Ao abrir e a cada 6 horas.
+- NVIDIA ou AMD: pergunta qual é o driver mais novo para o modelo da sua placa de vídeo.
+Como em qualquer acesso à internet, esses sites veem o seu endereço IP.
+
+Só quando você pede:
+- Cloudflare (teste de velocidade e ping).
+- winget, da Microsoft (instalar e atualizar programas).
+- GitHub (abrir uma issue com um relatório de erro, que você mesmo cola e envia).
+
+O que o instalador muda no PC:
+- Instala o Folga em Arquivos de Programas e o roda como administrador.
+- Com a opção marcada, instala o driver PawnIO (namazso.eu), um programa gratuito de outro autor,
+  usado para ler a temperatura da CPU e as ventoinhas.
+
+Como remover:
+- Folga: Configurações do Windows > Aplicativos > Folga > Desinstalar.
+- PawnIO: Configurações do Windows > Aplicativos > PawnIO > Desinstalar (outros programas podem usá-lo).
+- Preferências: apague a pasta %AppData%\Folga.
+
+Código-fonte: https://github.com/barretojr/Folga

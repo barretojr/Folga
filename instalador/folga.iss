@@ -20,6 +20,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 LicenseFile=..\LICENSE
+InfoBeforeFile=..\docs\privacidade.txt
 SetupIconFile=..\src\Folga\folga.ico
 UninstallDisplayIcon={app}\Folga.exe
 AppMutex=Local\Folga.Instancia

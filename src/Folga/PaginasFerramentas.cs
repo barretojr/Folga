@@ -198,7 +198,7 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
     }
 
     private readonly StackPanel _marcas = new();
-    private readonly TextBlock _driver = Pecas.Texto("");
+    private readonly TextBlock _driver = Pecas.Texto("Clique em Verificar para consultar o fabricante.");
     private string _paginaDoDriver = Folga.Core.Driver.PaginaOficial("NVIDIA");
     private bool _conferiu;
     private System.Windows.Controls.Button? _abrirDriver;
@@ -263,7 +263,7 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
     public void Mostrar()
     {
         MostrarMarcas();
-        if (!_conferiu) _ = ConferirDriver();
+        if (!_conferiu && ((App)System.Windows.Application.Current).Config.UsarInternet) _ = ConferirDriver();
         var tela = Monitores.Principal();
         _linhaSubir.Visibility = tela.Maximo > tela.Atual + 1 ? Visibility.Visible : Visibility.Collapsed;
         var m = Monitores.Principal();

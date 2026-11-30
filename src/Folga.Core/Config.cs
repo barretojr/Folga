@@ -16,6 +16,8 @@ public sealed class Config
     public bool ModoJogoAoJogar { get; set; } = true;
     public string AtalhoMonitor { get; set; } = "Ctrl+Alt+F11";
     public string DriverAvisado { get; set; } = "";
+    /// <summary>Consultar sozinho se há versão nova do Folga e do driver. Veja docs/privacidade.txt.</summary>
+    public bool UsarInternet { get; set; } = true;
     public bool AtualizarAoAbrir { get; set; } = true;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";
