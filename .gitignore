@@ -4,3 +4,4 @@ dist/
 release/
 .vs/
 *.user
+/docs/identidade.md
