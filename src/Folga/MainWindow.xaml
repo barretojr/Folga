@@ -20,7 +20,7 @@
                     <TextBlock Text="Folga" FontFamily="{StaticResource Titulos}" Style="{StaticResource Titulo}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
-                    <RadioButton x:Name="AbaAjustes" Style="{StaticResource Lateral}" Content="Ajustes" Tag="&#xE713;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaAjustes" GroupName="Abas" Style="{StaticResource Lateral}" Content="Ajustes" Tag="&#xE713;" Checked="Aba_Checked"/>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="20,10,12,0">
                         <StackPanel>
                             <TextBlock x:Name="ResumoTopo" Style="{StaticResource Apagado}" Margin="0,0,0,6"/>
@@ -30,18 +30,18 @@
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Style="{StaticResource Grupo}" Text="Acompanhar"/>
-                    <RadioButton x:Name="AbaMeuPc" Style="{StaticResource Lateral}" Content="Meu PC" Tag="&#xE7F4;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaMemoria" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked" IsChecked="True"/>
-                    <RadioButton x:Name="AbaSensores" Style="{StaticResource Lateral}" Content="Sensores" Tag="&#xE9D9;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaJogos" Style="{StaticResource Lateral}" Content="Jogos" Tag="&#xE7FC;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaMeuPc" GroupName="Abas" Style="{StaticResource Lateral}" Content="Meu PC" Tag="&#xE7F4;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaMemoria" GroupName="Abas" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked" IsChecked="True"/>
+                    <RadioButton x:Name="AbaSensores" GroupName="Abas" Style="{StaticResource Lateral}" Content="Sensores" Tag="&#xE9D9;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaJogos" GroupName="Abas" Style="{StaticResource Lateral}" Content="Jogos" Tag="&#xE7FC;" Checked="Aba_Checked"/>
                     <TextBlock Style="{StaticResource Grupo}" Text="Liberar"/>
-                    <RadioButton x:Name="AbaLimpeza" Style="{StaticResource Lateral}" Content="Limpeza" Tag="&#xE74D;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaEspaco" Style="{StaticResource Lateral}" Content="Espaço" Tag="&#xEDA2;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaOtimizar" Style="{StaticResource Lateral}" Content="Otimizar" Tag="&#xE945;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaLimpeza" GroupName="Abas" Style="{StaticResource Lateral}" Content="Limpeza" Tag="&#xE74D;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaEspaco" GroupName="Abas" Style="{StaticResource Lateral}" Content="Espaço" Tag="&#xEDA2;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaOtimizar" GroupName="Abas" Style="{StaticResource Lateral}" Content="Otimizar" Tag="&#xE945;" Checked="Aba_Checked"/>
                     <TextBlock Style="{StaticResource Grupo}" Text="Sistema"/>
-                    <RadioButton x:Name="AbaApps" Style="{StaticResource Lateral}" Content="Apps" Tag="&#xE896;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaFerramentas" Style="{StaticResource Lateral}" Content="Ferramentas" Tag="&#xE90F;" Checked="Aba_Checked"/>
-                    <RadioButton x:Name="AbaInicio" Style="{StaticResource Lateral}" Content="Inicialização" Tag="&#xE7B5;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaApps" GroupName="Abas" Style="{StaticResource Lateral}" Content="Apps" Tag="&#xE896;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaFerramentas" GroupName="Abas" Style="{StaticResource Lateral}" Content="Ferramentas" Tag="&#xE90F;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaInicio" GroupName="Abas" Style="{StaticResource Lateral}" Content="Inicialização" Tag="&#xE7B5;" Checked="Aba_Checked"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -93,7 +93,9 @@
                     <Border Style="{StaticResource CardBorder}" Padding="16">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="RAM em uso"/>
-                            <TextBlock x:Name="RamTexto" Style="{StaticResource Big}" Text="…"/>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                <TextBlock x:Name="RamTexto" Style="{StaticResource Big}" Text="…"/>
+                            </Viewbox>
                             <ProgressBar x:Name="RamBarra" Style="{StaticResource Barra}" Margin="0,10,0,6"/>
                             <TextBlock x:Name="RamLivre" Style="{StaticResource Apagado}"/>
                         </StackPanel>
@@ -101,7 +103,9 @@
                     <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="16">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="Reservada pelos programas"/>
-                            <TextBlock x:Name="ResTexto" Style="{StaticResource Big}" Text="…"/>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                <TextBlock x:Name="ResTexto" Style="{StaticResource Big}" Text="…"/>
+                            </Viewbox>
                             <ProgressBar x:Name="ResBarra" Style="{StaticResource Barra}" Margin="0,10,0,6"/>
                             <TextBlock Style="{StaticResource Apagado}" Text="Perto do limite, os programas travam ou fecham."/>
                         </StackPanel>

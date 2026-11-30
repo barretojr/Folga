@@ -35,6 +35,17 @@ public class MemoriaTests
     private static readonly Loja LojaA = new("A", @"C:\LojaA", [@"C:\LojaA\biblioteca"]);
 
     [Fact]
+    public void SoDizQueVoltouQuandoNenhumProcessoOriginalSobrou()
+    {
+        var app = new AppAberto { Chave = "a", Nome = "A" };
+        app.Processos.AddRange([P(10, "a.exe"), P(11, "a.exe")]);
+
+        Assert.True(Fechador.Voltou(app, [P(20, "a.exe")]));
+        Assert.False(Fechador.Voltou(app, [P(11, "a.exe"), P(20, "a.exe")]));
+        Assert.False(Fechador.Voltou(app, []));
+    }
+
+    [Fact]
     public void AgrupaPeloProgramaEContaWebViewNoDono()
     {
         var lista = new[]

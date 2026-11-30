@@ -61,7 +61,14 @@ public static class Fechador
         return sobra.Count == 0
             ? new Fechamento(app.Nome, Desfecho.Fechado)
             : new Fechamento(app.Nome, Desfecho.ContinuaAberto,
-                             AlguemEsperaResposta(Ids(sobra)) ? "pode estar pedindo confirmação" : "não quis fechar");
+                             Voltou(app, sobra) ? "foi encerrado, mas voltou sozinho"
+                             : AlguemEsperaResposta(Ids(sobra)) ? "pode estar pedindo confirmação" : "não quis fechar");
+    }
+
+    public static bool Voltou(AppAberto app, IReadOnlyList<Processo> sobra)
+    {
+        var originais = app.Processos.Select(p => (p.Id, p.CriadoEm)).ToHashSet();
+        return sobra.Count > 0 && !sobra.Any(p => originais.Contains((p.Id, p.CriadoEm)));
     }
 
     private static HashSet<int> Ids(IEnumerable<Processo> ps) => ps.Select(p => p.Id).ToHashSet();

@@ -220,13 +220,13 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
                 Text = m.Valor is { } v ? v.ToString(m.Formato) + m.Unidade : bloqueado ? "só admin" : "--",
                 Foreground = Pecas.Cor(m.Valor == null ? "Faint" : "Fg"),
                 FontFamily = (FontFamily)System.Windows.Application.Current.FindResource("Titulos"),
-                FontSize = i == 0 ? 34 : 14, FontWeight = FontWeights.SemiBold,
+                FontSize = i > 0 ? 14 : m.Valor == null ? 22 : 34, FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Bottom,
             };
             var rotulo = Pecas.Texto(m.Rotulo);
             rotulo.VerticalAlignment = VerticalAlignment.Bottom;
             rotulo.Margin = new Thickness(0, 0, 0, i == 0 ? 7 : 1);
-            var linha = new DockPanel { Margin = new Thickness(0, i == 0 ? 0 : 14, 0, 6) };
+            var linha = new DockPanel { Margin = new Thickness(0, i == 0 ? 0 : 14, 0, 6), MinHeight = i == 0 ? 46 : 0 };
             DockPanel.SetDock(valor, Dock.Right);
             linha.Children.Add(valor);
             linha.Children.Add(rotulo);
