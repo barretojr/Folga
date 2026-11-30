@@ -1,4 +1,4 @@
-﻿Folga: o que sai do seu computador
+Folga: o que sai do seu computador
 
 O Folga não tem cadastro, não tem anúncios e não envia dados sobre você ou sobre o uso do app.
 
@@ -11,6 +11,10 @@ Só quando você pede:
 - Cloudflare (teste de velocidade e ping).
 - winget, da Microsoft (instalar e atualizar programas).
 - GitHub (abrir uma issue com um relatório de erro, que você mesmo cola e envia).
+
+Fica só no computador:
+- FPS médio das partidas, se você marcar a opção na aba Jogos: nome do jogo, tempo, FPS e as peças do PC,
+  em %AppData%\Folga\fps.jsonl. Nada disso é enviado.
 
 O que o instalador muda no PC:
 - Instala o Folga em Arquivos de Programas e o roda como administrador.

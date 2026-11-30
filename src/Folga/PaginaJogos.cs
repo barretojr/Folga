@@ -17,6 +17,8 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     private readonly TextBlock _resumo = Pecas.Texto("");
     private readonly CheckBox _modo = new() { Content = "Modo jogo: fechar o grupo antes de abrir" };
     private readonly CheckBox _monitor = new();
+    private readonly CheckBox _registrar = new();
+    private List<SessaoDeFps> _partidas = [];
     private App? _app;
     private Jogo? _escolhido;
     private int? _nivel; // null = o recomendado para este PC
@@ -34,6 +36,15 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         _monitor.Margin = new Thickness(0, 0, 0, 8);
         _monitor.Click += (_, _) => _app?.AlternarMonitor();
         topo.Children.Add(_monitor);
+        _registrar.Margin = new Thickness(0, 0, 0, 8);
+        _registrar.Click += (_, _) =>
+        {
+            if (_app == null) return;
+            _app.Config.RegistrarFps = _registrar.IsChecked == true;
+            _app.Config.Salvar();
+            _app.LigarRegistroDeFps();
+        };
+        topo.Children.Add(_registrar);
 
         var testar = Pecas.Botao("Testar ping", () => { });
         testar.Click += async (_, _) =>
@@ -79,6 +90,9 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         _modo.IsChecked = app.Config.ModoJogoAoJogar;
         _monitor.Content = $"Monitor de quadros na tela ({app.Config.AtalhoMonitor})" +
                            (Environment.IsPrivilegedProcess ? "" : " · o FPS precisa de administrador");
+        _registrar.Content = "Guardar o FPS médio das partidas (fica só neste PC)" +
+                             (Environment.IsPrivilegedProcess ? "" : " · precisa de administrador");
+        _registrar.IsChecked = app.Config.RegistrarFps;
         app.MonitorMudou -= MarcarMonitor;
         app.MonitorMudou += MarcarMonitor;
         MarcarMonitor();
@@ -90,6 +104,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     internal async Task Carregar()
     {
         _maquina ??= await Task.Run(Maquina.Ler);
+        _partidas = await Task.Run(() => HistoricoDeFps.Ler());
         var jogos = await Task.Run(() => Jogos.Listar()
             .Select(j => (Jogo: j, AjusteDeJogo.Examinar(j).Estado))
             // Os que dá para ajustar aparecem primeiro, depois os que só precisam ser abertos.
@@ -140,6 +155,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         cabeca.Children.Add(nome);
         _detalhe.Children.Add(cabeca);
         if (_recado.Length > 0) _detalhe.Children.Add(new TextBlock { Text = _recado, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+        MostrarFps(jogo);
 
         try
         {
@@ -167,6 +183,28 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         {
             _detalhe.Children.Add(Pecas.Texto("Não consegui ler as opções: " + e.Message));
         }
+    }
+
+    private void MostrarFps(Jogo jogo)
+    {
+        if (HistoricoDeFps.Resumir(_partidas, jogo.Nome) is not { } fps) return;
+        var tempo = TimeSpan.FromSeconds(fps.Segundos);
+        var texto = new StackPanel();
+        texto.Children.Add(new TextBlock { Text = $"{fps.FpsMedio:0} FPS em média neste PC", FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Pecas.Cor("Destaque") });
+        texto.Children.Add(Pecas.Texto($"1% low {fps.Baixo1:0} · {fps.Partidas} partida(s), {(int)tempo.TotalHours} h {tempo.Minutes} min. Inclui menus e depende dos gráficos que você usava."));
+        var apagar = new System.Windows.Controls.Button { Content = "Apagar o histórico", Style = Pecas.Estilo("Link"), VerticalAlignment = VerticalAlignment.Top };
+        apagar.Click += (_, _) =>
+        {
+            if (!Dialogo.Perguntar(Window.GetWindow(this)!, "Apagar o histórico de FPS?", "Apaga as médias de todos os jogos.", "Apagar")) return;
+            HistoricoDeFps.Apagar();
+            _partidas = [];
+            Detalhar();
+        };
+        var linha = new DockPanel();
+        DockPanel.SetDock(apagar, Dock.Right);
+        linha.Children.Add(apagar);
+        linha.Children.Add(texto);
+        _detalhe.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 14, 0, 0), Child = linha });
     }
 
     private void MontarAjuste(Jogo jogo, AjusteDeJogo ajuste)
