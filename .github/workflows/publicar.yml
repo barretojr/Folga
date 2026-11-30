@@ -1,15 +1,21 @@
 name: Publicar
 
-# Envio para a branch pre-release publica uma pré-release (teste); para a main, uma release final.
-# Pull request só testa e gera os pacotes (para validar antes do merge).
-# A versão é a do Folga.csproj; se ela já saiu, soma 1 no último número da maior tag.
+# Versão final: só pelo botão (Actions > Publicar > Run workflow, branch main), com o número digitado.
+#   grande atualização . pequena atualização . correção   (ex.: 1.1.0)
+# Envio para a branch pre-release publica uma versão de teste, que soma 1 no último número.
+# Pull request só testa e gera os pacotes. Merge na main não publica nada.
 on:
   push:
-    branches: [main, pre-release]
-    paths-ignore: ['**.md', 'docs/**']   # mudança só de texto não vira atualização para quem usa
+    branches: [pre-release]
+    paths-ignore: ['**.md', 'docs/**', '.github/**']   # texto e workflow não viram versão nova
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão a publicar (ex.: 1.1.0)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -37,11 +43,22 @@ jobs:
       - name: Escolher a versão
         id: versao
         shell: powershell
+        # O texto digitado entra por variável de ambiente, nunca colado dentro do script.
+        env:
+          PEDIDA: ${{ inputs.versao }}
         run: |
-          $versao = [version]([xml](Get-Content 'src\Folga\Folga.csproj')).SelectSingleNode('//Version').InnerText
           $ultima = git tag -l 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
                     ForEach-Object { [version]$_.Substring(1) } | Sort-Object | Select-Object -Last 1
-          if ($ultima -and $versao -le $ultima) { $versao = [version]::new($ultima.Major, $ultima.Minor, $ultima.Build + 1) }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'A versão final só sai da branch main.' }
+            $texto = $env:PEDIDA.Trim().TrimStart('v')
+            if ($texto -notmatch '^\d+\.\d+\.\d+$') { throw "Versão inválida: '$env:PEDIDA'. Use três números, como 1.1.0." }
+            $versao = [version]$texto
+            if ($ultima -and $versao -le $ultima) { throw "A $versao não é maior que a última publicada ($ultima)." }
+          } else {
+            $versao = [version]([xml](Get-Content 'src\Folga\Folga.csproj')).SelectSingleNode('//Version').InnerText
+            if ($ultima -and $versao -le $ultima) { $versao = [version]::new($ultima.Major, $ultima.Minor, $ultima.Build + 1) }
+          }
           "Versão: $versao"
           Add-Content $env:GITHUB_OUTPUT "numero=$versao"
 
@@ -51,7 +68,7 @@ jobs:
         run: ./publicar.ps1 -Versao '${{ steps.versao.outputs.numero }}' -FiltroDeTestes 'Categoria!=Janela'
 
       - name: Criar a release
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pre-release')
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/pre-release') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

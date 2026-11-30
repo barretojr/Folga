@@ -1,57 +1,42 @@
 namespace Folga.Core;
 
 /// <summary>
-/// Limpezas que só funcionam como administrador. Ficam no código (e não em arquivos de regra) para que
-/// as pastas do sistema alcançáveis sejam exatamente estas. Os 7 dias de carência dos temporários seguem o MangoDisk.
 /// </summary>
 public static class RegrasDoSistema
 {
     public const string Prefixo = "admin.";
 
-    private static readonly Dictionary<string, string[]> Modelos = new()
-    {
-        ["admin.temp-do-windows"] = ["${windows}/Temp"],
-        ["admin.temp-do-sistema"] = ["${windows}/SystemTemp"],
-        ["admin.despejos-de-travamento"] = ["${windows}/Minidump", "${windows}/LiveKernelReports"],
-        ["admin.relatorios-de-erro"] =
-        [
-            "${program_data}/Microsoft/Windows/WER/ReportArchive",
-            "${program_data}/Microsoft/Windows/WER/ReportQueue",
-            "${program_data}/Microsoft/Windows/WER/Temp",
-        ],
-    };
-
-    /// <summary>Pastas reais de uma regra neste computador (vazio se o id não existe).</summary>
-    public static IEnumerable<string> Raizes(string id, Pastas pastas)
-    {
-        if (!Modelos.TryGetValue(id, out var modelos)) yield break;
-        foreach (var modelo in modelos)
-        {
-            var partes = modelo.Split('/');
-            string @base = pastas.Variavel(partes[0]);
-            if (@base.Length > 0) yield return Path.Combine([@base, .. partes.Skip(1)]);
-        }
-    }
-
-    public static List<Regra> Todas() =>
+    private static readonly (Regra Regra, PastaBase Base, string[] Pastas)[] Fixas =
     [
-        Nova("admin.temp-do-windows", Risco.Seguro, new Filtro.MaisVelhoQue(7),
-             "Temporários do Windows (todos os usuários)",
-             "Só arquivos parados há mais de 7 dias. Os que estão em uso são ignorados."),
-        Nova("admin.temp-do-sistema", Risco.Seguro, new Filtro.MaisVelhoQue(7),
-             "Temporários dos serviços do sistema",
-             "Só arquivos parados há mais de 7 dias."),
-        Nova("admin.despejos-de-travamento", Risco.Recuperavel,
-             new Filtro.Todos([new Filtro.Extensao(["dmp"]), new Filtro.MaisVelhoQue(14)]),
-             "Despejos de memória de travamentos",
-             "Servem para investigar tela azul e travamentos. Apague se não está investigando nada."),
-        Nova("admin.relatorios-de-erro", Risco.Seguro, new Filtro.MaisVelhoQue(7),
-             "Relatórios de erro do Windows (todos os usuários)",
-             "Registros de falhas já ocorridas, com mais de 7 dias."),
+        (Nova("temp-do-windows", "Temporários do Windows", "Só o que está parado há 7 dias ou mais.", 7, marcada: true),
+         PastaBase.Windows, ["Temp"]),
+        (Nova("temp-de-servicos", "Temporários dos serviços do Windows", "Só o que está parado há 7 dias ou mais.", 7, marcada: true),
+         PastaBase.Windows, ["SystemTemp"]),
+        (Nova("despejos-do-windows", "Despejos de travamento do Windows",
+              "Servem para investigar telas azuis e falhas de driver. Só os de 14 dias ou mais.", 14, marcada: false, "*.dmp"),
+         PastaBase.Windows, ["Minidump", "LiveKernelReports"]),
+        (Nova("relatorios-de-erro", "Relatórios de erro de todos os usuários", "Só os de 7 dias ou mais.", 7, marcada: true),
+         PastaBase.ProgramData, ["Microsoft/Windows/WER/ReportArchive", "Microsoft/Windows/WER/ReportQueue"]),
     ];
 
-    private static Regra Nova(string id, Risco risco, Filtro filtro, string nome, string impacto) =>
-        new(id, "system", risco, risco == Risco.Seguro, [],
-            Modelos[id].Select(m => new RaizDef(m, false, [], [], false, [])).ToList(), filtro)
-        { Nome = nome, Impacto = impacto };
+    public static List<Regra> Todas() => Fixas.Select(f => f.Regra with
+    {
+        Raizes = f.Pastas.Select(p => new Onde(f.Base, p)).ToArray(),
+    }).ToList();
+
+    public static IEnumerable<string> Raizes(string id, Pastas pastas) =>
+        from f in Fixas
+        where f.Regra.Id == id
+        from p in f.Pastas
+        let @base = pastas.De(f.Base)
+        where @base.Length > 0
+        select Path.Combine([@base, .. p.Split('/')]);
+
+    private static Regra Nova(string id, string nome, string impacto, int dias, bool marcada, params string[] nomes) =>
+        new(Prefixo + id, "system", nome, impacto)
+        {
+            Risco = marcada ? Risco.Seguro : Risco.Recuperavel,
+            MarcadaPorPadrao = marcada,
+            Filtro = new() { DiasParados = dias, Nomes = nomes },
+        };
 }

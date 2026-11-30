@@ -48,17 +48,22 @@ public partial class MainWindow
             : "Itens do sistema (temporários do Windows, despejos, relatórios de erro) só aparecem como administrador.";
     }
 
-    private void MostrarAjustes()
+    private async void MostrarAjustes()
     {
         ChkIniciar.IsChecked = App.AbreComWindows;
+        MostrarEstadoAtalhos();
+
+        List<AppAberto> abertos;
+        try { abertos = await Task.Run(() => Agrupador.Agrupar().Apps); }
+        catch (InvalidOperationException) { abertos = []; }
+
         var grupo = _app.Config.Grupo;
-        var conhecidos = Catalogo.Apps.Select(a => (a.Chave, a.Nome));
-        var outros = grupo.Where(c => Catalogo.Apps.All(a => !a.Chave.Equals(c, StringComparison.OrdinalIgnoreCase)))
-                          .Select(c => (Chave: c, Nome: c));
-        ListaGrupo.ItemsSource = conhecidos.Concat(outros)
+        var escolhidos = grupo.Select(c => (Chave: c, Nome: abertos
+            .FirstOrDefault(a => a.Chave.Equals(c, StringComparison.OrdinalIgnoreCase))?.Nome ?? $"{c} (fechado)"));
+        var outros = abertos.Where(a => !grupo.Contains(a.Chave, StringComparer.OrdinalIgnoreCase)).Select(a => (a.Chave, a.Nome));
+        ListaGrupo.ItemsSource = escolhidos.Concat(outros)
             .Select(a => new LinhaGrupo(a.Chave, a.Nome, grupo.Contains(a.Chave, StringComparer.OrdinalIgnoreCase), DefinirNoGrupo))
             .ToList();
-        MostrarEstadoAtalhos();
     }
 
     private void MostrarEstadoAtalhos()

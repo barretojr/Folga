@@ -1,0 +1,131 @@
+name: Testar
+
+on:
+  push:
+    branches: [reescrita]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compilar a solução
+        run: dotnet build Folga.sln -c Release --nologo
+
+      - name: Testar
+        shell: pwsh
+        run: |
+          dotnet test Folga.sln -c Release --no-build --nologo --filter 'Categoria!=Janela' `
+              --logger 'trx;LogFileName=testes.trx' --results-directory resultados | Tee-Object -Variable saida
+          $codigo = $LASTEXITCODE
+          if ($codigo) {
+            $saida | Select-String '\[FAIL\]|Error Message|Mensagem de Erro' -Context 0, 4 | Select-Object -First 8 | ForEach-Object {
+              '::error::' + ((@($_.Line) + $_.Context.PostContext) -join ' | ').Replace('%', '%25')
+            }
+          }
+          exit $codigo
+
+      - name: Resumir o resultado
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path resultados/testes.trx)) { 'Os testes não chegaram a rodar.' >> $env:GITHUB_STEP_SUMMARY; exit }
+          $trx = [xml](Get-Content resultados/testes.trx -Raw)
+          $c = $trx.TestRun.ResultSummary.Counters
+          "### $($c.passed) passaram, $($c.failed) falharam, de $($c.total)" >> $env:GITHUB_STEP_SUMMARY
+          $trx.TestRun.Results.UnitTestResult | Where-Object { $_.testName -match '(Limpeza|Administrador|Regras|RemocaoSegura)Tests\.' } |
+              Sort-Object testName | ForEach-Object { "- $($_.outcome): $($_.testName)" } >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultados-dos-testes
+          path: resultados/
+
+  telas:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compilar para depuração
+        run: dotnet build src/Folga/Folga.csproj -c Debug --nologo
+
+      - name: Fotografar as telas
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem src/Folga/bin -Recurse -Filter Folga.exe | Where-Object FullName -match 'Debug' | Select-Object -First 1).FullName
+          $destino = Join-Path $PWD 'telas'
+          $app = Start-Process $exe -ArgumentList '--capturar', "`"$destino`"" -PassThru
+          if (-not $app.WaitForExit(180000)) { $app.Kill(); throw 'A captura não terminou em 3 minutos.' }
+          if (Test-Path "$destino/erro.txt") { Get-Content "$destino/erro.txt"; throw 'A captura falhou.' }
+          $fotos = @(Get-ChildItem $destino -Filter *.png)
+          $fotos.Name
+          if ($fotos.Count -lt 15) { throw "Só saíram $($fotos.Count) imagens (código $($app.ExitCode))." }
+
+      - name: Guardar as telas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: telas
+          path: telas/
+          if-no-files-found: ignore
+
+  pacotes:
+    needs: [testar, telas]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Instalar o Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Gerar o instalador e o portátil
+        shell: powershell
+        run: |
+          $ultima = git tag -l 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
+                    ForEach-Object { [version]$_.Substring(1) } | Sort-Object | Select-Object -Last 1
+          $versao = [version]([xml](Get-Content 'src\Folga\Folga.csproj')).SelectSingleNode('//Version').InnerText
+          if ($ultima -and $versao -le $ultima) { $versao = [version]::new($ultima.Major, $ultima.Minor, $ultima.Build + 1) }
+          ./publicar.ps1 -Versao "$versao" -FiltroDeTestes 'Categoria!=Janela'
+          "Pacotes de teste da versão $versao. Nada foi publicado como release." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Guardar o instalador
+        uses: actions/upload-artifact@v7
+        with:
+          name: instalador
+          path: release/Folga-*-instalador.exe
+          if-no-files-found: error
+
+      - name: Guardar os outros pacotes
+        uses: actions/upload-artifact@v7
+        with:
+          name: pacotes
+          path: release/

@@ -17,7 +17,7 @@ public sealed record Opcao(string Nome, string Secao, string Chave, string Atual
             ? Math.Abs(x - y) < 0.001 : a == b;
 }
 
-public enum MotorDeJogo { LeagueOfLegends, Unreal, Valheim }
+public enum MotorDeJogo { GameCfg, Unreal, Unity }
 
 public enum EstadoDoJogo { Pronto, AbraUmaVez, FormatoProprio, SemSuporte }
 
@@ -46,11 +46,9 @@ public sealed class AjusteDeJogo
         ("sg.ShadingQuality", "Sombreamento"), ("sg.LandscapeQuality", "Terreno"),
     ];
 
-    /// <summary>Onde o Valheim guarda as opções (HKCU).</summary>
-    public const string Valheim = @"Software\IronGate\Valheim";
+    private static readonly string[] MarcasDoUnity = ["ShadowQuality", "ClutterQuality", "PointLightShadows", "DistantShadows"];
 
-    // Opções do Valheim: nome no registro, rótulo, maior valor e o valor de cada nível (0 a 4).
-    private static readonly (string Chave, string Nome, int[] PorNivel)[] OpcoesDoValheim =
+    private static readonly (string Chave, string Nome, int[] PorNivel)[] OpcoesDoUnity =
     [
         ("ShadowQuality", "Qualidade da sombra", [0, 1, 1, 2, 2]),
         ("LodBias", "Distância e detalhe do desenho", [0, 1, 2, 2, 3]),
@@ -92,46 +90,64 @@ public sealed class AjusteDeJogo
         documentos ??= Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         try
         {
-            if (jogo.Loja == "Riot" && jogo.Nome == "League of Legends")
-            {
-                string lol = Path.Combine(jogo.Pasta, "Config", "game.cfg");
-                return File.Exists(lol)
-                    ? new Exame(EstadoDoJogo.Pronto, "League of Legends", new AjusteDeJogo(lol, MotorDeJogo.LeagueOfLegends, pastaDeCopias))
-                    : new Exame(EstadoDoJogo.AbraUmaVez, "League of Legends");
-            }
-            if (jogo.Nome == "Valheim")
-                return RegistroDoUnity.Existe(Valheim)
-                    ? new Exame(EstadoDoJogo.Pronto, "Unity", new AjusteDeJogo(Valheim, MotorDeJogo.Valheim, pastaDeCopias))
-                    : new Exame(EstadoDoJogo.AbraUmaVez, "Unity");
             if (!Directory.Exists(jogo.Pasta)) return new Exame(EstadoDoJogo.SemSuporte, "");
 
-            bool valorant = jogo.Loja == "Riot" && jogo.Nome == "VALORANT";
-            var projetos = valorant ? [] : Projetos(jogo.Pasta);
-            if (!valorant && projetos.Count == 0) return new Exame(EstadoDoJogo.SemSuporte, OutroMotor(jogo.Pasta));
+            string cfg = Path.Combine(jogo.Pasta, "Config", "game.cfg");
+            if (File.Exists(cfg) && File.ReadAllText(cfg) is var texto &&
+                texto.Contains("[Performance]", StringComparison.Ordinal) && texto.Contains("CharacterQuality=", StringComparison.Ordinal))
+                return new Exame(EstadoDoJogo.Pronto, "game.cfg", new AjusteDeJogo(cfg, MotorDeJogo.GameCfg, pastaDeCopias));
 
-            var nomes = (valorant ? ["VALORANT"] : projetos.Select(p => Path.GetFileName(p)!))
-                .Append(jogo.Nome).Append(Path.GetFileName(jogo.Pasta)).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(n => n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0).ToList();
+            if (ChaveDoUnity(jogo.Pasta) is { } chave)
+                return new Exame(EstadoDoJogo.Pronto, "Unity", new AjusteDeJogo(chave, MotorDeJogo.Unity, pastaDeCopias));
+
+            var projetos = Projetos(jogo.Pasta);
+            string[] raizes = [localAppData, Path.Combine(documentos, "My Games")];
             // %LocalAppData%, Documentos\My Games e, em alguns jogos, dentro da própria instalação.
-            var pastas = nomes.Select(n => Path.Combine(localAppData, n))
-                .Concat(nomes.Select(n => Path.Combine(documentos, "My Games", n)))
-                .Concat(projetos)
-                .Select(b => Path.Combine(b, "Saved", "Config")).Where(Directory.Exists).ToList();
+            List<string> NasPastasDoUsuario(IEnumerable<string> nomes)
+            {
+                var validos = nomes.Where(n => n.Length > 0 && n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+                                   .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                return raizes.SelectMany(r => validos.Select(n => Path.Combine(r, n))).ToList();
+            }
+            static List<string> Configs(IEnumerable<string> bases) =>
+                bases.Select(b => Path.Combine(b, "Saved", "Config")).Where(Directory.Exists).ToList();
 
-            // Alguns jogos (VALORANT) guardam uma pasta por conta dentro de Config: vale a usada por último.
-            var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true };
-            var arquivo = pastas.SelectMany(c => Directory.EnumerateFiles(c, "GameUserSettings.ini", opcoes))
-                .Where(f => File.ReadAllText(f).Contains("sg.", StringComparison.Ordinal))
-                .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            var doJogo = Configs(NasPastasDoUsuario([jogo.Nome, Path.GetFileName(jogo.Pasta)]).Concat(projetos));
+            var doProjeto = Configs(NasPastasDoUsuario(projetos.Select(p => Path.GetFileName(p)!)));
 
-            if (arquivo != null) return new Exame(EstadoDoJogo.Pronto, "Unreal", new AjusteDeJogo(arquivo, MotorDeJogo.Unreal, pastaDeCopias));
+            if ((MaisRecente(doJogo) ?? MaisRecente(doProjeto)) is { } arquivo)
+                return new Exame(EstadoDoJogo.Pronto, "Unreal", new AjusteDeJogo(arquivo, MotorDeJogo.Unreal, pastaDeCopias));
+            if (projetos.Count == 0) return new Exame(EstadoDoJogo.SemSuporte, OutroMotor(jogo.Pasta));
             // A pasta Config existe: o jogo já foi aberto e não usa o arquivo padrão.
-            return new Exame(pastas.Count > 0 ? EstadoDoJogo.FormatoProprio : EstadoDoJogo.AbraUmaVez, "Unreal");
+            return new Exame(doJogo.Count + doProjeto.Count > 0 ? EstadoDoJogo.FormatoProprio : EstadoDoJogo.AbraUmaVez, "Unreal");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
+                                    or System.Security.SecurityException)
         {
             return new Exame(EstadoDoJogo.SemSuporte, "");
         }
+    }
+
+    private static string? MaisRecente(List<string> configs)
+    {
+        var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true };
+        return configs.SelectMany(c => Directory.EnumerateFiles(c, "GameUserSettings.ini", opcoes))
+                      .Where(f => File.ReadAllText(f).Contains("sg.", StringComparison.Ordinal))
+                      .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+    }
+
+    private static string? ChaveDoUnity(string pasta)
+    {
+        foreach (var dados in Directory.GetDirectories(pasta, "*_Data"))
+        {
+            string info = Path.Combine(dados, "app.info");
+            if (!File.Exists(info)) continue;
+            var partes = File.ReadLines(info).Take(2).Select(l => l.Trim()).ToList();
+            if (partes.Count < 2 || partes.Any(p => p.Length == 0 || p.Contains('\\'))) continue;
+            string chave = $@"Software\{partes[0]}\{partes[1]}";
+            if (RegistroDoUnity.TemTodas(chave, MarcasDoUnity)) return chave;
+        }
+        return null;
     }
 
     private static bool PastaDoMotor(string d) => Path.GetFileName(d).Equals("Engine", StringComparison.OrdinalIgnoreCase);
@@ -155,7 +171,7 @@ public sealed class AjusteDeJogo
     public List<Opcao> Comparar(int nivel)
     {
         nivel = Math.Clamp(nivel, 0, Niveis.Length - 1);
-        var valores = Motor == MotorDeJogo.Valheim ? RegistroDoUnity.Ler(Arquivo) : Ler(File.ReadAllLines(Arquivo));
+        var valores = Motor == MotorDeJogo.Unity ? RegistroDoUnity.Ler(Arquivo) : Ler(File.ReadAllLines(Arquivo));
         var saida = new List<Opcao>();
 
         void Somar(string nome, string secao, string chave, int novo, Func<string, string> texto)
@@ -170,16 +186,16 @@ public sealed class AjusteDeJogo
         static string DaLista(string[] nomes, string v) => int.TryParse(v, out int i) && i >= 0 && i < nomes.Length ? nomes[i] : v;
         static string Ligado(string v) => v == "1" ? "Ligado" : v == "0" ? "Desligado" : v;
 
-        if (Motor == MotorDeJogo.Valheim)
+        if (Motor == MotorDeJogo.Unity)
         {
             string[] nomes = ["Baixo", "Médio", "Alto", "Muito alto"];
-            foreach (var (chave, nome, porNivel) in OpcoesDoValheim)
+            foreach (var (chave, nome, porNivel) in OpcoesDoUnity)
             {
                 int topo = porNivel[^1];
                 Somar(nome, "", chave, porNivel[nivel], v => topo == 1 ? Ligado(v) : DaLista(nomes, v));
             }
         }
-        else if (Motor == MotorDeJogo.LeagueOfLegends)
+        else if (Motor == MotorDeJogo.GameCfg)
         {
             Somar("Qualidade dos personagens", "Performance", "CharacterQuality", nivel, v => DaLista(Quantidade, v));
             Somar("Qualidade do cenário", "Performance", "EnvironmentQuality", nivel, v => DaLista(Quantidade, v));
@@ -242,7 +258,7 @@ public sealed class AjusteDeJogo
 
     private void Gravar(Dictionary<(string, string), string> novos)
     {
-        if (Motor == MotorDeJogo.Valheim)
+        if (Motor == MotorDeJogo.Unity)
         {
             RegistroDoUnity.Gravar(Arquivo, novos.ToDictionary(p => p.Key.Item2, p => p.Value));
             return;
@@ -276,17 +292,7 @@ public sealed class AjusteDeJogo
     /// <summary>Nome do processo do jogo (ou do cliente dele) que está aberto, ou null.</summary>
     public static string? Aberto(Jogo jogo)
     {
-        var nomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
-            foreach (var exe in Directory.EnumerateFiles(jogo.Pasta, "*.exe", opcoes)) nomes.Add(Path.GetFileNameWithoutExtension(exe));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        // Nomes que o anti-cheat pode esconder de uma leitura por pasta.
-        if (jogo.Nome == "League of Legends") nomes.UnionWith(["League of Legends", "LeagueClient", "LeagueClientUx"]);
-        if (jogo.Nome == "VALORANT") nomes.UnionWith(["VALORANT", "VALORANT-Win64-Shipping"]);
-
+        var nomes = Jogos.Executaveis(jogo).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())
             using (p)
                 if (nomes.Contains(p.ProcessName)) return p.ProcessName;

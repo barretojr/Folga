@@ -32,7 +32,7 @@ public class DiversosTests
     {
         using var c = new Caixa();
         string arquivo = Path.Combine(c.Raiz, "config.json");
-        Assert.Equal(Catalogo.GrupoPadrao, Config.Carregar(arquivo).Grupo);
+        Assert.Empty(Config.Carregar(arquivo).Grupo);
 
         new Config { Grupo = ["discord"], AtalhoPainel = "Ctrl+Alt+K" }.Salvar(arquivo);
 

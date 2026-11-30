@@ -69,8 +69,7 @@ public partial class App
         if (Config.ModoJogoAoJogar)
         {
             // Não fecha o launcher que o próprio jogo precisa.
-            var precisa = jogo.Loja.ToLowerInvariant() switch { "steam" => "steam", "epic" => "epic", "riot" => "riot", _ => "" };
-            antes = await FecharGrupoAsync(avisar: false, poupar: precisa) + "\n";
+            if (Config.Grupo.Count > 0) antes = await FecharGrupoAsync(avisar: false, poupar: jogo.Loja) + "\n";
         }
         string explorer = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
         Process.Start(new ProcessStartInfo(explorer, $"\"{jogo.Abrir}\"") { UseShellExecute = false })?.Dispose();

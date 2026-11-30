@@ -4,87 +4,51 @@ namespace Folga.Tests;
 
 public class RegrasTests
 {
-    private static readonly Catalogacao Cat = LeitorDeRegras.Embutidas();
+    private static readonly List<Regra> Comuns = LeitorDeRegras.Embutidas().Regras;
 
     [Fact]
-    public void TodasAsRegrasCarregamComTextoEmPortugues()
+    public void CatalogoEhCoerente()
     {
-        Assert.Empty(Cat.Recusadas);
-        Assert.Equal(99, Cat.Regras.Count);
-        Assert.All(Cat.Regras, r => Assert.NotEqual(r.Id, r.Nome));
-        Assert.All(Cat.Regras.Where(r => r.MarcadaPorPadrao), r => Assert.Equal(Risco.Seguro, r.Risco));
+        var todas = Comuns.Concat(RegrasDoSistema.Todas()).ToList();
+
+        Assert.Equal(todas.Count, todas.Select(r => r.Id).Distinct().Count());
+        Assert.All(todas, r =>
+        {
+            Assert.NotEmpty(r.Nome);
+            Assert.NotEmpty(r.Impacto);
+            Assert.NotEmpty(r.Raizes);
+            Assert.Contains(r.Categoria, new[] { "system", "browser", "application", "development" });
+        });
+        Assert.All(todas.Where(r => r.MarcadaPorPadrao), r => Assert.Equal(Risco.Seguro, r.Risco));
+        Assert.DoesNotContain(Comuns, r => r.Id.StartsWith(RegrasDoSistema.Prefixo));
     }
 
     [Fact]
-    public void ProtecaoNaoBarraNenhumaPastaFixaDasRegrasNesteComputador()
+    public void RegrasComunsSoUsamPastasDoUsuario()
     {
-        var pastas = Pastas.Atuais();
-        var barradas = (from r in Cat.Regras
-                        from def in r.Raizes
-                        where !def.FilhosDiretos
-                        let partes = def.Modelo.Split('/')
-                        let raiz = Path.Combine([pastas.Variavel(partes[0]), .. partes.Skip(1)])
-                        where !Protecao.RaizPermitida(raiz, r.Id, pastas)
+        Assert.All(Comuns.SelectMany(r => r.Raizes), o => Assert.NotEqual(PastaBase.Windows, o.Base));
+        Assert.All(Comuns.Where(r => r.Raizes.Any(o => o.Base == PastaBase.Downloads)),
+                   r => Assert.Equal(LeitorDeRegras.DownloadsParciais, r.Id));
+        Assert.All(Comuns.SelectMany(r => r.Raizes), o =>
+        {
+            var trechos = o.Caminho.Split('/', '|');
+            Assert.DoesNotContain("..", trechos);
+            Assert.DoesNotContain("*", trechos.Take(1));
+        });
+    }
+
+    [Fact]
+    public void ProtecaoAceitaAsPastasDasRegrasNumComputadorComum()
+    {
+        using var c = new Caixa();
+        var barradas = (from r in Comuns
+                        from o in r.Raizes
+                        let primeiras = o.Caminho.Split('/', StringSplitOptions.RemoveEmptyEntries)
+                                                 .Select(t => t.Split('|')[0].Replace("*", "x"))
+                        let raiz = Path.Combine([c.Pastas.De(o.Base), .. primeiras])
+                        where !Protecao.RaizPermitida(raiz, r.Id, c.Pastas)
                         select $"{r.Id}: {raiz}").ToList();
         Assert.Empty(barradas);
-    }
-
-    private const string Base = """
-        id = "teste.x"
-        schema_version = 3
-        rule_version = 1
-        platform = "windows"
-        category = "system"
-        risk = "safe"
-        default_selected = true
-        required_stopped_processes = []
-        [[roots]]
-        template = "${local_app_data}/X/Cache"
-        [matcher]
-        kind = "all"
-        [execution]
-        kind = "deleteMatchingContents"
-        requires_app_close = false
-        [verification]
-        lifecycle = "verified"
-        """;
-
-    [Fact]
-    public void RegraBaseDoTesteEValida() => Assert.Equal("teste.x", LeitorDeRegras.Ler(Base).Id);
-
-    [Theory]
-    [InlineData("kind = \"all\"", "kind = \"regex\"")]
-    [InlineData("kind = \"all\"", "kind = \"all\"\nvalues = [\"a\"]")]
-    [InlineData("${local_app_data}/X/Cache", "C:/Windows")]
-    [InlineData("${local_app_data}/X/Cache", "${local_app_data}/../..")]
-    [InlineData("${local_app_data}/X/Cache", "${windir}/Temp")]
-    [InlineData("${local_app_data}/X/Cache", "${windows}/Temp")]
-    [InlineData("platform = \"windows\"", "platform = \"macos\"")]
-    [InlineData("schema_version = 3", "schema_version = 4")]
-    [InlineData("kind = \"deleteMatchingContents\"", "kind = \"runCommand\"")]
-    [InlineData("lifecycle = \"verified\"", "lifecycle = \"candidate\"")]
-    [InlineData("risk = \"safe\"", "risk = \"safe\"\nnovidade = true")]
-    public void LeitorRecusaOQueNaoEntende(string de, string para) =>
-        Assert.ThrowsAny<Exception>(() => LeitorDeRegras.Ler(Base.Replace(de, para)));
-
-    [Fact]
-    public void Filtros()
-    {
-        var agora = DateTime.UtcNow;
-        bool A(Filtro f, string rel, int dias = 0) => f.Aceita(rel, agora.AddDays(-dias), agora);
-
-        Assert.True(A(new Filtro.MaisVelhoQue(3), "a", 4));
-        Assert.False(A(new Filtro.MaisVelhoQue(3), "a", 2));
-        Assert.True(A(new Filtro.Extensao(["tmp"]), @"x\y.TMP"));
-        Assert.False(A(new Filtro.Extensao(["tmp"]), @"x\tmp"));
-        Assert.True(A(new Filtro.Padrao(["thumbcache_*.db"]), "thumbcache_32.db"));
-        Assert.False(A(new Filtro.Padrao(["thumbcache_*.db"]), "thumbcache_32.dbx"));
-        Assert.True(A(new Filtro.Segmento(["Cache"]), @"Default\cache\f"));
-        Assert.False(A(new Filtro.Segmento(["Cache"]), @"Default\CacheX\f"));
-        Assert.True(A(new Filtro.AteProfundidade(2), @"a\b"));
-        Assert.False(A(new Filtro.AteProfundidade(2), @"a\b\c"));
-        Assert.False(A(new Filtro.Nao(new Filtro.Nome(["ccache.conf"])), "CCACHE.CONF"));
-        Assert.False(A(new Filtro.Todos([new Filtro.Tudo(), new Filtro.Extensao(["a"])]), "x.b"));
     }
 
     [Fact]
@@ -94,20 +58,103 @@ public class RegrasTests
         var p = c.Pastas;
         bool Pode(string raiz, string id = "teste.x") => Protecao.RaizPermitida(raiz, id, p);
 
-        Assert.False(Pode(@"C:\"));
+        Assert.False(Pode(Path.GetPathRoot(c.Raiz)!));
+        Assert.False(Pode(c.Raiz));
         Assert.False(Pode(p.Home));
         Assert.False(Pode(p.LocalAppData));
         Assert.False(Pode(Path.GetDirectoryName(p.LocalAppData)!));
+        Assert.False(Pode(p.RoamingAppData));
+        Assert.False(Pode(p.ProgramData));
+        Assert.False(Pode(Path.Combine(p.LocalAppData, "Microsoft")));
+        Assert.False(Pode(Path.Combine(p.LocalAppData, "Packages")));
         Assert.False(Pode(p.Downloads));
         Assert.False(Pode(Path.Combine(p.Downloads, "x")));
+        Assert.False(Pode(Path.Combine(p.Downloads, "x"), LeitorDeRegras.DownloadsParciais));
         Assert.False(Pode(Path.Combine(p.Home, "Documents", "x", "Cache")));
         Assert.False(Pode(Path.Combine(p.Home, "source", "app", "Cache")));
         Assert.False(Pode(Path.Combine(p.Home, ".ssh")));
         Assert.False(Pode(Path.Combine(p.Home, "OneDrive - Empresa", "Cache")));
         Assert.False(Pode(Path.Combine(p.LocalAppData, "x", ".git", "objects")));
+        Assert.False(Pode(Path.Combine(p.LocalAppData, "x", "..", "..")));
         Assert.False(Pode(Path.Combine(c.Raiz, "Windows", "System32")));
+        Assert.False(Pode(Path.Combine("relativa", "Cache")));
         Assert.True(Pode(Path.Combine(p.LocalAppData, "X", "Cache")));
         Assert.True(Pode(p.Temp));
-        Assert.True(Pode(p.Downloads, "system.stale-partial-downloads"));
+        Assert.True(Pode(p.Downloads, LeitorDeRegras.DownloadsParciais));
+    }
+
+    [Fact]
+    public void TemporarioApontadoParaPastaAmplaEhRecusado()
+    {
+        using var c = new Caixa();
+        foreach (var temp in new[] { c.Pastas.Home, c.Pastas.LocalAppData, c.Pastas.Downloads,
+                                     Path.Combine(c.Pastas.Home, "Documents"), c.Pastas.Windows, Path.GetPathRoot(c.Raiz)! })
+        {
+            var pastas = c.Pastas with { Temp = temp };
+            Assert.False(Protecao.RaizPermitida(temp, "system.user-temp", pastas), temp);
+        }
+    }
+
+    [Fact]
+    public void RegraDeAdministradorNaoRodaSemSerAdministrador()
+    {
+        using var c = new Caixa();
+        c.Criar(Path.Combine(c.Pastas.Windows, "Temp", "velho.tmp"), diasAtras: 30);
+        var comum = new Limpador(c.Pastas, () => [], elevado: false);
+
+        Assert.All(RegrasDoSistema.Todas(), r => Assert.Empty(comum.Analisar(r).Arquivos));
+    }
+
+    [Fact]
+    public void CuringaDePerfilNaoSegueJuncao()
+    {
+        using var c = new Caixa();
+        string fora = Path.Combine(c.Raiz, "fora");
+        string precioso = c.Criar(Path.Combine(fora, "Cache", "a"));
+        c.Juncao(Path.Combine(c.Pastas.LocalAppData, "Google", "Chrome", "User Data", "Profile 9"), fora);
+        var limpador = new Limpador(c.Pastas, () => [], elevado: false);
+
+        var achado = limpador.Analisar(Comuns.Single(r => r.Id == "browser.chrome-cache"));
+
+        Assert.Empty(achado.Arquivos);
+        Assert.True(File.Exists(precioso));
+    }
+
+    [Fact]
+    public void AppAbertoNoMeioDaLimpezaInterrompe()
+    {
+        using var c = new Caixa();
+        string perfil = Path.Combine(c.Pastas.LocalAppData, "Google", "Chrome", "User Data", "Default", "Cache");
+        c.Criar(Path.Combine(perfil, "a"));
+        c.Criar(Path.Combine(perfil, "b"));
+        bool aberto = false;
+        var limpador = new Limpador(c.Pastas, () => aberto ? ["CHROME.EXE"] : [], elevado: false);
+        var achado = limpador.Analisar(Comuns.Single(r => r.Id == "browser.chrome-cache"));
+
+        var r = limpador.Limpar(achado, andou: _ => { aberto = true; Thread.Sleep(1100); });
+
+        Assert.Equal(StatusLimpeza.Bloqueado, r.Status);
+        Assert.Equal(1, r.Apagados);
+        Assert.Single(Directory.GetFiles(perfil));
+    }
+
+    [Fact]
+    public void HistoricoAntigoContinuaSendoLido()
+    {
+        using var c = new Caixa();
+        string arquivo = Path.Combine(c.Raiz, "historico.jsonl");
+        File.WriteAllLines(arquivo,
+        [
+            """{"Quando":"2026-11-29T21:15:00.1234567-03:00","Regra":"app.regra-que-nao-existe-mais","Nome":"Antiga","Status":"Limpo","Bytes":42,"Apagados":2,"Mantidos":0,"Falhas":0}""",
+            "linha estragada",
+            "{}",
+            """{"Quando":"2026-11-30T01:00:00-03:00","Regra":"system.user-temp","Nome":"Nova","Status":"Parcial","Bytes":7,"Apagados":1,"Mantidos":1,"Falhas":0}""",
+        ]);
+
+        var h = Historico.Ler(arquivo: arquivo);
+
+        Assert.Equal(["Nova", "Antiga"], h.Select(r => r.Nome));
+        Assert.Equal(42, h[1].Bytes);
+        Assert.Equal("Nova", Assert.Single(Historico.Ler(1, arquivo)).Nome);
     }
 }

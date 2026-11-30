@@ -48,7 +48,9 @@ public partial class MainWindow
 
             var grupo = _app.Config.Grupo.ToHashSet(StringComparer.OrdinalIgnoreCase);
             var abertos = g.Apps.Where(a => grupo.Contains(a.Chave)).ToList();
-            GrupoTexto.Text = abertos.Count == 0
+            GrupoTexto.Text = grupo.Count == 0
+                ? "O grupo está vazio. Marque na lista os apps que ele deve fechar."
+                : abertos.Count == 0
                 ? "Nada do grupo está aberto."
                 : $"{string.Join(", ", abertos.Select(a => a.Nome))}: {Formato.Bytes(abertos.Sum(a => a.Privada))} de RAM, " +
                   $"{Formato.Bytes(abertos.Sum(a => a.Reservada))} reservados.";
@@ -89,7 +91,7 @@ public partial class MainWindow
             l.Ram = Formato.Bytes(a.Privada);
             l.Reservada = Formato.Bytes(a.Reservada);
             l.Detalhe = (a.Processos.Count == 1 ? "1 processo" : $"{a.Processos.Count} processos") +
-                        (a.Conhecido?.SegundoPlano == true ? " · segundo plano" : "");
+                        (a.Loja != null ? $" · launcher da {a.Loja.Nome}" : "");
         }
     }
 
@@ -114,7 +116,7 @@ public partial class MainWindow
         try
         {
             // Launcher escondido: encerra direto. App comum: pede para fechar, como o X da janela.
-            var modo = app.Conhecido?.SegundoPlano == true ? Forcar.Sempre : Forcar.Nunca;
+            var modo = app.Loja != null ? Forcar.Sempre : Forcar.Nunca;
             var r = await Task.Run(() => Fechador.FecharAsync(app, modo, TimeSpan.FromSeconds(6)));
 
             if (r.Desfecho == Desfecho.ContinuaAberto && modo == Forcar.Nunca &&

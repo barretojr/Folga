@@ -21,9 +21,10 @@ inicialização de todos os usuários. Para Windows Update e Windows antigo há 
 
 ## O que faz
 - **Bandeja:** porcentagem de RAM em uso; fica laranja a partir de 75% e vermelha a partir de 90% (RAM ou memória reservada).
-- **Memória:** apps agrupados, com RAM própria (working set privado) e reservada (commit). Fechar um a um ou o grupo.
+- **Memória:** processos agrupados pelo programa que os abriu, com RAM própria (working set privado) e reservada (commit). Fechar um a um ou o grupo.
 - **Atalhos globais:** `Ctrl+Alt+F9` abre o painel; `Ctrl+Alt+F10` fecha o grupo **sem pedir confirmação**.
-- **Limpeza:** 99 regras do MangoDisk para Windows.
+- **Limpeza:** caches de navegadores, de alguns programas e de ferramentas de desenvolvimento, temporários, relatórios de erro
+  e downloads que pararam no meio. As regras estão em `CatalogoDeLimpeza.cs`; na dúvida, uma pasta fica de fora.
 - **Espaço:** o que ocupa cada unidade ou pasta e os 100 maiores arquivos. Não apaga nada.
 - **Inicialização:** liga e desliga o que abre com o Windows.
 
@@ -34,7 +35,9 @@ Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por
 - **Ulanzi Deck:** plugin em repositório pr\u00f3prio, usando um servidor local com senha.
 
 ## Opções gráficas dos jogos
-Na aba Jogos: League of Legends (`game.cfg`), Valheim (registro do Windows), VALORANT e jogos Unreal (`GameUserSettings.ini`). O nível recomendado vem do
+A aba Jogos lista o que a Steam, a Epic e a Riot registram neste PC. O Folga reconhece o formato das opções pelo que
+está no disco, não pelo nome do jogo: jogos Unreal (`GameUserSettings.ini`), `Config\game.cfg` com seção de desempenho
+e jogos Unity que guardam no registro o conjunto de opções que ele conhece. O nível recomendado vem do
 hardware de cada PC (placa NVIDIA, AMD ou Intel, processador, RAM e resolução; `Maquina.cs`). Mostra como está e como vai ficar,
 grava só chaves que já existem, recusa com o jogo aberto e guarda os valores originais em `%AppData%\Folga\jogos`.
 É uma estimativa pelo hardware, não um teste de desempenho. Cada jogo aparece como pronto, esperando ser aberto uma vez
@@ -50,9 +53,10 @@ Temperatura, consumo e clock da CPU e ventoinhas precisam do [PawnIO](https://pa
 pelo winget (opção marcada) e o app oferece ao abrir enquanto faltar. Mesmo com ele, esses sensores pedem administrador.
 
 ## Cuidados ao fechar
-- Primeiro pede para fechar (como o X). Launchers e overlays do grupo são encerrados se continuarem escondidos.
+- O grupo começa vazio: cada pessoa escolhe entre os apps abertos no próprio PC.
+- Primeiro pede para fechar (como o X). Launchers das lojas encontradas são encerrados se continuarem abertos.
 - Outros apps só são encerrados à força sem janela visível ou quando você confirma.
-- Com jogo da Riot ou da Steam aberto, o respectivo launcher não é fechado.
+- Com um jogo aberto, o launcher da loja dele não é fechado.
 - Sistema, Defender, drivers e o Vanguard não aparecem na lista.
 
 ## Cuidados ao limpar
@@ -61,7 +65,6 @@ pelo winget (opção marcada) e o app oferece ao abrir enquanto faltar. Mesmo co
 - Não segue junções nem links; ignora arquivos só na nuvem, somente leitura e pastas `.git`.
 - Arquivo que mudou depois da análise é mantido.
 - Nunca usa como alvo o perfil, Documentos, Área de Trabalho, pastas de projeto etc.
-- Regra com campo desconhecido é recusada inteira.
 - Cada arquivo é apagado pelo próprio "handle" aberto, depois de conferido o caminho real: trocar uma pasta
   por uma junção no meio da limpeza não desvia a exclusão.
 - Como administrador, pasta-base que seja um link é recusada, e nada é executado a partir do caminho de outro processo.
@@ -79,10 +82,11 @@ dotnet run --project src\Folga
 O app se atualiza pelas releases do GitHub. Veja [docs/atualizacao.md](docs/atualizacao.md).
 
 ## Publicar no GitHub
-- Branch `pre-release`: cada envio publica uma versão de teste, só para quem ligou **Receber versões de teste**.
-- Merge na `main`: publica a versão final para todos.
+- **Versão final:** só pelo botão, em *Actions > Publicar > Run workflow* na `main`, digitando o número (ex.: `1.1.0`).
+- **Versão de teste:** cada envio para a branch `pre-release`.
 
 Detalhes em [docs/atualizacao.md](docs/atualizacao.md).
+
 ## Code signing policy
 [Política de assinatura](docs/assinatura.md) · [Privacidade](docs/privacidade.txt)
 
@@ -94,7 +98,6 @@ como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 
 ## Limitações
 - Sem assinatura digital: o Windows avisa na primeira vez.
-- Limpezas do próprio Windows que exigem programação própria no MangoDisk (Windows Update, Docker, modelos de IA,
-  pastas de build de projetos) não estão aqui.
+- A limpeza não cobre Windows Update, Docker, modelos de IA nem pastas de build de projetos.
 
 Licença GPL-3.0.

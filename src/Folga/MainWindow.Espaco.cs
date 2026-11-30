@@ -1,4 +1,3 @@
-// O mapa de unidades segue a ideia do DriveMap.cs do ResetExplode (MIT, © Gustavo).
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;

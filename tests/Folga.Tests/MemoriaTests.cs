@@ -32,36 +32,61 @@ public class MemoriaTests
     private static Processo P(int id, string imagem, int pai = 1, long mem = 100, int sessao = 1) =>
         new(id, pai, sessao, imagem, mem, mem, id);
 
+    private static readonly Loja LojaA = new("A", @"C:\LojaA", [@"C:\LojaA\biblioteca"]);
+
     [Fact]
-    public void AgrupaProcessosEContaWebViewNoDono()
+    public void SoDizQueVoltouQuandoNenhumProcessoOriginalSobrou()
+    {
+        var app = new AppAberto { Chave = "a", Nome = "A" };
+        app.Processos.AddRange([P(10, "a.exe"), P(11, "a.exe")]);
+
+        Assert.True(Fechador.Voltou(app, [P(20, "a.exe")]));
+        Assert.False(Fechador.Voltou(app, [P(11, "a.exe"), P(20, "a.exe")]));
+        Assert.False(Fechador.Voltou(app, []));
+    }
+
+    [Fact]
+    public void AgrupaPeloProgramaEContaWebViewNoDono()
     {
         var lista = new[]
         {
-            P(10, "steam.exe"), P(11, "steamwebhelper.exe", 10),
+            P(10, "launcher.exe"), P(11, "ajudante.exe", 10), P(12, "jogo.exe", 10), P(13, "outro.exe", 10),
             P(20, "MeuApp.exe"), P(21, "msedgewebview2.exe", 20), P(22, "msedgewebview2.exe", 21),
             P(30, "SearchHost.exe"), P(31, "msedgewebview2.exe", 30),
             P(40, "svchost.exe"), P(41, "servico.exe", sessao: 0), P(50, "Folga.exe"),
         };
+        var caminhos = new Dictionary<int, string>
+        {
+            [10] = @"C:\LojaA\launcher.exe",
+            [11] = @"C:\LojaA\bin\ajudante.exe",
+            [12] = @"C:\LojaA\biblioteca\Jogo\jogo.exe",
+            [13] = @"C:\Outro\outro.exe",
+        };
 
-        var g = Agrupador.Agrupar(lista, sessao: 1, proprio: 50, _ => null);
+        var g = Agrupador.Agrupar(lista, sessao: 1, proprio: 50, _ => null,
+                                  p => caminhos.GetValueOrDefault(p.Id), new Biblioteca([LojaA], []));
 
-        Assert.Equal(["meuapp", "steam"], g.Apps.Select(a => a.Chave).Order());
+        Assert.Equal(["jogo", "launcher", "meuapp", "outro"], g.Apps.Select(a => a.Chave).Order());
         Assert.Equal(300, g.Apps.Single(a => a.Chave == "meuapp").Privada);
-        Assert.Equal(200, g.Apps.Single(a => a.Chave == "steam").Privada);
+        Assert.Equal(200, g.Apps.Single(a => a.Chave == "launcher").Privada);
+        Assert.Equal("A", g.Apps.Single(a => a.Chave == "launcher").Loja?.Nome);
+        Assert.All(g.Apps.Where(a => a.Chave != "launcher"), a => Assert.Null(a.Loja));
         Assert.Equal(500, g.SistemaPrivada);
     }
 
     [Fact]
-    public void JogoAbertoImpedeFecharOLauncher()
+    public void JogoAbertoImpedeFecharSoOLauncherDaLojaDele()
     {
-        var riot = Catalogo.Apps.Single(a => a.Chave == "riot");
-        var steam = Catalogo.Apps.Single(a => a.Chave == "steam");
+        var lojaB = new Loja("B", @"C:\LojaB", []);
+        var biblioteca = new Biblioteca([LojaA, lojaB], [new Jogo("B", "Corrida", @"D:\Jogos\Corrida", null)]);
+        string[] Executaveis(Jogo _) => ["corrida-win64"];
 
-        Assert.Equal("VALORANT-Win64-Shipping",
-            Fechador.JogoAberto(riot, [P(1, "VALORANT-Win64-Shipping.exe")], _ => null));
-        Assert.Null(Fechador.JogoAberto(riot, [P(1, "RiotClientServices.exe")], _ => null));
-        Assert.Equal("jogo", Fechador.JogoAberto(steam, [P(7, "jogo.exe")], _ => @"D:\Steam\steamapps\common\Jogo\jogo.exe"));
-        Assert.Null(Fechador.JogoAberto(steam, [P(7, "notas.exe")], _ => @"C:\notas.exe"));
+        Assert.Equal("corrida", Fechador.JogoAberto(lojaB, [P(7, "corrida.exe")], _ => @"D:\Jogos\Corrida\corrida.exe", biblioteca, Executaveis));
+        Assert.Equal("corrida-win64", Fechador.JogoAberto(lojaB, [P(7, "corrida-win64.exe")], _ => null, biblioteca, Executaveis));
+        Assert.Null(Fechador.JogoAberto(lojaB, [P(7, "launcher.exe")], _ => @"C:\LojaB\launcher.exe", biblioteca, Executaveis));
+        Assert.Null(Fechador.JogoAberto(LojaA, [P(7, "corrida.exe")], _ => @"D:\Jogos\Corrida\corrida.exe", biblioteca, Executaveis));
+        Assert.Equal("solto", Fechador.JogoAberto(LojaA, [P(7, "solto.exe")], _ => @"C:\LojaA\biblioteca\X\solto.exe", biblioteca, Executaveis));
+        Assert.Null(Fechador.JogoAberto(null, [P(7, "corrida-win64.exe")], _ => null, biblioteca, Executaveis));
     }
 
     /// <summary>
