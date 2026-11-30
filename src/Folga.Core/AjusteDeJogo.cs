@@ -19,6 +19,11 @@ public sealed record Opcao(string Nome, string Secao, string Chave, string Atual
 
 public enum MotorDeJogo { LeagueOfLegends, Unreal }
 
+public enum EstadoDoJogo { Pronto, AbraUmaVez, FormatoProprio, SemSuporte }
+
+/// <param name="Motor">"Unreal", "Unity"... ou vazio quando não identificado</param>
+public sealed record Exame(EstadoDoJogo Estado, string Motor, AjusteDeJogo? Ajuste = null);
+
 /// <summary>
 /// Lê e ajusta o arquivo de opções gráficas de um jogo. Só troca chaves que já existem, nunca com o jogo aberto,
 /// e guarda o valor original de cada uma para desfazer. Não toca no jogo rodando.
@@ -55,44 +60,69 @@ public sealed class AjusteDeJogo
     public bool PodeDesfazer => File.Exists(_copia);
 
     /// <summary>Acha o arquivo de opções, ou null se o Folga não sabe ler este jogo (ou ele nunca foi aberto).</summary>
-    public static AjusteDeJogo? Localizar(Jogo jogo, string? localAppData = null, string? documentos = null, string? pastaDeCopias = null)
+    public static AjusteDeJogo? Localizar(Jogo jogo, string? localAppData = null, string? documentos = null, string? pastaDeCopias = null) =>
+        Examinar(jogo, localAppData, documentos, pastaDeCopias).Ajuste;
+
+    /// <summary>Diz se dá para ajustar o jogo e, quando não dá, o que falta.</summary>
+    public static Exame Examinar(Jogo jogo, string? localAppData = null, string? documentos = null, string? pastaDeCopias = null)
     {
-        if (jogo.Loja == "Riot" && jogo.Nome == "League of Legends")
-        {
-            string lol = Path.Combine(jogo.Pasta, "Config", "game.cfg");
-            return File.Exists(lol) ? new AjusteDeJogo(lol, MotorDeJogo.LeagueOfLegends, pastaDeCopias) : null;
-        }
-        if (!Directory.Exists(jogo.Pasta)) return null;
         localAppData ??= Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         documentos ??= Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         try
         {
-            var projetos = jogo.Loja == "Riot" && jogo.Nome == "VALORANT" ? ["VALORANT"] : Projetos(jogo.Pasta);
-            if (projetos.Count == 0) return null;
+            if (jogo.Loja == "Riot" && jogo.Nome == "League of Legends")
+            {
+                string lol = Path.Combine(jogo.Pasta, "Config", "game.cfg");
+                return File.Exists(lol)
+                    ? new Exame(EstadoDoJogo.Pronto, "League of Legends", new AjusteDeJogo(lol, MotorDeJogo.LeagueOfLegends, pastaDeCopias))
+                    : new Exame(EstadoDoJogo.AbraUmaVez, "League of Legends");
+            }
+            if (!Directory.Exists(jogo.Pasta)) return new Exame(EstadoDoJogo.SemSuporte, "");
 
-            var nomes = projetos.Append(jogo.Nome).Append(Path.GetFileName(jogo.Pasta)).Distinct(StringComparer.OrdinalIgnoreCase)
-                                .Where(n => n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0).ToList();
-            var bases = nomes.Select(n => Path.Combine(localAppData, n))
-                             .Concat(nomes.Select(n => Path.Combine(documentos, "My Games", n)));
+            bool valorant = jogo.Loja == "Riot" && jogo.Nome == "VALORANT";
+            var projetos = valorant ? [] : Projetos(jogo.Pasta);
+            if (!valorant && projetos.Count == 0) return new Exame(EstadoDoJogo.SemSuporte, OutroMotor(jogo.Pasta));
+
+            var nomes = (valorant ? ["VALORANT"] : projetos.Select(p => Path.GetFileName(p)!))
+                .Append(jogo.Nome).Append(Path.GetFileName(jogo.Pasta)).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(n => n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0).ToList();
+            // %LocalAppData%, Documentos\My Games e, em alguns jogos, dentro da própria instalação.
+            var pastas = nomes.Select(n => Path.Combine(localAppData, n))
+                .Concat(nomes.Select(n => Path.Combine(documentos, "My Games", n)))
+                .Concat(projetos)
+                .Select(b => Path.Combine(b, "Saved", "Config")).Where(Directory.Exists).ToList();
+
             // Alguns jogos (VALORANT) guardam uma pasta por conta dentro de Config: vale a usada por último.
             var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true };
-            var arquivo = bases.Select(b => Path.Combine(b, "Saved", "Config")).Where(Directory.Exists)
-                .SelectMany(c => Directory.EnumerateFiles(c, "GameUserSettings.ini", opcoes))
+            var arquivo = pastas.SelectMany(c => Directory.EnumerateFiles(c, "GameUserSettings.ini", opcoes))
                 .Where(f => File.ReadAllText(f).Contains("sg.", StringComparison.Ordinal))
                 .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-            return arquivo == null ? null : new AjusteDeJogo(arquivo, MotorDeJogo.Unreal, pastaDeCopias);
+
+            if (arquivo != null) return new Exame(EstadoDoJogo.Pronto, "Unreal", new AjusteDeJogo(arquivo, MotorDeJogo.Unreal, pastaDeCopias));
+            // A pasta Config existe: o jogo já foi aberto e não usa o arquivo padrão.
+            return new Exame(pastas.Count > 0 ? EstadoDoJogo.FormatoProprio : EstadoDoJogo.AbraUmaVez, "Unreal");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return new Exame(EstadoDoJogo.SemSuporte, "");
+        }
     }
 
-    /// <summary>Projeto Unreal: pasta (fora a do motor) que tem Content\Paks, na raiz do jogo ou um nível abaixo.</summary>
+    private static bool PastaDoMotor(string d) => Path.GetFileName(d).Equals("Engine", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Projetos Unreal 4 e 5: pasta (fora a do motor) que tem Content\Paks, na raiz do jogo ou um nível abaixo.</summary>
     private static List<string> Projetos(string pasta)
     {
-        static bool Motor(string d) => Path.GetFileName(d).Equals("Engine", StringComparison.OrdinalIgnoreCase);
-        var primeiro = Directory.GetDirectories(pasta).Where(d => !Motor(d)).ToList();
-        var segundo = primeiro.SelectMany(d => Directory.GetDirectories(d).Where(x => !Motor(x)));
-        return primeiro.Concat(segundo).Where(d => Directory.Exists(Path.Combine(d, "Content", "Paks")))
-                       .Select(d => Path.GetFileName(d)!).ToList();
+        var primeiro = Directory.GetDirectories(pasta).Where(d => !PastaDoMotor(d)).ToList();
+        var segundo = primeiro.SelectMany(d => Directory.GetDirectories(d).Where(x => !PastaDoMotor(x)));
+        return primeiro.Concat(segundo).Where(d => Directory.Exists(Path.Combine(d, "Content", "Paks"))).ToList();
+    }
+
+    private static string OutroMotor(string pasta)
+    {
+        if (Directory.GetDirectories(pasta, "*_Data").Any(d => File.Exists(Path.Combine(d, "globalgamemanagers")) ||
+                                                              File.Exists(Path.Combine(d, "data.unity3d")))) return "Unity";
+        return Directory.Exists(Path.Combine(pasta, "game", "bin")) ? "Source 2" : "";
     }
 
     /// <summary>Cada opção conhecida que existe no arquivo, com o valor do nível escolhido (0 a 4).</summary>

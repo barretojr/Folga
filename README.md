@@ -37,7 +37,8 @@ Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por
 Na aba Jogos: League of Legends (`game.cfg`), VALORANT e jogos Unreal (`GameUserSettings.ini`). O nível recomendado vem do
 hardware de cada PC (placa NVIDIA, AMD ou Intel, processador, RAM e resolução; `Maquina.cs`). Mostra como está e como vai ficar,
 grava só chaves que já existem, recusa com o jogo aberto e guarda os valores originais em `%AppData%\Folga\jogos`.
-É uma estimativa pelo hardware, não um teste de desempenho.
+É uma estimativa pelo hardware, não um teste de desempenho. Cada jogo aparece como pronto, esperando ser aberto uma vez
+(o arquivo só é criado aí) ou ainda sem suporte.
 
 ## Driver, quadros e erros
 - **Driver de vídeo** (Ferramentas e aviso na bandeja): compara com o fabricante na NVIDIA e na AMD e abre a página oficial. Não baixa nem instala.
