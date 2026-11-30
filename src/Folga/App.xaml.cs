@@ -31,17 +31,20 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        DispatcherUnhandledException += (_, args) =>
-        {
-            args.Handled = true;
-            System.Windows.MessageBox.Show(args.Exception.Message, "Folga: algo deu errado");
-        };
+        CapturarErros();
         Config = Config.Carregar();
 
 #if DEBUG
         if (e.Args is ["--capturar", var pasta]) { _ = new MainWindow(this).CapturarAsync(pasta); return; }
         if (e.Args is ["--reabrir", var saida]) { _ = TestarReaberturaAsync(saida); return; }
 #endif
+
+        // Chamado pelo instalador: só instala o driver dos sensores e sai.
+        if (e.Args is ["--instalar-pawnio"])
+        {
+            _ = Task.Run(() => PawnIo.Instalar()).ContinueWith(t => Dispatcher.Invoke(() => Shutdown(t is { IsCompletedSuccessfully: true, Result: true } ? 0 : 1)));
+            return;
+        }
 
         if (!SouAPrimeira()) { Shutdown(); return; }
 
@@ -57,6 +60,8 @@ public partial class App : System.Windows.Application
 
         if (!e.Args.Contains("--tray")) MostrarPainel();
         IniciarAtualizacao(e.Args.Contains("--tray"));
+        _ = AvisarDriverNovo();
+        _ = Dispatcher.InvokeAsync(() => OferecerPawnIo(e.Args.Contains("--tray")), DispatcherPriority.ApplicationIdle);
     }
 
     private bool SouAPrimeira()
@@ -117,6 +122,7 @@ public partial class App : System.Windows.Application
         _atalhos.Limpar();
         AtalhoPainelOk = _atalhos.Registrar(Config.AtalhoPainel, MostrarPainel);
         AtalhoGrupoOk = _atalhos.Registrar(Config.AtalhoGrupo, () => _ = FecharGrupoAsync(avisar: true));
+        _atalhos.Registrar(Config.AtalhoMonitor, AlternarMonitor);
     }
 
     public void PausarAtalhos() => _atalhos?.Limpar();
@@ -224,6 +230,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _sobreposicao?.Close();
         _relogio?.Stop();
         _procura?.Stop();
         DesligarServicos();

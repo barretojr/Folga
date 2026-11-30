@@ -17,6 +17,8 @@ https://github.com/GustavoReset/ResetExplode (commit `d5df989fac07141c17aaa3262b
 
 - `src/Folga/Theme.xaml`: reescrito com a identidade do Folga; alguns controles partiram do tema original.
 - `src/Folga.Core/Inicializacao.cs`: adaptado de `StartupManager.cs`.
+- `src/Folga.Core/Driver.cs`: adaptado de `DriverManager.cs`.
+- `src/Folga.Core/Quadros.cs` e `src/Folga/Sobreposicao.cs`: de `FrameMonitor.cs` e do overlay.
 - Lista de processos protegidos e a ideia do mapa de unidades: de `Optimizer.cs` e `DriveMap.cs`.
 
 ```

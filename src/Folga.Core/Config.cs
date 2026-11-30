@@ -14,6 +14,8 @@ public sealed class Config
     /// <summary>Servidor local (só neste PC, com senha) usado pelo plugin do Ulanzi Deck.</summary>
     public bool UlanziAtivo { get; set; } = true;
     public bool ModoJogoAoJogar { get; set; } = true;
+    public string AtalhoMonitor { get; set; } = "Ctrl+Alt+F11";
+    public string DriverAvisado { get; set; } = "";
     public bool AtualizarAoAbrir { get; set; } = true;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";

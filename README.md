@@ -33,6 +33,21 @@ Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por
 - **Boost**, **reparo do Windows** (DISM, SFC, CHKDSK), **instalar e atualizar apps** (winget) e testes de internet, mouse e monitor.
 - **Ulanzi Deck:** plugin em repositório pr\u00f3prio, usando um servidor local com senha.
 
+## Opções gráficas dos jogos
+Na aba Jogos: League of Legends (`game.cfg`), VALORANT e jogos Unreal (`GameUserSettings.ini`). O nível recomendado vem do
+hardware de cada PC (placa NVIDIA, AMD ou Intel, processador, RAM e resolução; `Maquina.cs`). Mostra como está e como vai ficar,
+grava só chaves que já existem, recusa com o jogo aberto e guarda os valores originais em `%AppData%\Folga\jogos`.
+É uma estimativa pelo hardware, não um teste de desempenho.
+
+## Driver, quadros e erros
+- **Driver de vídeo** (Ferramentas e aviso na bandeja): compara com o fabricante na NVIDIA e na AMD e abre a página oficial. Não baixa nem instala.
+- **Monitor de quadros** (`Ctrl+Alt+F11` ou aba Jogos): FPS, 1% low, tempo de quadro e temperaturas por cima de jogos em janela ou janela sem borda. FPS exige administrador. Nada é injetado no jogo.
+- **Erros do app:** o relatório fica em `%AppData%\Folga\falhas`, sem nome de usuário nem do PC, e só sai se a pessoa enviar.
+
+## Driver dos sensores (PawnIO)
+Temperatura, consumo e clock da CPU e ventoinhas precisam do [PawnIO](https://pawnio.eu), de outro autor. O instalador o instala
+pelo winget (opção marcada) e o app oferece ao abrir enquanto faltar. Mesmo com ele, esses sensores pedem administrador.
+
 ## Cuidados ao fechar
 - Primeiro pede para fechar (como o X). Launchers e overlays do grupo são encerrados se continuarem escondidos.
 - Outros apps só são encerrados à força sem janela visível ou quando você confirma.

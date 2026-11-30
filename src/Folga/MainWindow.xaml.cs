@@ -20,7 +20,9 @@ public partial class MainWindow : Window
         IniciarMemoria();
         IniciarAjustes();
         _app.AtualizacaoMudou += MostrarNovidade;
+        _app.AtualizacaoMudou += MostrarFalha;
         MostrarNovidade();
+        MostrarFalha();
 
         SourceInitialized += (_, _) =>
         {
@@ -34,6 +36,7 @@ public partial class MainWindow : Window
         {
             _relogio.Stop();
             _app.AtualizacaoMudou -= MostrarNovidade;
+            _app.AtualizacaoMudou -= MostrarFalha;
             _ctsLimpeza?.Cancel();
             _ctsEspaco?.Cancel();
             // Solta as listas grandes mesmo que algo ainda segure a janela.

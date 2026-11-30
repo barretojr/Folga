@@ -1,0 +1,225 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Folga.Core;
+
+/// <summary>Uma opção gráfica: como está e como ficaria.</summary>
+public sealed record Opcao(string Nome, string Secao, string Chave, string Atual, string Novo, string AtualTexto, string NovoTexto)
+{
+    public bool Muda => !Mesmo(Atual, Novo);
+
+    internal static bool Mesmo(string a, string b) =>
+        double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var x) &&
+        double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out var y)
+            ? Math.Abs(x - y) < 0.001 : a == b;
+}
+
+public enum MotorDeJogo { LeagueOfLegends, Unreal }
+
+/// <summary>
+/// Lê e ajusta o arquivo de opções gráficas de um jogo. Só troca chaves que já existem, nunca com o jogo aberto,
+/// e guarda o valor original de cada uma para desfazer. Não toca no jogo rodando.
+/// </summary>
+public sealed class AjusteDeJogo
+{
+    public static readonly string[] Niveis = ["Máximo desempenho", "Desempenho", "Equilibrado", "Qualidade", "Máxima qualidade"];
+
+    private static readonly string[] Quantidade = ["Muito baixa", "Baixa", "Média", "Alta", "Muito alta"];
+    private static readonly string[] Unreal = ["Baixo", "Médio", "Alto", "Épico", "Cinemático"];
+    private static readonly int[] NivelUnreal = [0, 1, 2, 2, 3];
+    private static readonly int[] EscalaUnreal = [67, 75, 85, 100, 100];
+
+    private static readonly (string Chave, string Nome)[] GruposUnreal =
+    [
+        ("sg.ViewDistanceQuality", "Distância de visão"), ("sg.AntiAliasingQuality", "Anti-aliasing"),
+        ("sg.ShadowQuality", "Sombras"), ("sg.GlobalIlluminationQuality", "Iluminação global"),
+        ("sg.ReflectionQuality", "Reflexos"), ("sg.PostProcessQuality", "Pós-processamento"),
+        ("sg.TextureQuality", "Texturas"), ("sg.EffectsQuality", "Efeitos"), ("sg.FoliageQuality", "Vegetação"),
+        ("sg.ShadingQuality", "Sombreamento"), ("sg.LandscapeQuality", "Terreno"),
+    ];
+
+    public string Arquivo { get; }
+    public MotorDeJogo Motor { get; }
+    private readonly string _copia;
+
+    public AjusteDeJogo(string arquivo, MotorDeJogo motor, string? pastaDeCopias = null)
+    {
+        (Arquivo, Motor) = (arquivo, motor);
+        string nome = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(arquivo.ToUpperInvariant())))[..16];
+        _copia = Path.Combine(pastaDeCopias ?? Path.Combine(Config.Pasta, "jogos"), nome + ".json");
+    }
+
+    public bool PodeDesfazer => File.Exists(_copia);
+
+    /// <summary>Acha o arquivo de opções, ou null se o Folga não sabe ler este jogo (ou ele nunca foi aberto).</summary>
+    public static AjusteDeJogo? Localizar(Jogo jogo, string? localAppData = null, string? documentos = null, string? pastaDeCopias = null)
+    {
+        if (jogo.Loja == "Riot" && jogo.Nome == "League of Legends")
+        {
+            string lol = Path.Combine(jogo.Pasta, "Config", "game.cfg");
+            return File.Exists(lol) ? new AjusteDeJogo(lol, MotorDeJogo.LeagueOfLegends, pastaDeCopias) : null;
+        }
+        if (!Directory.Exists(jogo.Pasta)) return null;
+        localAppData ??= Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        documentos ??= Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        try
+        {
+            var projetos = jogo.Loja == "Riot" && jogo.Nome == "VALORANT" ? ["VALORANT"] : Projetos(jogo.Pasta);
+            if (projetos.Count == 0) return null;
+
+            var nomes = projetos.Append(jogo.Nome).Append(Path.GetFileName(jogo.Pasta)).Distinct(StringComparer.OrdinalIgnoreCase)
+                                .Where(n => n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0).ToList();
+            var bases = nomes.Select(n => Path.Combine(localAppData, n))
+                             .Concat(nomes.Select(n => Path.Combine(documentos, "My Games", n)));
+            // Alguns jogos (VALORANT) guardam uma pasta por conta dentro de Config: vale a usada por último.
+            var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true };
+            var arquivo = bases.Select(b => Path.Combine(b, "Saved", "Config")).Where(Directory.Exists)
+                .SelectMany(c => Directory.EnumerateFiles(c, "GameUserSettings.ini", opcoes))
+                .Where(f => File.ReadAllText(f).Contains("sg.", StringComparison.Ordinal))
+                .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            return arquivo == null ? null : new AjusteDeJogo(arquivo, MotorDeJogo.Unreal, pastaDeCopias);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+    }
+
+    /// <summary>Projeto Unreal: pasta (fora a do motor) que tem Content\Paks, na raiz do jogo ou um nível abaixo.</summary>
+    private static List<string> Projetos(string pasta)
+    {
+        static bool Motor(string d) => Path.GetFileName(d).Equals("Engine", StringComparison.OrdinalIgnoreCase);
+        var primeiro = Directory.GetDirectories(pasta).Where(d => !Motor(d)).ToList();
+        var segundo = primeiro.SelectMany(d => Directory.GetDirectories(d).Where(x => !Motor(x)));
+        return primeiro.Concat(segundo).Where(d => Directory.Exists(Path.Combine(d, "Content", "Paks")))
+                       .Select(d => Path.GetFileName(d)!).ToList();
+    }
+
+    /// <summary>Cada opção conhecida que existe no arquivo, com o valor do nível escolhido (0 a 4).</summary>
+    public List<Opcao> Comparar(int nivel)
+    {
+        nivel = Math.Clamp(nivel, 0, Niveis.Length - 1);
+        var valores = Ler(File.ReadAllLines(Arquivo));
+        var saida = new List<Opcao>();
+
+        void Somar(string nome, string secao, string chave, int novo, Func<string, string> texto)
+        {
+            if (!valores.TryGetValue((secao, chave), out var atual)) return;
+            // Quem pede desempenho nunca pode ficar mais pesado do que estava, nem quem pede qualidade mais feio.
+            string n = novo.ToString(CultureInfo.InvariantCulture);
+            if (double.TryParse(atual, NumberStyles.Float, CultureInfo.InvariantCulture, out var antes) &&
+                ((nivel < 2 && antes < novo) || (nivel > 2 && antes > novo))) n = atual;
+            saida.Add(new Opcao(nome, secao, chave, atual, n, texto(atual), texto(n)));
+        }
+        static string DaLista(string[] nomes, string v) => int.TryParse(v, out int i) && i >= 0 && i < nomes.Length ? nomes[i] : v;
+        static string Ligado(string v) => v == "1" ? "Ligado" : v == "0" ? "Desligado" : v;
+
+        if (Motor == MotorDeJogo.LeagueOfLegends)
+        {
+            Somar("Qualidade dos personagens", "Performance", "CharacterQuality", nivel, v => DaLista(Quantidade, v));
+            Somar("Qualidade do cenário", "Performance", "EnvironmentQuality", nivel, v => DaLista(Quantidade, v));
+            Somar("Qualidade dos efeitos", "Performance", "EffectsQuality", nivel, v => DaLista(Quantidade, v));
+            Somar("Sombras", "Performance", "ShadowQuality", nivel, v => v == "0" ? "Desligadas" : DaLista(Quantidade, v));
+            Somar("Anti-aliasing", "Performance", "EnableFXAA", nivel >= 2 ? 1 : 0, Ligado);
+            Somar("Sincronização vertical", "General", "WaitForVerticalSync", 0, Ligado);
+        }
+        else
+        {
+            const string grupo = "ScalabilityGroups";
+            Somar("Escala de resolução", grupo, "sg.ResolutionQuality", EscalaUnreal[nivel],
+                  v => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? $"{p:0}%" : v);
+            foreach (var (chave, nome) in GruposUnreal)
+                Somar(nome, grupo, chave, NivelUnreal[nivel], v => DaLista(Unreal, v));
+        }
+        return saida;
+    }
+
+    /// <returns>quantas opções mudaram</returns>
+    public int Aplicar(int nivel)
+    {
+        var mudam = Comparar(nivel).Where(o => o.Muda).ToList();
+        if (mudam.Count == 0) return 0;
+
+        // O primeiro valor visto é o que vale: é o de antes de o Folga mexer.
+        var originais = Originais();
+        foreach (var o in mudam) originais.TryAdd($"{o.Secao}|{o.Chave}", o.Atual);
+        Directory.CreateDirectory(Path.GetDirectoryName(_copia)!);
+        if (!Config.PodeGravar(_copia)) throw new UnauthorizedAccessException("A pasta de cópias é um link.");
+        File.WriteAllText(_copia, JsonSerializer.Serialize(originais));
+
+        Gravar(mudam.ToDictionary(o => (o.Secao, o.Chave), o => o.Novo));
+        return mudam.Count;
+    }
+
+    public void Desfazer()
+    {
+        if (!PodeDesfazer) return;
+        Gravar(Originais().Select(p => (Partes: p.Key.Split('|', 2), p.Value))
+                          .ToDictionary(p => (p.Partes[0], p.Partes[1]), p => p.Value));
+        File.Delete(_copia);
+    }
+
+    private Dictionary<string, string> Originais() =>
+        File.Exists(_copia) ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_copia)) ?? [] : [];
+
+    private static Dictionary<(string, string), string> Ler(IEnumerable<string> linhas)
+    {
+        var valores = new Dictionary<(string, string), string>();
+        string secao = "";
+        foreach (var l in linhas)
+        {
+            string t = l.Trim();
+            if (t.StartsWith('[') && t.EndsWith(']')) secao = t[1..^1];
+            else if (t.IndexOf('=') is > 0 and var i) valores[(secao, t[..i].Trim())] = t[(i + 1)..].Trim();
+        }
+        return valores;
+    }
+
+    private void Gravar(Dictionary<(string, string), string> novos)
+    {
+        if (!Config.PodeGravar(Arquivo)) throw new UnauthorizedAccessException("O arquivo de opções é um link.");
+        if (new FileInfo(Arquivo).IsReadOnly) throw new UnauthorizedAccessException("O arquivo de opções está como somente leitura.");
+
+        // Mantém a codificação e o fim de linha do jogo.
+        string texto;
+        Encoding codificacao;
+        using (var leitor = new StreamReader(Arquivo, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true))
+        {
+            texto = leitor.ReadToEnd();
+            codificacao = leitor.CurrentEncoding;
+        }
+        var linhas = texto.Split('\n');
+        string secao = "";
+        for (int i = 0; i < linhas.Length; i++)
+        {
+            string fim = linhas[i].EndsWith('\r') ? "\r" : "";
+            string t = linhas[i].Trim();
+            if (t.StartsWith('[') && t.EndsWith(']')) secao = t[1..^1];
+            else if (t.IndexOf('=') is > 0 and var igual && novos.TryGetValue((secao, t[..igual].Trim()), out var valor))
+                linhas[i] = t[..(igual + 1)] + valor + fim;
+        }
+        string temporario = Arquivo + ".folga";
+        File.WriteAllText(temporario, string.Join('\n', linhas), codificacao);
+        File.Move(temporario, Arquivo, overwrite: true);
+    }
+
+    /// <summary>Nome do processo do jogo (ou do cliente dele) que está aberto, ou null.</summary>
+    public static string? Aberto(Jogo jogo)
+    {
+        var nomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var opcoes = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
+            foreach (var exe in Directory.EnumerateFiles(jogo.Pasta, "*.exe", opcoes)) nomes.Add(Path.GetFileNameWithoutExtension(exe));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        // Nomes que o anti-cheat pode esconder de uma leitura por pasta.
+        if (jogo.Nome == "League of Legends") nomes.UnionWith(["League of Legends", "LeagueClient", "LeagueClientUx"]);
+        if (jogo.Nome == "VALORANT") nomes.UnionWith(["VALORANT", "VALORANT-Win64-Shipping"]);
+
+        foreach (var p in Process.GetProcesses())
+            using (p)
+                if (nomes.Contains(p.ProcessName)) return p.ProcessName;
+        return null;
+    }
+}

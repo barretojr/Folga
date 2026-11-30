@@ -122,6 +122,20 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
         tudo.Children.Add(Pecas.Titulo("Reparo e testes"));
         tudo.Children.Add(_status);
 
+        tudo.Children.Add(Pecas.Secao("Driver de vídeo"));
+        var abrir = _abrirDriver = Pecas.Botao("Abrir página oficial", () => AbrirPagina(_paginaDoDriver));
+        var conferir = Pecas.Botao("Verificar", () => _ = ConferirDriver());
+        var botoesDoDriver = new StackPanel { Orientation = Orientation.Horizontal };
+        conferir.Margin = new Thickness(0, 0, 8, 0);
+        botoesDoDriver.Children.Add(conferir);
+        botoesDoDriver.Children.Add(abrir);
+        var linhaDoDriver = new DockPanel();
+        DockPanel.SetDock(botoesDoDriver, Dock.Right);
+        linhaDoDriver.Children.Add(botoesDoDriver);
+        linhaDoDriver.Children.Add(_driver);
+        _driver.Margin = new Thickness(0, 0, 12, 0);
+        tudo.Children.Add(linhaDoDriver);
+
         tudo.Children.Add(Pecas.Secao("Reparo do Windows"));
         foreach (var r in Reparos.Todos)
         {
@@ -184,6 +198,29 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
     }
 
     private readonly StackPanel _marcas = new();
+    private readonly TextBlock _driver = Pecas.Texto("");
+    private string _paginaDoDriver = Folga.Core.Driver.PaginaOficial("NVIDIA");
+    private bool _conferiu;
+    private System.Windows.Controls.Button? _abrirDriver;
+
+    private async Task ConferirDriver()
+    {
+        _conferiu = true;
+        _driver.Text = "Consultando o fabricante…";
+        if (await App.ConferirDriver() is not var (instalado, situacao)) { _driver.Text = "Não achei a placa de vídeo."; return; }
+        _paginaDoDriver = situacao.Pagina;
+        if (_abrirDriver != null)
+            _abrirDriver.Content = situacao.Pagina.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                ? "Baixar do fabricante" : "Abrir página oficial";
+        _driver.Text = $"{instalado.Placa} · versão {instalado.Versao}" +
+                       (instalado.Data is { } d ? $" de {d:dd/MM/yyyy}" : "") + "\n" + situacao.Mensagem;
+        _driver.Foreground = Pecas.Cor(situacao.Nova == true ? "Aviso" : "Muted");
+    }
+
+    private static void AbrirPagina(string endereco) =>
+        Process.Start(new ProcessStartInfo(
+            System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+            $"\"{endereco}\"") { UseShellExecute = false })?.Dispose();
     private System.Windows.Controls.Button _subir = null!;
     private Border _linhaSubir = null!;
 
@@ -226,6 +263,7 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
     public void Mostrar()
     {
         MostrarMarcas();
+        if (!_conferiu) _ = ConferirDriver();
         var tela = Monitores.Principal();
         _linhaSubir.Visibility = tela.Maximo > tela.Atual + 1 ? Visibility.Visible : Visibility.Collapsed;
         var m = Monitores.Principal();

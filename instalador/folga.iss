@@ -34,6 +34,8 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "areadetrabalho"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+; Marcado por padrão: sem ele não há temperatura da CPU nem ventoinhas.
+Name: "pawnio"; Description: "Instalar o driver PawnIO, de namazso.eu (sensores da CPU e ventoinhas; precisa de internet)"
 
 [Files]
 Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -46,6 +48,8 @@ Name: "{autoprograms}\Folga"; Filename: "{app}\Folga.exe"
 Name: "{autodesktop}\Folga"; Filename: "{app}\Folga.exe"; Tasks: areadetrabalho
 
 [Run]
+; Antes de abrir o app, também nas atualizações silenciosas. Se o driver já existe, não faz nada.
+Filename: "{app}\Folga.exe"; Parameters: "--instalar-pawnio"; StatusMsg: "Instalando o driver dos sensores (PawnIO)..."; Flags: waituntilterminated runascurrentuser; Tasks: pawnio
 ; runascurrentuser: aproveita a permissão que o instalador já tem, sem perguntar de novo.
 Filename: "{app}\Folga.exe"; Description: "{cm:LaunchProgram,Folga}"; Flags: nowait postinstall skipifsilent runascurrentuser
 

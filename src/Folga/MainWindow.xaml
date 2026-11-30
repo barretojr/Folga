@@ -46,6 +46,17 @@
         </Border>
 
         <DockPanel Grid.Column="1" Margin="24,20,18,14">
+            <Border x:Name="FaixaFalha" DockPanel.Dock="Top" Visibility="Collapsed" Style="{StaticResource CardBorder}"
+                    BorderBrush="{DynamicResource Aviso}" Padding="14,10" Margin="0,0,0,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource Botao}" Content="Descartar" Click="DescartarFalha_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Botao}" Content="Ver relatório" Click="VerFalha_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource BotaoForte}" Content="Copiar e abrir o GitHub" Click="EnviarFalha_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="FalhaTexto" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                </DockPanel>
+            </Border>
             <Border x:Name="FaixaNovidade" DockPanel.Dock="Top" Visibility="Collapsed" Style="{StaticResource CardBorder}"
                     BorderBrush="{DynamicResource Destaque}" Padding="14,10" Margin="0,0,0,14">
                 <DockPanel>

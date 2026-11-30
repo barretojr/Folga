@@ -6,7 +6,9 @@ using Microsoft.Diagnostics.Tracing.Session;
 
 namespace Folga.Core;
 
-public sealed record Fps(string Processo, double Atual, double Baixo1);
+/// <param name="QuadroMs">média do último segundo</param>
+/// <param name="Tempos">duração dos últimos quadros, para o gráfico</param>
+public sealed record Fps(string Processo, double Atual, double Baixo1, double QuadroMs, IReadOnlyList<double> Tempos);
 
 /// <summary>FPS do programa em primeiro plano pelos eventos "Present" do Windows, sem injetar nada. Exige administrador.</summary>
 public sealed class Quadros : IDisposable
@@ -36,12 +38,14 @@ public sealed class Quadros : IDisposable
         }
         int primeiro = Array.FindIndex(t, x => x >= t[^1] - 1000);
         double janela = t[^1] - t[primeiro];
-        var tempos = t.Skip(1).Select((x, i) => x - t[i]).Order().ToArray();
+        var emOrdem = t.Skip(1).Select((x, i) => x - t[i]).ToArray();
+        var tempos = emOrdem.Order().ToArray();
         double p99 = tempos[Math.Min(tempos.Length - 1, (int)(tempos.Length * 0.99))];
         string nome;
         try { using var p = Process.GetProcessById(id); nome = p.ProcessName; }
         catch (ArgumentException) { return null; }
-        return new Fps(nome, janela > 0 ? (t.Length - 1 - primeiro) * 1000 / janela : 0, p99 > 0 ? 1000 / p99 : 0);
+        double fps = janela > 0 ? (t.Length - 1 - primeiro) * 1000 / janela : 0;
+        return new Fps(nome, fps, p99 > 0 ? 1000 / p99 : 0, fps > 0 ? 1000 / fps : 0, emOrdem);
     }
 
     private void Iniciar()
