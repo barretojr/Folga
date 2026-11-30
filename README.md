@@ -26,6 +26,7 @@ inicialização de todos os usuários. Para Windows Update e Windows antigo há 
 Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por um tempo, mas não resolve falta de memória.
 
 - **Sensores** (LibreHardwareMonitor), **Jogos** (biblioteca, modo jogo, ping) e **Otimizar** (ajustes reversíveis e debloat).
+- **Boost**, **reparo do Windows** (DISM, SFC, CHKDSK), **instalar e atualizar apps** (winget) e testes de internet, mouse e monitor.
 - **Ulanzi Deck:** plugin em repositório pr\u00f3prio, usando um servidor local com senha.
 
 ## Cuidados ao fechar

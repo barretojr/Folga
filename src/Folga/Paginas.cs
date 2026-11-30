@@ -223,6 +223,7 @@ public sealed class PaginaOtimizar : System.Windows.Controls.UserControl
     internal void MontarAjustes()
     {
         _ajustes.Children.Clear();
+        _ajustes.Children.Add(CartaoBoost.Criar(_otimizador, t => _status.Text = t, MontarAjustes));
         foreach (var grupo in Otimizador.Todas.GroupBy(o => o.Grupo))
         {
             _ajustes.Children.Add(Pecas.Secao(grupo.Key));

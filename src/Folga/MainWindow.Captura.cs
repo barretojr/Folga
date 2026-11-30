@@ -54,6 +54,13 @@ public partial class MainWindow
             await Task.Delay(6000);
             Foto("6-otimizar");
 
+            AbaApps.IsChecked = true;
+            await Task.Delay(500);
+            Foto("9-apps");
+            AbaFerramentas.IsChecked = true;
+            await Task.Delay(500);
+            Foto("10-ferramentas");
+
             var dialogo = Dialogo.Criar(null, "Apagar 4,7 GB?", "• Cache de shaders do DirectX (1,7 GB)\n• Arquivos temporários antigos (1,3 GB)\n\nOs arquivos são apagados de vez, sem passar pela Lixeira.", "Apagar");
             dialogo.WindowStartupLocation = WindowStartupLocation.Manual;
             (dialogo.Left, dialogo.Top, dialogo.ShowActivated) = (-20000, 0, false);

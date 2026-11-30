@@ -1,0 +1,229 @@
+// Páginas Apps (instalar pelo winget) e Ferramentas (reparo e testes), e o cartão do Boost.
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using System.Runtime.InteropServices;
+using Folga.Core;
+using CheckBox = System.Windows.Controls.CheckBox;
+using Orientation = System.Windows.Controls.Orientation;
+
+namespace Folga;
+
+internal static class CartaoBoost
+{
+    public static Border Criar(Otimizador otimizador, Action<string> avisar, Action recarregar)
+    {
+        int pontos = Boost.Pontos(otimizador);
+        var textos = new StackPanel();
+        textos.Children.Add(new TextBlock { Text = $"Boost: {pontos} de 100", Style = Pecas.Estilo("Big") });
+        textos.Children.Add(new System.Windows.Controls.ProgressBar { Style = Pecas.Estilo("Barra"), Value = pontos / 100.0, Margin = new Thickness(0, 8, 0, 8) });
+        textos.Children.Add(Pecas.Texto("Aplica os ajustes recomendados abaixo. Tudo dá para desfazer. A nota mede quantos deles estão ligados, não o desempenho."));
+
+        var aplicar = Pecas.Botao("Aplicar Boost", () =>
+        {
+            var faltam = Boost.Recomendados.Where(o => !otimizador.Ligada(o)).ToList();
+            if (faltam.Count == 0) { avisar("Tudo o que o Boost faz já está ligado."); return; }
+            if (!Dialogo.Perguntar(System.Windows.Application.Current.Windows.OfType<MainWindow>().First(), "Aplicar o Boost?",
+                    string.Join("\n", faltam.Select(o => "• " + o.Titulo)), "Aplicar")) return;
+            var falhas = Boost.Aplicar(otimizador);
+            avisar(falhas.Count == 0 ? "Boost aplicado." : "Aplicado, menos: " + string.Join(", ", falhas));
+            recarregar();
+        }, forte: true);
+        var desfazer = Pecas.Botao("Desfazer", () =>
+        {
+            avisar($"{Boost.Desfazer(otimizador)} ajuste(s) voltaram como eram.");
+            recarregar();
+        });
+        var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        aplicar.Margin = new Thickness(0, 0, 10, 0);
+        botoes.Children.Add(aplicar);
+        botoes.Children.Add(desfazer);
+        textos.Children.Add(botoes);
+        return new Border { Style = Pecas.Estilo("CardBorder"), Padding = new Thickness(18), Margin = new Thickness(0, 10, 6, 4), Child = textos };
+    }
+}
+
+public sealed class PaginaApps : System.Windows.Controls.UserControl
+{
+    private readonly List<(AppParaInstalar App, CheckBox Caixa)> _marcas = [];
+    private readonly TextBlock _status = Pecas.Texto("Instalação pelo winget, da fonte oficial. Abre um Prompt para você acompanhar.");
+
+    public PaginaApps()
+    {
+        var tudo = new StackPanel();
+        tudo.Children.Add(Pecas.Titulo("Instalar e atualizar apps"));
+        tudo.Children.Add(_status);
+        var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var instalar = Pecas.Botao("Instalar marcados", Instalar, forte: true);
+        instalar.Margin = new Thickness(0, 0, 10, 0);
+        botoes.Children.Add(instalar);
+        botoes.Children.Add(Pecas.Botao("Atualizar todos", Atualizar));
+        tudo.Children.Add(botoes);
+
+        foreach (var grupo in Instalador.Catalogo.GroupBy(a => a.Grupo))
+        {
+            tudo.Children.Add(Pecas.Secao(grupo.Key));
+            var grade = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+            foreach (var app in grupo)
+            {
+                var caixa = new CheckBox { Content = app.Nome, Margin = new Thickness(0, 0, 0, 10), ToolTip = app.Id };
+                _marcas.Add((app, caixa));
+                grade.Children.Add(caixa);
+            }
+            tudo.Children.Add(grade);
+        }
+        Content = Pecas.Rolagem(tudo);
+    }
+
+    private void Instalar()
+    {
+        var escolhidos = _marcas.Where(m => m.Caixa.IsChecked == true).Select(m => m.App).ToList();
+        if (escolhidos.Count == 0) { _status.Text = "Marque o que quer instalar."; return; }
+        Rodar(w => Instalador.ComandoInstalar(w, escolhidos),
+              $"Instalar {escolhidos.Count} app(s)?", string.Join("\n", escolhidos.Select(a => "• " + a.Nome)), "Instalar");
+    }
+
+    private void Atualizar() =>
+        Rodar(Instalador.ComandoAtualizar, "Atualizar todos os apps?",
+              "O winget atualiza tudo o que ele reconhece. Feche os programas antes, porque alguns são reiniciados.", "Atualizar");
+
+    private void Rodar(Func<string, string> comando, string titulo, string texto, string sim)
+    {
+        if (Instalador.Winget() is not { } winget) { _status.Text = "Não achei o winget. Instale o \"Instalador de Aplicativo\" pela Microsoft Store."; return; }
+        if (!Dialogo.Perguntar(Window.GetWindow(this)!, titulo, texto, sim)) return;
+        try { Reparos.Abrir(comando(winget), precisaAdmin: false); _status.Text = "Acompanhe no Prompt que abriu."; }
+        catch (System.ComponentModel.Win32Exception e) { _status.Text = e.Message; }
+    }
+}
+
+public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
+{
+    private readonly TextBlock _status = Pecas.Texto("");
+    private readonly TextBlock _rede = Pecas.Texto("Usa o servidor público da Cloudflare. Gasta algumas centenas de MB em internet rápida.");
+    private readonly TextBlock _mouse = new() { Style = Pecas.Estilo("Big"), Text = "-- Hz" };
+    private readonly TextBlock _mouseDica = Pecas.Texto("Clique em Medir e mova o mouse sem parar, em círculos.");
+    private readonly TextBlock _monitor = Pecas.Texto("");
+    private readonly DispatcherTimer _relogio = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private HwndSource? _janela;
+    private int _eventos, _restam;
+    private long _marca;
+    private double _pico;
+
+    public PaginaFerramentas()
+    {
+        var tudo = new StackPanel();
+        tudo.Children.Add(Pecas.Titulo("Reparo e testes"));
+        tudo.Children.Add(_status);
+
+        tudo.Children.Add(Pecas.Secao("Reparo do Windows"));
+        foreach (var r in Reparos.Todos)
+        {
+            var botao = Pecas.Botao("Executar", () =>
+            {
+                try { Reparos.Abrir(r.Comando, r.PrecisaAdmin); _status.Text = $"{r.Titulo}: acompanhe no Prompt que abriu."; }
+                catch (System.ComponentModel.Win32Exception) { _status.Text = "Cancelado no pedido de administrador."; }
+            });
+            tudo.Children.Add(Pecas.Linha(r.Titulo, r.Descricao, botao));
+        }
+
+        tudo.Children.Add(Pecas.Secao("Velocidade da internet"));
+        var testar = Pecas.Botao("Testar", () => { }, forte: true);
+        testar.Click += async (_, _) =>
+        {
+            testar.IsEnabled = false;
+            try
+            {
+                _rede.Text = "Medindo download…";
+                double desce = await Velocidade.Medir(upload: false);
+                _rede.Text = "Medindo upload…";
+                double sobe = await Velocidade.Medir(upload: true);
+                var ping = await Jogos.TestarRede();
+                _rede.Text = desce == 0 && sobe == 0 ? "Não consegui falar com o servidor de teste."
+                    : $"Download {desce:0} Mbps · Upload {sobe:0} Mbps · Ping {ping.MediaMs:0} ms · perda {ping.PerdaPorcento}%";
+            }
+            finally { testar.IsEnabled = true; }
+        };
+        tudo.Children.Add(Pecas.Linha("Download, upload e ping", "", testar));
+        tudo.Children.Add(_rede);
+
+        tudo.Children.Add(Pecas.Secao("Taxa do mouse"));
+        var medir = Pecas.Botao("Medir por 5 s", MedirMouse, forte: true);
+        var cartao = new DockPanel();
+        DockPanel.SetDock(medir, Dock.Right);
+        cartao.Children.Add(medir);
+        var mouse = new StackPanel();
+        mouse.Children.Add(_mouse);
+        mouse.Children.Add(_mouseDica);
+        cartao.Children.Add(mouse);
+        tudo.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Padding = new Thickness(16), Margin = new Thickness(0, 0, 6, 6), Child = cartao });
+
+        tudo.Children.Add(Pecas.Secao("Monitor"));
+        tudo.Children.Add(Pecas.Linha("Teste UFO (testufo.com)", "Abre no navegador e mostra o movimento nos hertz da tela.",
+            Pecas.Botao("Abrir", () => Process.Start(new ProcessStartInfo(
+                System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                "https://www.testufo.com") { UseShellExecute = false })?.Dispose())));
+        tudo.Children.Add(_monitor);
+
+        Content = Pecas.Rolagem(tudo);
+        _relogio.Tick += (_, _) => AtualizarMouse();
+        Unloaded += (_, _) => PararMouse();
+    }
+
+    public void Mostrar()
+    {
+        var m = Monitores.Principal();
+        _monitor.Text = m.Atual == 0 ? "" : $"Tela principal: {m.Largura}×{m.Altura} a {m.Atual} Hz" +
+            (m.Maximo > m.Atual + 1 ? $". Ela aceita {m.Maximo} Hz: mude em Configurações > Tela > Configurações de vídeo avançadas." : " (o máximo nesta resolução).");
+    }
+
+    private void MedirMouse()
+    {
+        if (_janela != null || Window.GetWindow(this) is not { } w) return;
+        _janela = HwndSource.FromHwnd(new WindowInteropHelper(w).Handle);
+        _janela!.AddHook(Mensagem);
+        Registrar(_janela.Handle, remover: false);
+        (_eventos, _restam, _pico, _marca) = (0, 20, 0, Stopwatch.GetTimestamp());
+        _mouseDica.Text = "Mova o mouse sem parar…";
+        _relogio.Start();
+    }
+
+    // Só conta as mensagens: em 8000 Hz não dá para fazer mais que isso por evento.
+    private IntPtr Mensagem(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool tratada)
+    {
+        if (msg == 0x00FF /* WM_INPUT */) _eventos++;
+        return IntPtr.Zero;
+    }
+
+    private void AtualizarMouse()
+    {
+        double segundos = Stopwatch.GetElapsedTime(_marca).TotalSeconds;
+        _pico = Math.Max(_pico, _eventos / segundos);
+        (_eventos, _marca) = (0, Stopwatch.GetTimestamp());
+        if (_pico > 20) _mouse.Text = $"{Monitores.TaxaDoMouse(_pico)} Hz";
+        if (--_restam > 0) return;
+        PararMouse();
+        _mouseDica.Text = _pico > 20 ? $"Pico medido: {_pico:0} eventos por segundo." : "Não vi movimento. Tente de novo.";
+    }
+
+    private void PararMouse()
+    {
+        _relogio.Stop();
+        if (_janela == null) return;
+        Registrar(IntPtr.Zero, remover: true);
+        _janela.RemoveHook(Mensagem);
+        _janela = null;
+    }
+
+    private static void Registrar(IntPtr janela, bool remover)
+    {
+        var d = new[] { new Dispositivo { Pagina = 1, Uso = 2, Opcoes = remover ? 1u : 0u, Janela = janela } };
+        RegisterRawInputDevices(d, 1, (uint)Marshal.SizeOf<Dispositivo>());
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Dispositivo { public ushort Pagina, Uso; public uint Opcoes; public IntPtr Janela; }
+
+    [DllImport("user32.dll")] private static extern bool RegisterRawInputDevices(Dispositivo[] d, uint quantos, uint tamanho);
+}
