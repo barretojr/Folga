@@ -33,7 +33,7 @@ public sealed class Sensores : IDisposable
                 };
                 _pc.Open();
             }
-            if (DateTime.UtcNow - _ultimaLeitura >= TimeSpan.FromMilliseconds(900))
+            if (DateTime.UtcNow - _ultimaLeitura >= TimeSpan.FromMilliseconds(400))
             {
                 var brutas = new List<(IHardware H, ISensor S)>();
                 foreach (var h in _pc.Hardware) Percorrer(h, h, brutas);
