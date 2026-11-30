@@ -17,6 +17,7 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
     private readonly DispatcherTimer _relogio = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly System.Windows.Controls.Primitives.UniformGrid _blocos = new() { Columns = 3, Margin = new Thickness(0, 14, 0, 0) };
     private readonly Grid _todos = new();
+    private readonly CartaoGargalo _gargalo = new();
     private readonly TextBlock _status = Pecas.Texto("Detectando o hardware…");
     private readonly StackPanel _frequencias = new() { Orientation = Orientation.Horizontal };
     private readonly Button _instalar = new()
@@ -66,6 +67,7 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
             tudo.Children.Add(admin);
         }
         tudo.Children.Add(_blocos);
+        tudo.Children.Add(_gargalo);
         var expansor = new Expander { Header = "Todos os sensores", Content = _todos, Margin = new Thickness(0, 12, 0, 0) };
         expansor.Expanded += async (_, _) => await Atualizar();
         tudo.Children.Add(expansor);
@@ -114,6 +116,7 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
             var (r, tudo) = await Task.Run(app.Sensores.Ler);
             var m = Memoria.Ler();
             var fps = app.Quadros.PrimeiroPlano();
+            _gargalo.Mostrar(app);
             _blocos.Children.Clear();
             Bloco("Processador",
                 new("Temperatura", r.CpuTemp, "°C", 100), new("Uso", r.CpuUso, "%", 100),
