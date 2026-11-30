@@ -21,13 +21,22 @@
   mantenha a verificação em duas etapas. Com o app assinado, o passo seguinte é conferir também a assinatura.
 
 ## Como publicar uma versão
-1. O que for ficando pronto vai para a branch `pre-release`. Cada envio publica uma **pré-release**.
-2. Teste com **Ajustes > Receber versões de teste** ligado. Quem não ligou não recebe.
-3. Aprovado, abra um pull request de `pre-release` para a `main` e faça **merge commit**: sai a versão final
+Os três números da versão:
+
+| Número | Quando sobe | Exemplo |
+|---|---|---|
+| Primeiro | grande atualização: funções novas de peso, integração com IA | 1.4.2 → 2.0.0 |
+| Segundo | atualização pequena | 1.1.0 → 1.2.0 |
+| Terceiro | correção | 1.1.0 → 1.1.1 |
+
+1. O que for ficando pronto vai para a branch `pre-release`. Cada envio publica uma **versão de teste**
+   (soma 1 no terceiro número), que só chega a quem ligou **Ajustes > Receber versões de teste**.
+2. Aprovado, abra um pull request de `pre-release` para a `main` e faça **merge commit**. O merge não publica nada.
+3. **Actions > Publicar > Run workflow**, branch `main`, e digite a versão (ex.: `1.1.0`). Sai a versão final
    para todos, com tudo o que entrou desde a última final.
 
-A versão é a do `src/Folga/Folga.csproj`; se ela já foi publicada, o último número sobe sozinho, por isso
-as finais podem pular números. Mudanças apenas em `.md` ou `docs/` não publicam nada.
-O repositório precisa ser **público**.
+A versão digitada precisa ser maior que todas as já publicadas, inclusive as de teste.
+Mudanças apenas em `.md`, `docs/` ou `.github/` não geram versão. O repositório precisa ser **público**.
+
 ## Se uma versão sair com problema
 Não apague a tag: faça o merge da correção, que sai com um número maior. O app nunca volta para uma versão menor.

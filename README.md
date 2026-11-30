@@ -79,10 +79,11 @@ dotnet run --project src\Folga
 O app se atualiza pelas releases do GitHub. Veja [docs/atualizacao.md](docs/atualizacao.md).
 
 ## Publicar no GitHub
-- Branch `pre-release`: cada envio publica uma versão de teste, só para quem ligou **Receber versões de teste**.
-- Merge na `main`: publica a versão final para todos.
+- **Versão final:** só pelo botão, em *Actions > Publicar > Run workflow* na `main`, digitando o número (ex.: `1.1.0`).
+- **Versão de teste:** cada envio para a branch `pre-release`.
 
 Detalhes em [docs/atualizacao.md](docs/atualizacao.md).
+
 ## Code signing policy
 [Política de assinatura](docs/assinatura.md) · [Privacidade](docs/privacidade.txt)
 
