@@ -46,20 +46,35 @@ public class MeuPcTests
     }
 
     [Fact]
-    public void AjustaERestauraOValheimNoRegistro()
+    public void ReconheceAjustaERestauraUmJogoUnityPeloRegistro()
     {
-        // Uma chave descartável no lugar da do jogo: o Valheim de verdade não é tocado.
-        string chave = @"Software\FolgaTeste_" + Guid.NewGuid().ToString("N");
+        // Uma empresa inventada: nenhum jogo de verdade é tocado.
+        string empresa = "FolgaTeste_" + Guid.NewGuid().ToString("N"), chave = $@"Software\{empresa}\Jogo";
         using var caixa = new Caixa();
+        string pasta = Path.Combine(caixa.Pastas.Temp, "Jogo");
+        Directory.CreateDirectory(Path.Combine(pasta, "Jogo_Data"));
+        File.WriteAllText(Path.Combine(pasta, "Jogo_Data", "app.info"), empresa + "\nJogo");
+        var jogo = new Jogo("Steam", "Nome qualquer", pasta, null);
         try
         {
             using (var k = Registry.CurrentUser.CreateSubKey(chave))
             {
                 k.SetValue("ShadowQuality_h2692908302", 2, RegistryValueKind.DWord);
-                k.SetValue("DOF_h193444936", 1, RegistryValueKind.DWord);
                 k.SetValue("GraphicsQualityMode_h1143830910", 100, RegistryValueKind.DWord);
             }
-            var ajuste = new AjusteDeJogo(chave, MotorDeJogo.Valheim, Path.Combine(caixa.Pastas.Temp, "copias"));
+            // Só uma opção em comum não basta para presumir o que os valores significam.
+            Assert.Null(AjusteDeJogo.Localizar(jogo, caixa.Pastas.Temp, caixa.Pastas.Temp));
+
+            using (var k = Registry.CurrentUser.CreateSubKey(chave))
+            {
+                k.SetValue("ClutterQuality_h1", 0, RegistryValueKind.DWord);
+                k.SetValue("PointLightShadows_h2", 0, RegistryValueKind.DWord);
+                k.SetValue("DistantShadows_h3", 0, RegistryValueKind.DWord);
+                k.SetValue("DOF_h193444936", 1, RegistryValueKind.DWord);
+            }
+            var achado = AjusteDeJogo.Localizar(jogo, caixa.Pastas.Temp, caixa.Pastas.Temp)!;
+            Assert.Equal((MotorDeJogo.Unity, chave), (achado.Motor, achado.Arquivo));
+            var ajuste = new AjusteDeJogo(chave, MotorDeJogo.Unity, Path.Combine(caixa.Pastas.Temp, "copias"));
 
             Assert.Equal(2, ajuste.Aplicar(0));
             using (var k = Registry.CurrentUser.OpenSubKey(chave)!)
@@ -71,6 +86,6 @@ public class MeuPcTests
             using (var k = Registry.CurrentUser.OpenSubKey(chave)!)
                 Assert.Equal((2, 1), ((int)k.GetValue("ShadowQuality_h2692908302")!, (int)k.GetValue("DOF_h193444936")!));
         }
-        finally { Registry.CurrentUser.DeleteSubKeyTree(chave, throwOnMissingSubKey: false); }
+        finally { Registry.CurrentUser.DeleteSubKeyTree($@"Software\{empresa}", throwOnMissingSubKey: false); }
     }
 }

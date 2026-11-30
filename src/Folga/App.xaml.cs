@@ -128,6 +128,7 @@ public partial class App : System.Windows.Application
     public void PausarAtalhos() => _atalhos?.Limpar();
 
     /// <summary>Fecha os apps do grupo e devolve o resumo do que aconteceu de verdade.</summary>
+    /// <param name="poupar">nome da loja cujo launcher deve ficar aberto</param>
     public async Task<string> FecharGrupoAsync(bool avisar, string poupar = "")
     {
         if (_fechandoGrupo) return "Já estou fechando o grupo.";
@@ -135,17 +136,18 @@ public partial class App : System.Windows.Application
         try
         {
             var grupo = Config.Grupo.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            grupo.Remove(poupar);
             var antes = Memoria.Ler();
             var resultados = await Task.Run(async () =>
             {
-                var abertos = Agrupador.Agrupar().Apps.Where(a => grupo.Contains(a.Chave)).ToList();
+                var abertos = Agrupador.Agrupar().Apps
+                    .Where(a => grupo.Contains(a.Chave) && (poupar.Length == 0 || a.Loja?.Nome != poupar)).ToList();
                 return await Task.WhenAll(abertos.Select(a =>
                     Fechador.FecharAsync(a, Fechador.ModoDoGrupo(a), TimeSpan.FromSeconds(8))));
             });
 
             string resumo;
-            if (resultados.Length == 0) resumo = "Nada do grupo está aberto.";
+            if (grupo.Count == 0) resumo = "O grupo está vazio. Marque na aba Memória os apps que ele deve fechar.";
+            else if (resultados.Length == 0) resumo = "Nada do grupo está aberto.";
             else
             {
                 var linhas = new List<string>();

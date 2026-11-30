@@ -303,14 +303,16 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="Apps do grupo"/>
-                            <TextBlock Style="{StaticResource Apagado}" Margin="0,0,0,10" Text="Launchers e overlays são encerrados mesmo escondidos na bandeja. Os outros só são encerrados se não sobrar janela pedindo resposta. Com jogo aberto, Steam e Riot não são fechados."/>
+                            <TextBlock Style="{StaticResource Apagado}" Margin="0,0,0,10" Text="Escolha entre os apps abertos agora o que o botão e o atalho fecham. Launchers de lojas de jogos encontradas neste PC são encerrados mesmo na bandeja, mas não com um jogo delas aberto. Os outros só são encerrados se não sobrar janela pedindo resposta."/>
                             <ItemsControl x:Name="ListaGrupo">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox Content="{Binding Nome}" IsChecked="{Binding Marcado}" Width="210" Margin="0,0,0,8"/>
+                                        <CheckBox IsChecked="{Binding Marcado}" Width="210" Margin="0,0,0,8" ToolTip="{Binding Nome}">
+                                            <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis"/>
+                                        </CheckBox>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

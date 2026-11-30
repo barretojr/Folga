@@ -1,52 +1,12 @@
-// Quais apps o Folga conhece, o que ele nunca toca e como junta os processos de cada app.
+// O que o Folga nunca toca e como junta os processos de cada app, sem lista de programas conhecidos.
 using System.Diagnostics;
 
 namespace Folga.Core;
 
-/// <summary>App que o Folga conhece pelo nome: junta vários processos e sabe quando não fechar.</summary>
-public sealed record AppConhecido(
-    string Chave,
-    string Nome,
-    string[] Processos,
-    bool SegundoPlano = false,          // fica escondido na bandeja: no grupo, pode ser encerrado à força
-    string[]? Jogos = null,             // se algum destes estiver aberto, não fecha
-    bool BloqueiaComJogoSteam = false); // não fecha com jogo da Steam rodando
-
-public static class Catalogo
+public static class ProcessosProtegidos
 {
-    private static AppConhecido Escondido(string chave, string nome, params string[] processos) =>
-        new(chave, nome, processos, SegundoPlano: true);
-
-    private static AppConhecido Comum(string chave, string nome, params string[] processos) => new(chave, nome, processos);
-
-    public static readonly AppConhecido[] Apps =
-    [
-        Escondido("steam", "Steam", "steam", "steamwebhelper", "GameOverlayUI") with { BloqueiaComJogoSteam = true },
-        Escondido("riot", "Riot Client", "RiotClientServices", "Riot Client", "RiotClientUx", "RiotClientUxRender", "RiotClientCrashHandler") with
-        {
-            Jogos = ["VALORANT-Win64-Shipping", "VALORANT", "League of Legends", "LeagueClient", "LeagueClientUx", "LoR"],
-        },
-        Escondido("blitz", "Blitz", "Blitz"),
-        Escondido("nvidia-overlay", "NVIDIA Overlay", "NVIDIA Overlay"),
-        Escondido("amd-software", "AMD Software (painel e overlay)", "RadeonSoftware", "AMDRSServ"),
-        Escondido("epic", "Epic Games Launcher", "EpicGamesLauncher", "EpicWebHelper"),
-        Escondido("onedrive", "OneDrive", "OneDrive"),
-        Comum("discord", "Discord", "Discord"),
-        Comum("brave", "Brave", "brave"),
-        Comum("chrome", "Google Chrome", "chrome"),
-        Comum("edge", "Microsoft Edge", "msedge"),
-        Comum("firefox", "Firefox", "firefox"),
-        Comum("opera", "Opera / Opera GX", "opera"),
-        Comum("vscode", "VS Code", "Code"),
-        Comum("teams", "Microsoft Teams", "ms-teams", "Teams"),
-        Comum("spotify", "Spotify", "Spotify"),
-    ];
-
-    /// <summary>Grupo "fechar de uma vez" sugerido na primeira abertura.</summary>
-    public static readonly string[] GrupoPadrao = ["steam", "riot", "blitz", "nvidia-overlay"];
-
     /// <summary>O que nunca aparece na lista nem pode ser fechado, separado por motivo.</summary>
-    public static readonly HashSet<string> Protegidos = new(
+    private static readonly HashSet<string> Nomes = new(
         new[]
         {
             // Núcleo e sessão do Windows
@@ -67,8 +27,7 @@ public static class Catalogo
         },
         StringComparer.OrdinalIgnoreCase);
 
-    public static AppConhecido? PorProcesso(string nome) =>
-        Apps.FirstOrDefault(a => a.Processos.Contains(nome, StringComparer.OrdinalIgnoreCase));
+    public static bool Contem(string nome) => Nomes.Contains(nome);
 }
 
 /// <summary>Um app aberto, com todos os seus processos somados.</summary>
@@ -76,7 +35,8 @@ public sealed class AppAberto
 {
     public required string Chave { get; init; }
     public required string Nome { get; init; }
-    public AppConhecido? Conhecido { get; init; }
+    /// <summary>Preenchida quando o app é o launcher de uma loja de jogos encontrada neste PC.</summary>
+    public Loja? Loja { get; init; }
     public List<Processo> Processos { get; } = [];
     public long Privada => Processos.Sum(p => p.Privada);
     public long Reservada => Processos.Sum(p => p.Reservada);
@@ -87,40 +47,45 @@ public sealed record Agrupamento(List<AppAberto> Apps, long SistemaPrivada);
 public static class Agrupador
 {
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Descricoes = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int, long), string?> Caminhos = new();
 
     public static Agrupamento Agrupar() =>
-        Agrupar(Processos.Listar(), Process.GetCurrentProcess().SessionId, Environment.ProcessId, DescricaoDoArquivo);
+        Agrupar(Processos.Listar(), Process.GetCurrentProcess().SessionId, Environment.ProcessId, DescricaoDoArquivo,
+                CaminhoDe, Jogos.Recente());
 
     /// <summary>
     /// Soma por app o que é do usuário. O que é de outra sessão, protegido ou o próprio Folga vai para o total do sistema.
+    /// Um processo entra no app de quem o abriu quando está instalado na pasta dele.
     /// </summary>
-    public static Agrupamento Agrupar(IReadOnlyList<Processo> processos, int sessao, int proprio, Func<Processo, string?> descrever)
+    public static Agrupamento Agrupar(IReadOnlyList<Processo> processos, int sessao, int proprio, Func<Processo, string?> descrever,
+                                      Func<Processo, string?>? caminho = null, Biblioteca? biblioteca = null)
     {
+        caminho ??= _ => null;
+        biblioteca ??= Biblioteca.Vazia;
         var porId = new Dictionary<int, Processo>();
         foreach (var p in processos) porId.TryAdd(p.Id, p);
 
-        bool DoSistema(Processo p) => p.Sessao != sessao || p.Id == proprio || Catalogo.Protegidos.Contains(p.Nome);
+        bool DoSistema(Processo p) => p.Sessao != sessao || p.Id == proprio || ProcessosProtegidos.Contem(p.Nome);
 
         long sistema = 0;
         var doUsuario = new List<(Processo Processo, Processo Dono)>();
         foreach (var p in processos.Where(p => p.Id != 0))
         {
-            var dono = QuemAbriu(p, porId);
-            if (DoSistema(p) || DoSistema(dono)) sistema += p.Privada;
+            if (DoSistema(p)) { sistema += p.Privada; continue; }
+            var dono = QuemAbriu(p, porId, DoSistema, caminho, biblioteca);
+            if (DoSistema(dono)) sistema += p.Privada;
             else doUsuario.Add((p, dono));
         }
 
         var apps = new List<AppAberto>();
-        foreach (var grupo in doUsuario.GroupBy(x => Catalogo.PorProcesso(x.Dono.Nome)?.Chave ?? x.Dono.Nome.ToLowerInvariant(),
-                                                StringComparer.OrdinalIgnoreCase))
+        foreach (var grupo in doUsuario.GroupBy(x => x.Dono.Nome.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase))
         {
             var dono = grupo.First().Dono;
-            var conhecido = Catalogo.PorProcesso(dono.Nome);
             var app = new AppAberto
             {
                 Chave = grupo.Key,
-                Conhecido = conhecido,
-                Nome = conhecido?.Nome ?? (descrever(dono) is { Length: > 0 } descricao ? descricao : dono.Nome),
+                Loja = grupo.Select(x => biblioteca.DoCliente(caminho(x.Dono))).FirstOrDefault(l => l != null),
+                Nome = descrever(dono) is { Length: > 0 } descricao ? descricao : dono.Nome,
             };
             app.Processos.AddRange(grupo.Select(x => x.Processo));
             apps.Add(app);
@@ -129,26 +94,59 @@ public static class Agrupador
     }
 
     /// <summary>
-    /// A janela de navegador embutida (WebView2) conta no app que a abriu: sobe pelos pais até achar outro programa.
-    /// Um "pai" mais novo que o filho é um número de processo reaproveitado, e aí o processo fica sozinho.
+    /// Sobe pelos pais enquanto forem o mesmo programa. A janela de navegador embutida (WebView2) sempre conta no app
+    /// que a abriu. Um "pai" mais novo que o filho é um número de processo reaproveitado, e aí a subida para.
     /// </summary>
-    private static Processo QuemAbriu(Processo processo, Dictionary<int, Processo> porId)
+    private static Processo QuemAbriu(Processo processo, Dictionary<int, Processo> porId, Func<Processo, bool> doSistema,
+                                      Func<Processo, string?> caminho, Biblioteca biblioteca)
     {
         static bool Embutido(Processo p) => p.Nome.Equals("msedgewebview2", StringComparison.OrdinalIgnoreCase);
-        if (!Embutido(processo)) return processo;
 
         var visitados = new HashSet<int> { processo.Id };
         var atual = processo;
         while (porId.TryGetValue(atual.IdPai, out var pai) && pai.CriadoEm <= atual.CriadoEm && visitados.Add(pai.Id))
         {
-            if (!Embutido(pai)) return pai;
+            if (!Embutido(atual) && (doSistema(pai) || !MesmoPrograma(caminho(pai), caminho(atual), biblioteca))) break;
             atual = pai;
         }
-        return processo;
+        return Embutido(atual) ? processo : atual;
+    }
+
+    private static bool MesmoPrograma(string? pai, string? filho, Biblioteca biblioteca)
+    {
+        // Um jogo aberto pelo launcher é outro app, mesmo instalado dentro da pasta dele.
+        if (pai == null || filho == null || biblioteca.EhDeJogo(pai) != biblioteca.EhDeJogo(filho)) return false;
+        return Path.GetDirectoryName(pai) is { } pasta && !PastaDeVarios(pasta) && Protecao.Dentro(filho, pasta);
+    }
+
+    /// <summary>Pastas em que programas sem relação convivem: estar nelas não diz que dois processos são o mesmo app.</summary>
+    private static bool PastaDeVarios(string pasta)
+    {
+        if (Path.GetDirectoryName(pasta) == null) return true;
+        if (Protecao.Dentro(pasta, Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return true;
+        string perfil = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string[] comuns =
+        [
+            perfil, Path.Combine(perfil, "Downloads"), Path.GetTempPath(),
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        ];
+        return comuns.Any(c => c.Length > 0 && Path.TrimEndingDirectorySeparator(c)
+            .Equals(Path.TrimEndingDirectorySeparator(pasta), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string? CaminhoDe(Processo p)
+    {
+        if (Caminhos.Count > 4000) Caminhos.Clear();
+        return Caminhos.GetOrAdd((p.Id, p.CriadoEm), chave => Processos.Caminho(chave.Item1));
     }
 
     private static string? DescricaoDoArquivo(Processo p) =>
-        Processos.Caminho(p.Id) is not { } caminho ? null : Descricoes.GetOrAdd(caminho, c =>
+        CaminhoDe(p) is not { } caminho ? null : Descricoes.GetOrAdd(caminho, c =>
         {
             try { return FileVersionInfo.GetVersionInfo(c).FileDescription?.Trim() ?? ""; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return ""; }

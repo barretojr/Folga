@@ -16,38 +16,42 @@ public sealed record Fechamento(string Nome, Desfecho Desfecho, string? Motivo =
 
 public static class Fechador
 {
-    /// <summary>Nome do jogo aberto que impede fechar este app, ou null se pode fechar.</summary>
-    public static string? JogoAberto(AppConhecido? app, IReadOnlyList<Processo> processos, Func<int, string?> caminho)
+    /// <summary>Nome do jogo aberto que impede fechar o launcher desta loja, ou null se pode fechar.</summary>
+    /// <param name="executaveis">usado quando o Windows (ou um anti-cheat) não informa o caminho do processo</param>
+    public static string? JogoAberto(Loja? loja, IReadOnlyList<Processo> processos, Func<int, string?> caminho,
+                                     Biblioteca biblioteca, Func<Jogo, IEnumerable<string>>? executaveis = null)
     {
-        if (app == null) return null;
-        if (app.Jogos != null)
+        if (loja == null) return null;
+        var jogos = biblioteca.Jogos.Where(j => j.Loja == loja.Nome).ToList();
+        var pastas = jogos.Select(j => j.Pasta).Concat(loja.PastasDeJogos).ToList();
+        HashSet<string>? nomes = null;
+        foreach (var p in processos)
         {
-            var jogo = processos.FirstOrDefault(p => app.Jogos.Contains(p.Nome, StringComparer.OrdinalIgnoreCase));
-            if (jogo != null) return jogo.Nome;
+            if (caminho(p.Id) is { } onde)
+            {
+                if (pastas.Any(pasta => Protecao.Dentro(onde, pasta))) return p.Nome;
+            }
+            else if ((nomes ??= jogos.SelectMany(executaveis ?? Jogos.Executaveis).ToHashSet(StringComparer.OrdinalIgnoreCase))
+                     .Contains(p.Nome)) return p.Nome;
         }
-        if (app.BloqueiaComJogoSteam)
-            foreach (var p in processos)
-                if (!app.Processos.Contains(p.Nome, StringComparer.OrdinalIgnoreCase) &&
-                    caminho(p.Id)?.Contains(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase) == true)
-                    return p.Nome;
         return null;
     }
 
-    /// <summary>Como o grupo de um atalho fecha cada app: launchers escondidos podem ser forçados.</summary>
-    public static Forcar ModoDoGrupo(AppAberto app) => app.Conhecido?.SegundoPlano == true ? Forcar.Sempre : Forcar.SemJanela;
+    /// <summary>Como o grupo fecha cada app: um launcher pode ser forçado; os outros, só se não houver janela esperando.</summary>
+    public static Forcar ModoDoGrupo(AppAberto app) => app.Loja != null ? Forcar.Sempre : Forcar.SemJanela;
 
     public static async Task<Fechamento> FecharAsync(AppAberto app, Forcar forcar, TimeSpan espera, CancellationToken ct = default)
     {
         var agora = Processos.Listar();
-        if (JogoAberto(app.Conhecido, agora, Processos.Caminho) is { } jogo)
+        if (app.Loja != null && JogoAberto(app.Loja, agora, Processos.Caminho, Jogos.Ler()) is { } jogo)
             return new Fechamento(app.Nome, Desfecho.BloqueadoPorJogo, $"jogo aberto ({jogo})");
 
         if (Restantes(app, agora).Count == 0) return new Fechamento(app.Nome, Desfecho.Fechado);
 
-        if (!PedirDesligamentoSteam(app, agora)) PedirParaFechar(Restantes(app, agora));
+        if (!PedirParaSair(app)) PedirParaFechar(Restantes(app, agora));
         var sobra = await Esperar(app, espera, ct);
 
-        bool podeForcar = forcar == Forcar.Sempre || (forcar == Forcar.SemJanela && JanelasVisiveis(Ids(sobra)).Count == 0);
+        bool podeForcar = forcar == Forcar.Sempre || (forcar == Forcar.SemJanela && !AlguemEsperaResposta(Ids(sobra)));
         if (sobra.Count > 0 && podeForcar)
         {
             foreach (var p in sobra) Encerrar(p);
@@ -57,7 +61,7 @@ public static class Fechador
         return sobra.Count == 0
             ? new Fechamento(app.Nome, Desfecho.Fechado)
             : new Fechamento(app.Nome, Desfecho.ContinuaAberto,
-                             JanelasVisiveis(Ids(sobra)).Count > 0 ? "pode estar pedindo confirmação" : "não quis fechar");
+                             AlguemEsperaResposta(Ids(sobra)) ? "pode estar pedindo confirmação" : "não quis fechar");
     }
 
     private static HashSet<int> Ids(IEnumerable<Processo> ps) => ps.Select(p => p.Id).ToHashSet();
@@ -66,11 +70,10 @@ public static class Fechador
     private static List<Processo> Restantes(AppAberto app, IReadOnlyList<Processo> agora)
     {
         var originais = app.Processos.Select(p => (p.Id, p.CriadoEm)).ToHashSet();
-        var nomes = app.Conhecido?.Processos ?? [app.Chave];
         int sessao = app.Processos.Count > 0 ? app.Processos[0].Sessao : -1;
-        return agora.Where(p => p.Id > 4 && p.Id != Environment.ProcessId && !Catalogo.Protegidos.Contains(p.Nome) &&
+        return agora.Where(p => p.Id > 4 && p.Id != Environment.ProcessId && !ProcessosProtegidos.Contem(p.Nome) &&
                                 (originais.Contains((p.Id, p.CriadoEm)) ||
-                                 (p.Sessao == sessao && nomes.Contains(p.Nome, StringComparer.OrdinalIgnoreCase))))
+                                 (p.Sessao == sessao && p.Nome.Equals(app.Chave, StringComparison.OrdinalIgnoreCase))))
                     .ToList();
     }
 
@@ -85,15 +88,14 @@ public static class Fechador
         }
     }
 
-    /// <summary>A Steam tem um desligamento próprio, mais limpo que fechar a janela.</summary>
-    private static bool PedirDesligamentoSteam(AppAberto app, IReadOnlyList<Processo> agora)
+    /// <summary>Alguns launchers têm um comando próprio de saída, mais limpo que fechar a janela.</summary>
+    private static bool PedirParaSair(AppAberto app)
     {
-        // Como administrador não se executa nada a partir do caminho de um processo: um programa qualquer
-        // chamado steam.exe ganharia os mesmos poderes. Nesse caso fecha pela janela, como os outros.
-        if (app.Chave != "steam" || Environment.IsPrivilegedProcess) return false;
-        var steam = agora.FirstOrDefault(p => p.Nome.Equals("steam", StringComparison.OrdinalIgnoreCase));
-        if (steam == null || Processos.Caminho(steam.Id) is not { } exe) return false;
-        try { Process.Start(new ProcessStartInfo(exe, "-shutdown") { UseShellExecute = false })?.Dispose(); return true; }
+        // Como administrador não se executa o programa de uma pasta que o usuário comum pode alterar:
+        // ele ganharia os mesmos poderes. Nesse caso fecha pela janela, como os outros.
+        if (app.Loja is not { Executavel: { } exe, ArgumentoDeSaida: { } argumento } || Environment.IsPrivilegedProcess) return false;
+        if (!app.Processos.Any(p => string.Equals(Processos.Caminho(p.Id), exe, StringComparison.OrdinalIgnoreCase))) return false;
+        try { Process.Start(new ProcessStartInfo(exe, argumento) { UseShellExecute = false })?.Dispose(); return true; }
         catch { return false; }
     }
 
@@ -108,6 +110,20 @@ public static class Fechador
         if (!Processos.Listar().Any(p => p.Id == alvo.Id && p.CriadoEm == alvo.CriadoEm)) return;
         try { using var p = Process.GetProcessById(alvo.Id); p.Kill(); }
         catch { /* já saiu, ou é de administrador: aparece como "continua aberto" */ }
+    }
+
+    /// <summary>
+    /// Há janela que possa estar perguntando algo? Camadas que deixam o clique passar, e as de ferramenta que nunca
+    /// recebem foco, são overlays: não esperam resposta de ninguém.
+    /// </summary>
+    private static bool AlguemEsperaResposta(HashSet<int> ids)
+    {
+        const long Transparente = 0x20, Ferramenta = 0x80, SemFoco = 0x08000000;
+        return JanelasVisiveis(ids).Any(h =>
+        {
+            long estilo = GetWindowLongPtr(h, -20 /* GWL_EXSTYLE */);
+            return (estilo & Transparente) == 0 && (estilo & (Ferramenta | SemFoco)) != (Ferramenta | SemFoco);
+        });
     }
 
     private static List<IntPtr> JanelasVisiveis(HashSet<int> ids)
@@ -127,6 +143,7 @@ public static class Fechador
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, nint p);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out int id);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern nint GetWindowLongPtr(IntPtr h, int indice);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextLength(IntPtr h);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, nint w, nint l);
 }
