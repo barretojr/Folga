@@ -18,6 +18,8 @@ public sealed class Config
     public string DriverAvisado { get; set; } = "";
     /// <summary>Consultar sozinho se há versão nova do Folga e do driver. Veja docs/privacidade.txt.</summary>
     public bool UsarInternet { get; set; } = true;
+    /// <summary>Também atualizar para as pré-releases (branch pre-release).</summary>
+    public bool ReceberTestes { get; set; }
     public bool AtualizarAoAbrir { get; set; } = true;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";

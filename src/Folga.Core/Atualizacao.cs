@@ -26,31 +26,31 @@ public static class Atualizacao
     }
 
     /// <returns>null quando a versão atual é a mais nova</returns>
-    public static async Task<Novidade?> Procurar(HttpClient cliente, Version atual, CancellationToken ct = default) =>
-        Interpretar(await cliente.GetStringAsync(Releases, ct), atual);
+    public static async Task<Novidade?> Procurar(HttpClient cliente, Version atual, bool testes = false, CancellationToken ct = default) =>
+        Interpretar(await cliente.GetStringAsync(Releases, ct), atual, testes);
 
-    public static Novidade? Interpretar(string json, Version atual)
+    public static Novidade? Interpretar(string json, Version atual, bool testes = false)
     {
         using var doc = JsonDocument.Parse(json);
         var raiz = doc.RootElement;
-        if (raiz.ValueKind != JsonValueKind.Array) return InterpretarItem(raiz, atual);
+        if (raiz.ValueKind != JsonValueKind.Array) return InterpretarItem(raiz, atual, testes);
 
         Novidade? melhor = null;
         foreach (var item in raiz.EnumerateArray())
         {
-            var candidata = InterpretarItem(item, atual);
+            var candidata = InterpretarItem(item, atual, testes);
             if (candidata != null && (melhor == null || candidata.Versao > melhor.Versao))
                 melhor = candidata;
         }
         return melhor;
     }
 
-    private static Novidade? InterpretarItem(JsonElement raiz, Version atual)
+    private static Novidade? InterpretarItem(JsonElement raiz, Version atual, bool testes)
     {
         if (raiz.ValueKind != JsonValueKind.Object) return null;
         if (raiz.TryGetProperty("draft", out var rascunho) && rascunho.ValueKind == JsonValueKind.True) return null;
-        // Antes da 1.0.0 todas as versões são pré-release; a partir da 1.0.0 só avisa de versões finais.
-        if (atual.Major >= 1 && raiz.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True)
+        // Antes da 1.0.0 todas as versões são pré-release; a partir da 1.0.0 só avisa de versões finais, a não ser que a pessoa peça as de teste.
+        if (!testes && atual.Major >= 1 && raiz.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True)
             return null;
 
         string tag = raiz.GetProperty("tag_name").GetString() ?? "";

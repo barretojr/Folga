@@ -43,6 +43,15 @@ public class AtualizacaoTests
     }
 
     [Fact]
+    public void SoQuemPedeRecebeVersaoDeTesteDepoisDa1_0_0()
+    {
+        string lista = "[" + Release("v1.0.3", prerelease: true) + "]";
+
+        Assert.Null(Atualizacao.Interpretar(lista, new Version(1, 0, 2)));
+        Assert.Equal(new Version(1, 0, 3), Atualizacao.Interpretar(lista, new Version(1, 0, 2), testes: true)!.Versao);
+    }
+
+    [Fact]
     public void RecusaArquivoDeForaDoRepositorio()
     {
         var nova = Atualizacao.Interpretar(Release("v0.7.0", "https://exemplo.invalid/"), new Version(0, 6, 0));
