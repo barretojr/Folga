@@ -1,5 +1,5 @@
 ﻿# Gera em release\ a versão portátil (um .exe, sem administrador), o instalador (com administrador),
-# o código-fonte e um zip para amigos. Precisa do .NET 8 SDK e do Inno Setup 6.
+# o código-fonte e um zip para amigos. Precisa do .NET 10 SDK e do Inno Setup 6.
 param(
     [string]$Saida = (Join-Path $PSScriptRoot 'release'),
     [string]$Versao,
