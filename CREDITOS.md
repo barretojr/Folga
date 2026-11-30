@@ -1,5 +1,7 @@
 # Créditos e licenças
 
+Folga é criado por **barretojr** — https://github.com/barretojr/Folga
+
 O Folga é distribuído sob a **GPL-3.0** (arquivo `LICENSE`). Ele junta trabalho de outros projetos:
 
 ## MangoDisk — GPL-3.0-only
@@ -13,7 +15,7 @@ O Folga é distribuído sob a **GPL-3.0** (arquivo `LICENSE`). Ele junta trabalh
 ## ResetExplode — MIT
 https://github.com/GustavoReset/ResetExplode (commit `d5df989fac07141c17aaa3262bddab2ac196cd29`)
 
-- `src/Folga/Theme.xaml`: tema, sem alteração.
+- `src/Folga/Theme.xaml`: reescrito com a identidade do Folga; alguns controles partiram do tema original.
 - `src/Folga.Core/Inicializacao.cs`: adaptado de `StartupManager.cs`.
 - Lista de processos protegidos e a ideia do mapa de unidades: de `Optimizer.cs` e `DriveMap.cs`.
 

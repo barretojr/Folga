@@ -40,6 +40,8 @@ public partial class App
     {
         switch (metodo, caminho)
         {
+            case ("GET", "/tecla") when valor.StartsWith("app:", StringComparison.Ordinal) && int.TryParse(valor[4..], out int posicao):
+                return JsonSerializer.Serialize(await Task.Run(() => Teclas.DesenharApp(posicao)));
             case ("GET", "/tecla"):
                 var imagem = await Task.Run(() => Teclas.Desenhar(valor, this));
                 return imagem == null ? null : JsonSerializer.Serialize(new { png = imagem });

@@ -15,9 +15,9 @@ internal static class Pecas
     public static Style Estilo(string chave) => (Style)System.Windows.Application.Current.FindResource(chave);
     public static Brush Cor(string chave) => (Brush)System.Windows.Application.Current.FindResource(chave);
 
-    public static TextBlock Titulo(string t) => new() { Text = t, FontSize = 22, FontWeight = FontWeights.SemiBold };
+    public static TextBlock Titulo(string t) => new() { Text = t, Style = Estilo("Titulo") };
     public static TextBlock Texto(string t) => new() { Text = t, Style = Estilo("Apagado") };
-    public static TextBlock Secao(string t) => new() { Text = t.ToUpperInvariant(), Style = Estilo("Label"), Margin = new Thickness(2, 14, 0, 8) };
+    public static TextBlock Secao(string t) => new() { Text = t, Style = Estilo("Label"), Margin = new Thickness(0, 20, 0, 4) };
 
     public static Button Botao(string t, Action acao, bool forte = false)
     {
@@ -26,7 +26,7 @@ internal static class Pecas
         return b;
     }
 
-    /// <summary>Cartão com título, explicação e um controle à direita.</summary>
+    /// <summary>Linha com título, explicação e um controle à direita, separada da próxima por um fio.</summary>
     public static Border Linha(string titulo, string detalhe, UIElement direita, UIElement? esquerda = null)
     {
         var painel = new DockPanel();
@@ -39,8 +39,8 @@ internal static class Pecas
         painel.Children.Add(textos);
         return new Border
         {
-            Child = painel, Background = Cor("Panel"), BorderBrush = Cor("Line"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 6, 6),
+            Child = painel, BorderBrush = Cor("Line"), BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(0, 10, 0, 10), Margin = new Thickness(0, 0, 12, 0),
         };
     }
 
@@ -50,7 +50,7 @@ internal static class Pecas
 public sealed class PaginaSensores : System.Windows.Controls.UserControl
 {
     private readonly DispatcherTimer _relogio = new() { Interval = TimeSpan.FromSeconds(2) };
-    private readonly System.Windows.Controls.Primitives.UniformGrid _cartoes = new() { Columns = 4 };
+    private readonly System.Windows.Controls.Primitives.UniformGrid _blocos = new() { Columns = 3, Margin = new Thickness(0, 14, 0, 0) };
     private readonly StackPanel _lista = new();
     private readonly TextBlock _status = Pecas.Texto("Detectando o hardware…");
     private App? _app;
@@ -61,7 +61,14 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
         var tudo = new StackPanel();
         tudo.Children.Add(Pecas.Titulo("Sensores do PC"));
         tudo.Children.Add(_status);
-        tudo.Children.Add(_cartoes);
+        if (!Environment.IsPrivilegedProcess)
+        {
+            var admin = Pecas.Botao("Reabrir como administrador", () => _app?.ReabrirComoAdministrador(), forte: true);
+            admin.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+            admin.Margin = new Thickness(0, 10, 0, 0);
+            tudo.Children.Add(admin);
+        }
+        tudo.Children.Add(_blocos);
         tudo.Children.Add(new Expander { Header = "Todos os sensores", Foreground = Pecas.Cor("Fg"), Content = _lista, Margin = new Thickness(0, 12, 0, 0) });
         Content = Pecas.Rolagem(tudo);
         _relogio.Tick += async (_, _) => await Atualizar();
@@ -86,27 +93,26 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
             var (r, tudo) = await Task.Run(app.Sensores.Ler);
             var m = Memoria.Ler();
             var fps = app.Quadros.PrimeiroPlano();
-            _cartoes.Children.Clear();
-            Cartao("CPU TEMPERATURA", r.CpuTemp, "°C", 100);
-            Cartao("CPU USO", r.CpuUso, "%", 100);
-            Cartao("CPU CONSUMO", r.CpuWatts, " W", 150);
-            Cartao("CPU CLOCK", r.CpuMhz, " MHz", 6000);
-            Cartao("GPU TEMPERATURA", r.GpuTemp, "°C", 100);
-            Cartao("GPU USO", r.GpuUso, "%", 100);
-            Cartao("GPU CONSUMO", r.GpuWatts, " W", 250);
-            Cartao("VRAM", r.VramUsadaMb / 1024, " GB", (r.VramTotalMb ?? 8192) / 1024, "0.0");
-            Cartao("RAM", (float)(m.FracaoUso * 100), "%", 100);
-            Cartao("DISCO", r.DiscoTemp, "°C", 80);
-            Cartao("VENTOINHA", r.FanRpm, " RPM", 3000);
-            Cartao("FPS", fps == null ? null : (float)fps.Atual, "", 240);
-            _status.Text = r.CpuTemp == null && !Environment.IsPrivilegedProcess
-                ? "Temperatura e consumo da CPU e o FPS só aparecem como administrador (versão instalada)."
+            _blocos.Children.Clear();
+            Bloco("Processador",
+                new("Temperatura", r.CpuTemp, "°C", 100), new("Uso", r.CpuUso, "%", 100),
+                new("Consumo", r.CpuWatts, " W", 150), new("Clock", r.CpuMhz, " MHz", 6000));
+            Bloco("Placa de vídeo",
+                new("Temperatura", r.GpuTemp, "°C", 100), new("Uso", r.GpuUso, "%", 100),
+                new("Consumo", r.GpuWatts, " W", 250), new("VRAM", r.VramUsadaMb / 1024, " GB", (r.VramTotalMb ?? 8192) / 1024, "0.0"));
+            Bloco("Sistema",
+                new("RAM em uso", (float)(m.FracaoUso * 100), "%", 100), new("Disco", r.DiscoTemp, "°C", 80),
+                new("Ventoinha", r.FanRpm, " RPM", 3000), new("FPS", fps == null ? null : (float)fps.Atual, "", 240));
+            _status.Text = !Environment.IsPrivilegedProcess
+                ? "Sem permissão de administrador o Windows não deixa ler temperatura, consumo e clock da CPU, ventoinha, disco e FPS. A versão instalada já abre assim."
                 : r.CpuTemp == null ? "Sem temperatura da CPU: instale o driver PawnIO (winget install namazso.PawnIO)."
                 : $"{tudo.Count} sensores, atualizando a cada 2 s.";
             if (_lista.IsVisible)
             {
                 _lista.Children.Clear();
-                foreach (var g in tudo.GroupBy(l => l.Hardware))
+                // Sem administrador a CPU devolve zeros e valores inventados: melhor não mostrar.
+                var confiaveis = Environment.IsPrivilegedProcess ? tudo : tudo.Where(l => l.Valor != 0 && l.Tipo != "Voltage").ToList();
+                foreach (var g in confiaveis.GroupBy(l => l.Hardware))
                 {
                     _lista.Children.Add(Pecas.Secao(g.Key));
                     _lista.Children.Add(Pecas.Texto(string.Join("\n", g.Select(l => $"{l.Tipo}  ·  {l.Nome}: {l.Valor:0.#}"))));
@@ -117,19 +123,41 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
         finally { _lendo = false; }
     }
 
-    private void Cartao(string rotulo, float? valor, string unidade, float maximo, string formato = "0")
+    private sealed record Medida(string Rotulo, float? Valor, string Unidade, float Maximo, string Formato = "0");
+
+    /// <summary>A primeira medida aparece grande; as outras, uma por linha.</summary>
+    private void Bloco(string titulo, params Medida[] medidas)
     {
         var p = new StackPanel();
-        p.Children.Add(new TextBlock { Text = rotulo, Style = Pecas.Estilo("Label") });
-        p.Children.Add(new TextBlock { Text = valor is { } v ? v.ToString(formato) + unidade : "--", Style = Pecas.Estilo("Big") });
-        p.Children.Add(new System.Windows.Controls.ProgressBar
+        p.Children.Add(new TextBlock { Text = titulo, Style = Pecas.Estilo("Label") });
+        for (int i = 0; i < medidas.Length; i++)
         {
-            Style = Pecas.Estilo("Barra"), Value = Math.Clamp((valor ?? 0) / Math.Max(1, maximo), 0, 1), Margin = new Thickness(0, 10, 0, 0),
-        });
-        _cartoes.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Padding = new Thickness(14), Margin = new Thickness(0, 10, 10, 0), Child = p });
+            var m = medidas[i];
+            bool bloqueado = m.Valor == null && !Environment.IsPrivilegedProcess;
+            var valor = new TextBlock
+            {
+                Text = m.Valor is { } v ? v.ToString(m.Formato) + m.Unidade : bloqueado ? "só admin" : "--",
+                Foreground = Pecas.Cor(m.Valor == null ? "Faint" : "Fg"),
+                FontFamily = (FontFamily)System.Windows.Application.Current.FindResource("Titulos"),
+                FontSize = i == 0 ? 34 : 14, FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Bottom,
+            };
+            var rotulo = Pecas.Texto(m.Rotulo);
+            rotulo.VerticalAlignment = VerticalAlignment.Bottom;
+            rotulo.Margin = new Thickness(0, 0, 0, i == 0 ? 7 : 1);
+            var linha = new DockPanel { Margin = new Thickness(0, i == 0 ? 0 : 14, 0, 6) };
+            DockPanel.SetDock(valor, Dock.Right);
+            linha.Children.Add(valor);
+            linha.Children.Add(rotulo);
+            p.Children.Add(linha);
+            p.Children.Add(new System.Windows.Controls.ProgressBar
+            {
+                Style = Pecas.Estilo("Barra"), Value = Math.Clamp((m.Valor ?? 0) / Math.Max(1, m.Maximo), 0, 1),
+            });
+        }
+        _blocos.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 0, 12, 0), Child = p });
     }
 }
-
 public sealed class PaginaJogos : System.Windows.Controls.UserControl
 {
     private readonly StackPanel _lista = new();

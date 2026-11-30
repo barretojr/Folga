@@ -19,6 +19,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         IniciarMemoria();
         IniciarAjustes();
+        _app.AtualizacaoMudou += MostrarNovidade;
+        MostrarNovidade();
 
         SourceInitialized += (_, _) =>
         {
@@ -31,6 +33,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _relogio.Stop();
+            _app.AtualizacaoMudou -= MostrarNovidade;
             _ctsLimpeza?.Cancel();
             _ctsEspaco?.Cancel();
             // Solta as listas grandes mesmo que algo ainda segure a janela.
@@ -68,6 +71,17 @@ public partial class MainWindow : Window
 
         static Visibility Ver(System.Windows.Controls.RadioButton aba) =>
             aba.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Perfil_Click(object sender, RoutedEventArgs e) => AbrirNoNavegador("https://github.com/barretojr");
+
+    private void Repositorio_Click(object sender, RoutedEventArgs e) => AbrirNoNavegador("https://github.com/barretojr/Folga");
+
+    /// <summary>Pelo Explorer, para o navegador não herdar a permissão de administrador.</summary>
+    private static void AbrirNoNavegador(string endereco)
+    {
+        string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        Process.Start(new ProcessStartInfo(explorer, endereco) { UseShellExecute = false })?.Dispose();
     }
 
     private bool Confirmar(string titulo, string texto, string sim) => Dialogo.Perguntar(this, titulo, texto, sim);

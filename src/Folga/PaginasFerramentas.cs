@@ -41,7 +41,7 @@ internal static class CartaoBoost
         botoes.Children.Add(aplicar);
         botoes.Children.Add(desfazer);
         textos.Children.Add(botoes);
-        return new Border { Style = Pecas.Estilo("CardBorder"), Padding = new Thickness(18), Margin = new Thickness(0, 10, 6, 4), Child = textos };
+        return new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 14, 12, 0), Child = textos };
     }
 }
 
@@ -60,19 +60,24 @@ public sealed class PaginaApps : System.Windows.Controls.UserControl
         instalar.Margin = new Thickness(0, 0, 10, 0);
         botoes.Children.Add(instalar);
         botoes.Children.Add(Pecas.Botao("Atualizar todos", Atualizar));
+        botoes.Margin = new Thickness(0, 10, 0, 14);
         tudo.Children.Add(botoes);
+        tudo.Margin = new Thickness(0, 0, 12, 0);
 
+        // Um cartão por categoria, no mesmo formato da tela de Ajustes.
         foreach (var grupo in Instalador.Catalogo.GroupBy(a => a.Grupo))
         {
-            tudo.Children.Add(Pecas.Secao(grupo.Key));
-            var grade = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+            var cartao = new StackPanel();
+            cartao.Children.Add(new TextBlock { Text = grupo.Key, Style = Pecas.Estilo("Label") });
+            var grade = new WrapPanel();
             foreach (var app in grupo)
             {
-                var caixa = new CheckBox { Content = app.Nome, Margin = new Thickness(0, 0, 0, 10), ToolTip = app.Id };
+                var caixa = new CheckBox { Content = app.Nome, Width = 210, Margin = new Thickness(0, 0, 0, 8), ToolTip = app.Id };
                 _marcas.Add((app, caixa));
                 grade.Children.Add(caixa);
             }
-            tudo.Children.Add(grade);
+            cartao.Children.Add(grade);
+            tudo.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 0, 0, 12), Child = cartao });
         }
         Content = Pecas.Rolagem(tudo);
     }
@@ -157,7 +162,7 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
         mouse.Children.Add(_mouse);
         mouse.Children.Add(_mouseDica);
         cartao.Children.Add(mouse);
-        tudo.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Padding = new Thickness(16), Margin = new Thickness(0, 0, 6, 6), Child = cartao });
+        tudo.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 4, 12, 0), Child = cartao });
 
         tudo.Children.Add(Pecas.Secao("Monitor"));
         tudo.Children.Add(Pecas.Linha("Teste UFO (testufo.com)", "Abre no navegador e mostra o movimento nos hertz da tela.",

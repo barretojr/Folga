@@ -1,4 +1,4 @@
-﻿; Instalador do Folga (Inno Setup 6). Chamado pelo publicar.ps1, que informa Versao, Origem e Saida.
+; Instalador do Folga (Inno Setup 6). Chamado pelo publicar.ps1, que informa Versao, Origem e Saida.
 #ifndef Versao
   #error Use o publicar.ps1
 #endif
@@ -6,6 +6,9 @@
 [Setup]
 AppId={{7C1B2C55-3B7A-4E6E-9C0E-5F0A1D9B6A41}
 AppName=Folga
+AppPublisher=barretojr
+AppPublisherURL=https://github.com/barretojr
+AppSupportURL=https://github.com/barretojr/Folga
 AppVersion={#Versao}
 AppVerName=Folga {#Versao}
 ; O Folga instalado roda como administrador: só pode ficar onde um programa comum não grava.
@@ -46,6 +49,23 @@ Name: "{autodesktop}\Folga"; Filename: "{app}\Folga.exe"; Tasks: areadetrabalho
 [Run]
 ; runascurrentuser: aproveita a permissão que o instalador já tem, sem perguntar de novo.
 Filename: "{app}\Folga.exe"; Description: "{cm:LaunchProgram,Folga}"; Flags: nowait postinstall skipifsilent runascurrentuser
+
+; Atualização feita pelo próprio Folga (instalação silenciosa): reabre como estava.
+Filename: "{app}\Folga.exe"; Flags: nowait runascurrentuser; Check: Pedido('/REABRIR')
+Filename: "{app}\Folga.exe"; Parameters: "--tray"; Flags: nowait runascurrentuser; Check: Pedido('/REABRIRNABANDEJA')
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\atualizacao"
+
+[Code]
+function Pedido(Opcao: String): Boolean;
+var I: Integer;
+begin
+  Result := False;
+  if WizardSilent then
+    for I := 1 to ParamCount do
+      if CompareText(ParamStr(I), Opcao) = 0 then Result := True;
+end;
 
 [UninstallRun]
 ; Remove a tarefa de "abrir com o Windows", se tiver sido criada. As preferências em %AppData%\Folga ficam.

@@ -32,7 +32,7 @@ public static class Dialogo
         {
             Owner = dono, Title = "Folga", Width = 460, SizeToContent = SizeToContent.Height,
             WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
-            ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, FontFamily = new FontFamily("Segoe UI"),
+            ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, FontFamily = (FontFamily)System.Windows.Application.Current.FindResource("Texto"),
             Foreground = C("Fg"),
             WindowStartupLocation = dono == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
         };
@@ -49,11 +49,6 @@ public static class Dialogo
         botoes.Children.Add(confirmar);
 
         var corpo = new StackPanel();
-        corpo.Children.Add(new Border
-        {
-            Width = 44, Height = 4, CornerRadius = new CornerRadius(2), Background = C("DestaqueForte"),
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 14),
-        });
         corpo.Children.Add(new TextBlock { Text = titulo, FontSize = 20, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         corpo.Children.Add(new ScrollViewer
         {
@@ -65,7 +60,7 @@ public static class Dialogo
         var moldura = new Border
         {
             Background = C("Card"), BorderBrush = C("LineStrong"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(18), Padding = new Thickness(26), Child = corpo,
+            CornerRadius = new CornerRadius(10), Padding = new Thickness(24), Child = corpo,
         };
         moldura.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) janela.DragMove(); };
         janela.Content = moldura;

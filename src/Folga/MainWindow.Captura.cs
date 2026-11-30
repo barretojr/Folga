@@ -82,6 +82,16 @@ public partial class MainWindow
             teclas.Measure(new System.Windows.Size(900, 600));
             teclas.Arrange(new Rect(teclas.DesiredSize));
             Salvar(teclas, "8-teclas");
+
+            AbaAjustes.IsChecked = true;
+            await Task.Delay(500);
+            Foto("11-ajustes");
+            PagAjustes.ScrollToEnd();
+            await Task.Delay(300);
+            Foto("13-sobre");
+            AbaEspaco.IsChecked = true;
+            await Task.Delay(500);
+            Foto("12-espaco");
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(destino, "erro.txt"), e.ToString()); }
         finally { System.Windows.Application.Current.Shutdown(); }

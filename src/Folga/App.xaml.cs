@@ -56,6 +56,7 @@ public partial class App : System.Windows.Application
         Vigiar();
 
         if (!e.Args.Contains("--tray")) MostrarPainel();
+        IniciarAtualizacao(e.Args.Contains("--tray"));
     }
 
     private bool SouAPrimeira()
@@ -224,6 +225,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         _relogio?.Stop();
+        _procura?.Stop();
         DesligarServicos();
         _atalhos?.Dispose();
         _bandeja?.Dispose();

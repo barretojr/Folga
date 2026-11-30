@@ -8,6 +8,9 @@ namespace Folga;
 /// <summary>Imagem devolvida ao apertar e por quantos segundos ela fica na tecla.</summary>
 public sealed record Aperto(string png, int segundos);
 
+/// <summary>Tecla de um app aberto; alvo é a chave que o aperto devolve, para fechar o mesmo app que aparecia.</summary>
+public sealed record TeclaDeApp(string png, string? alvo);
+
 public static partial class Teclas
 {
     private static readonly Dictionary<string, DateTime> Pedidos = [];
@@ -39,7 +42,7 @@ public static partial class Teclas
                 using var direita = new StringFormat { Alignment = StringAlignment.Far };
                 g.DrawString(d.Name.TrimEnd('\\'), fonte, claro, 14, y);
                 g.DrawString($"{Uso(d) * 100:0}%", fonte, claro, new RectangleF(60, y, 122, 34), direita);
-                using var trilha = new SolidBrush(Color.FromArgb(35, 42, 63));
+                using var trilha = new SolidBrush(Color.FromArgb(38, 43, 41));
                 using var cheio = new SolidBrush(CorDe(Uso(d)));
                 float barra = y + (n > 3 ? 28 : 36);
                 g.FillRectangle(trilha, 18, barra, 160, 9);
@@ -48,34 +51,72 @@ public static partial class Teclas
         });
     }
 
+    private static (DateTime Quando, List<AppAberto> Apps) _abertos;
+
+    private static string Curto(string nome) => nome.Length > 12 ? nome[..11] + "…" : nome;
+
+    /// <summary>O app que está na posição n (a partir de 1) entre os que mais usam RAM.</summary>
+    public static TeclaDeApp DesenharApp(int n)
+    {
+        List<AppAberto> apps;
+        lock (Pedidos)
+        {
+            // Uma leitura serve para todas as teclas da mesma atualização.
+            if (DateTime.UtcNow - _abertos.Quando > TimeSpan.FromSeconds(1.5)) _abertos = (DateTime.UtcNow, Agrupador.Agrupar().Apps);
+            apps = _abertos.Apps;
+        }
+        if (n < 1 || n > apps.Count) return new TeclaDeApp(Vazia(), null);
+        var a = apps[n - 1];
+        return new TeclaDeApp(Imagem(Curto(a.Nome), Formato.Bytes(a.Privada), "fechar",
+                                     (double)a.Privada / Math.Max(1, apps[0].Privada), Color.FromArgb(116, 217, 159)), a.Chave);
+    }
+
     /// <summary>
     /// RAM e Limpar pedem um segundo aperto em até 5 s: um toque sem querer não fecha nem apaga nada.
     /// As demais teclas abrem o painel do Folga.
     /// </summary>
     public static async Task<Aperto?> Apertar(string tipo, App app)
     {
-        if (!Tipos.Contains(tipo)) return null;
-        if (tipo is not ("ram" or "reservada" or "grupo" or "limpar"))
+        AppAberto? alvo = null;
+        if (tipo.StartsWith("fechar:", StringComparison.Ordinal))
+        {
+            string chave = tipo["fechar:".Length..];
+            alvo = (await Task.Run(Agrupador.Agrupar)).Apps.FirstOrDefault(x => x.Chave.Equals(chave, StringComparison.OrdinalIgnoreCase));
+            if (alvo == null) return new Aperto(Imagem("APP", "já", "fechado", null, Color.FromArgb(116, 217, 159)), 3);
+        }
+        else if (!Tipos.Contains(tipo)) return null;
+        else if (tipo is not ("ram" or "reservada" or "grupo" or "limpar"))
         {
             await app.Dispatcher.InvokeAsync(app.MostrarPainel);
             return new Aperto(Desenhar(tipo, app)!, 0);
         }
 
-        var vermelho = Color.FromArgb(244, 91, 105);
-        var verde = Color.FromArgb(80, 220, 160);
+        var vermelho = Color.FromArgb(232, 104, 90);
+        var verde = Color.FromArgb(116, 217, 159);
         lock (Pedidos)
         {
             if (_ocupado) return new Aperto(Imagem("AGUARDE", "…", "", null, verde), 3);
             if (!Pedidos.TryGetValue(tipo, out var quando) || DateTime.UtcNow - quando > TimeSpan.FromSeconds(5))
             {
                 Pedidos[tipo] = DateTime.UtcNow;
-                return new Aperto(Imagem(tipo == "limpar" ? "LIMPAR?" : "FECHAR?", "DE NOVO", "para confirmar", null, vermelho), 5);
+                string pergunta = alvo != null ? Curto(alvo.Nome) : tipo == "limpar" ? "LIMPAR?" : "FECHAR?";
+                return new Aperto(Imagem(pergunta, "DE NOVO", alvo != null ? "para fechar" : "para confirmar", null, vermelho), 5);
             }
             Pedidos.Remove(tipo);
             _ocupado = true;
         }
         try
         {
+            if (alvo != null)
+            {
+                // Como o botão Fechar do painel: app comum só recebe o pedido, como no X da janela.
+                var modo = alvo.Conhecido?.SegundoPlano == true ? Forcar.Sempre : Forcar.Nunca;
+                var r = await Task.Run(() => Fechador.FecharAsync(alvo, modo, TimeSpan.FromSeconds(6)));
+                bool fechou = r.Desfecho == Desfecho.Fechado;
+                lock (Pedidos) _abertos = default;
+                return new Aperto(Imagem(Curto(alvo.Nome), fechou ? "OK" : "ABERTO", fechou ? "fechado" : "veja o PC",
+                                         null, fechou ? verde : vermelho), 6);
+            }
             if (tipo == "limpar")
             {
                 long bytes = await Task.Run(LimpezaSuperficial);

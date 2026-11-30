@@ -34,6 +34,7 @@ public partial class MainWindow
         CampoGrupo.Text = _app.Config.AtalhoGrupo;
         ChkAvisar.IsChecked = _app.Config.AvisarMemoria;
         ChkDeck.IsChecked = _app.Config.UlanziAtivo;
+        ChkAtualizar.IsChecked = _app.Config.AtualizarAoAbrir;
 
         bool admin = Environment.IsPrivilegedProcess;
         BtnAdmin.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
@@ -129,6 +130,34 @@ public partial class MainWindow
         try { App.AbreComWindows = ChkIniciar.IsChecked == true; AjustesStatus.Text = ""; }
         catch (Exception ex) { AjustesStatus.Text = ex.Message; }
         ChkIniciar.IsChecked = App.AbreComWindows;
+    }
+
+    private void AtualizarAoAbrir_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.AtualizarAoAbrir = ChkAtualizar.IsChecked == true;
+        _app.Config.Salvar();
+    }
+
+    private async void Procurar_Click(object sender, RoutedEventArgs e)
+    {
+        AjustesStatus.Text = "Procurando…";
+        AjustesStatus.Text = await _app.ProcurarAtualizacao(aoAbrir: false);
+    }
+
+    private void MostrarNovidade()
+    {
+        if (_app.Novidade is not { } nova) { FaixaNovidade.Visibility = Visibility.Collapsed; return; }
+        FaixaNovidade.Visibility = Visibility.Visible;
+        string andamento = _app.AndamentoDaAtualizacao;
+        NovidadeTexto.Text = andamento.Length > 0 ? andamento : $"Folga {nova.Versao} disponível (você tem a {App.Versao}).";
+        BtnAtualizar.IsEnabled = andamento.Length == 0 || andamento.StartsWith("Não consegui", StringComparison.Ordinal);
+    }
+
+    private async void Atualizar_Click(object sender, RoutedEventArgs e) => await _app.Atualizar();
+
+    private void Novidades_Click(object sender, RoutedEventArgs e)
+    {
+        if (_app.Novidade is { } nova) AbrirNoNavegador(nova.Pagina);
     }
 
     private void Admin_Click(object sender, RoutedEventArgs e) => _app.ReabrirComoAdministrador();

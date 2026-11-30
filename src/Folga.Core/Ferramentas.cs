@@ -39,18 +39,55 @@ public static class Instalador
     [
         new("Google.Chrome", "Google Chrome", "Navegadores"), new("Mozilla.Firefox", "Firefox", "Navegadores"),
         new("Brave.Brave", "Brave", "Navegadores"), new("Opera.OperaGX", "Opera GX", "Navegadores"),
+        new("Vivaldi.Vivaldi", "Vivaldi", "Navegadores"),
+
         new("Valve.Steam", "Steam", "Jogos"), new("EpicGames.EpicGamesLauncher", "Epic Games", "Jogos"),
+        new("Blizzard.BattleNet", "Battle.net", "Jogos"), new("ElectronicArts.EADesktop", "EA app", "Jogos"),
+        new("Ubisoft.Connect", "Ubisoft Connect", "Jogos"), new("GOG.Galaxy", "GOG Galaxy", "Jogos"),
+        new("Playnite.Playnite", "Playnite", "Jogos"),
+
         new("Discord.Discord", "Discord", "Conversa"), new("Telegram.TelegramDesktop", "Telegram", "Conversa"),
+        new("TeamSpeakSystems.TeamSpeakClient", "TeamSpeak", "Conversa"), new("Zoom.Zoom", "Zoom", "Conversa"),
+        new("Microsoft.Teams", "Microsoft Teams", "Conversa"), new("SlackTechnologies.Slack", "Slack", "Conversa"),
+        new("Mozilla.Thunderbird", "Thunderbird (e-mail)", "Conversa"),
+
         new("7zip.7zip", "7-Zip", "Utilitários"), new("RARLab.WinRAR", "WinRAR", "Utilitários"),
         new("Notepad++.Notepad++", "Notepad++", "Utilitários"), new("Microsoft.PowerToys", "PowerToys", "Utilitários"),
-        new("Skillbrains.Lightshot", "Lightshot", "Utilitários"), new("ShareX.ShareX", "ShareX", "Utilitários"),
+        new("voidtools.Everything", "Everything (busca)", "Utilitários"), new("Skillbrains.Lightshot", "Lightshot", "Utilitários"),
+        new("ShareX.ShareX", "ShareX", "Utilitários"), new("Greenshot.Greenshot", "Greenshot", "Utilitários"),
+        new("qBittorrent.qBittorrent", "qBittorrent", "Utilitários"), new("RevoUninstaller.RevoUninstaller", "Revo Uninstaller", "Utilitários"),
+        new("WinDirStat.WinDirStat", "WinDirStat", "Utilitários"), new("Rufus.Rufus", "Rufus (pendrive)", "Utilitários"),
+
         new("VideoLAN.VLC", "VLC", "Mídia"), new("Spotify.Spotify", "Spotify", "Mídia"),
-        new("OBSProject.OBSStudio", "OBS Studio", "Mídia"),
+        new("OBSProject.OBSStudio", "OBS Studio", "Mídia"), new("Audacity.Audacity", "Audacity", "Mídia"),
+        new("HandBrake.HandBrake", "HandBrake", "Mídia"), new("GIMP.GIMP.3", "GIMP", "Mídia"),
+        new("KDE.Krita", "Krita", "Mídia"),
+
+        new("TheDocumentFoundation.LibreOffice", "LibreOffice", "Documentos"), new("Adobe.Acrobat.Reader.64-bit", "Adobe Reader", "Documentos"),
+        new("SumatraPDF.SumatraPDF", "Sumatra PDF", "Documentos"), new("Notion.Notion", "Notion", "Documentos"),
+        new("Obsidian.Obsidian", "Obsidian", "Documentos"),
+
+        new("Google.GoogleDrive", "Google Drive", "Nuvem, acesso e segurança"), new("Dropbox.Dropbox", "Dropbox", "Nuvem, acesso e segurança"),
+        new("AnyDesk.AnyDesk", "AnyDesk", "Nuvem, acesso e segurança"), new("TeamViewer.TeamViewer", "TeamViewer", "Nuvem, acesso e segurança"),
+        new("Bitwarden.Bitwarden", "Bitwarden (senhas)", "Nuvem, acesso e segurança"), new("Malwarebytes.Malwarebytes", "Malwarebytes", "Nuvem, acesso e segurança"),
+
         new("Microsoft.VisualStudioCode", "VS Code", "Desenvolvimento"), new("Git.Git", "Git", "Desenvolvimento"),
-        new("OpenJS.NodeJS.LTS", "Node.js LTS", "Desenvolvimento"), new("Python.Python.3.13", "Python 3.13", "Desenvolvimento"),
-        new("REALiX.HWiNFO", "HWiNFO", "Hardware"), new("CPUID.CPU-Z", "CPU-Z", "Hardware"),
-        new("TechPowerUp.GPU-Z", "GPU-Z", "Hardware"), new("CrystalDewWorld.CrystalDiskInfo", "CrystalDiskInfo", "Hardware"),
-        new("namazso.PawnIO", "PawnIO (temperatura da CPU)", "Hardware"),
+        new("GitHub.GitHubDesktop", "GitHub Desktop", "Desenvolvimento"), new("OpenJS.NodeJS.LTS", "Node.js LTS", "Desenvolvimento"),
+        new("Python.Python.3.13", "Python 3.13", "Desenvolvimento"), new("Microsoft.DotNet.SDK.8", ".NET 8 SDK", "Desenvolvimento"),
+        new("Docker.DockerDesktop", "Docker Desktop", "Desenvolvimento"), new("Postman.Postman", "Postman", "Desenvolvimento"),
+        new("Microsoft.WindowsTerminal", "Windows Terminal", "Desenvolvimento"), new("Microsoft.PowerShell", "PowerShell 7", "Desenvolvimento"),
+
+        new("Microsoft.VCRedist.2015+.x64", "Visual C++ 2015-2022", "Componentes que jogos pedem"),
+        new("Microsoft.DirectX", "DirectX", "Componentes que jogos pedem"),
+        new("Microsoft.DotNet.DesktopRuntime.8", ".NET 8 Desktop", "Componentes que jogos pedem"),
+        new("Oracle.JavaRuntimeEnvironment", "Java", "Componentes que jogos pedem"),
+
+        new("REALiX.HWiNFO", "HWiNFO", "Hardware e periféricos"), new("CPUID.CPU-Z", "CPU-Z", "Hardware e periféricos"),
+        new("TechPowerUp.GPU-Z", "GPU-Z", "Hardware e periféricos"), new("CrystalDewWorld.CrystalDiskInfo", "CrystalDiskInfo", "Hardware e periféricos"),
+        new("CrystalDewWorld.CrystalDiskMark", "CrystalDiskMark", "Hardware e periféricos"), new("Guru3D.Afterburner", "MSI Afterburner", "Hardware e periféricos"),
+        new("Wagnardsoft.DisplayDriverUninstaller", "DDU (driver de vídeo)", "Hardware e periféricos"), new("Logitech.GHUB", "Logitech G HUB", "Hardware e periféricos"),
+        new("Corsair.iCUE.5", "Corsair iCUE", "Hardware e periféricos"), new("Elgato.StreamDeck", "Elgato Stream Deck", "Hardware e periféricos"),
+        new("namazso.PawnIO", "PawnIO (sensores)", "Hardware e periféricos"),
     ];
 
     /// <summary>
@@ -74,10 +111,13 @@ public static class Instalador
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>Comando para o cmd. Só aceita ids do catálogo.</summary>
+    /// <summary>
+    /// Comando para o cmd. Só aceita ids do catálogo. Um laço só, porque repetir o comando por app passaria
+    /// do limite de 8191 caracteres do cmd quando muitos estão marcados.
+    /// </summary>
     public static string ComandoInstalar(string winget, IEnumerable<AppParaInstalar> apps) =>
-        string.Join(" & ", apps.Where(Catalogo.Contains).Select(a =>
-            $"\"{winget}\" install --id {a.Id} --exact --source winget --accept-source-agreements --accept-package-agreements"));
+        $"for %a in ({string.Join(" ", apps.Where(Catalogo.Contains).Select(a => a.Id))}) do " +
+        $"\"{winget}\" install --id %a --exact --source winget --accept-source-agreements --accept-package-agreements";
 
     public static string ComandoAtualizar(string winget) =>
         $"\"{winget}\" upgrade --all --source winget --accept-source-agreements --accept-package-agreements";

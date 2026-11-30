@@ -17,9 +17,12 @@ public class FerramentasTests
         var falso = new AppParaInstalar("x & del /q *", "x", "x");
         var comando = Instalador.ComandoInstalar(@"C:\w\winget.exe", [Instalador.Catalogo[0], falso]);
 
-        Assert.Contains("--id Google.Chrome --exact", comando);
+        Assert.StartsWith("for %a in (Google.Chrome) do ", comando);
+        Assert.Contains("--id %a --exact", comando);
         Assert.DoesNotContain("del", comando);
         Assert.All(Instalador.Catalogo, a => Assert.Matches(@"^[A-Za-z0-9.+\-]+$", a.Id));
+        const string longo = @"C:\Program Files\WindowsApps\Microsoft.DesktopAppInstaller_1.0.0.0_x64__8wekyb3d8bbwe\winget.exe";
+        Assert.True(Instalador.ComandoInstalar(longo, Instalador.Catalogo).Length < 8000);
     }
 
     [Theory]

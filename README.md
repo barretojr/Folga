@@ -1,4 +1,8 @@
+<img src="docs/marca.png" width="72" alt="Marca do Folga">
+
 # Folga
+
+Criado por [barretojr](https://github.com/barretojr) · https://github.com/barretojr/Folga
 
 App de bandeja para Windows 10/11 (64 bits): mostra o que está comendo a RAM, fecha launchers de uma vez e limpa
 caches com conferência. C#/WPF, .NET 8.
@@ -55,6 +59,9 @@ dotnet run --project src\Folga
 .\publicar.ps1             # gera release\ com portátil, instalador, código-fonte e SHA256
 ```
 
+## Atualização
+O app se atualiza pelas releases do GitHub. Veja [docs/atualizacao.md](docs/atualizacao.md).
+
 ## Publicar no GitHub
 A versão em `src/Folga/Folga.csproj` é a próxima a lançar; a tag precisa ter o mesmo número.
 Envie uma tag (`git tag v0.2.0` e `git push origin v0.2.0`). O workflow `.github/workflows/publicar.yml` testa,
@@ -69,4 +76,4 @@ como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 - Limpezas do próprio Windows que exigem programação própria no MangoDisk (Windows Update, Docker, modelos de IA,
   pastas de build de projetos) não estão aqui.
 
-Licença GPL-3.0. Veja `CREDITOS.md`.
+Licença GPL-3.0. Veja `CREDITOS.md`. Identidade visual em [docs/identidade.md](docs/identidade.md).

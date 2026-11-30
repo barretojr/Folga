@@ -84,7 +84,9 @@ public sealed class Sensores : IDisposable
             Um(De(Gpu, SensorType.SmallData).Where(s => s.Name.Contains("Memory Total")), "GPU Memory Total"),
             rpm > 0 ? rpm : null,
             Soma("Download"), Soma("Upload"),
-            De(h => h.HardwareType == HardwareType.Storage, SensorType.Temperature).Select(s => s.Value).Max());
+            // "Warning" e "Critical" são os limites que o SSD informa, não a temperatura de agora.
+            De(h => h.HardwareType == HardwareType.Storage, SensorType.Temperature)
+                .Where(s => !s.Name.Contains("Warning") && !s.Name.Contains("Critical")).Select(s => s.Value).Max());
     }
 
     /// <summary>Fecha os sensores se ninguém os pediu há um tempo.</summary>
