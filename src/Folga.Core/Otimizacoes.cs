@@ -13,7 +13,17 @@ public sealed record Valor(string Caminho, string Nome, object Ligado, bool Maqu
 public sealed record Otimizacao(string Id, string Grupo, string Titulo, string Descricao, params Valor[] Valores)
 {
     public bool PrecisaAdmin => Valores.Any(v => v.Maquina);
+
+    /// <summary>Quando a mudança passa a valer.</summary>
+    public Efeito Efeito => Id switch
+    {
+        "hags" => Efeito.Reiniciar,
+        "mouse" or "sem-bing" or "inicio-rapido" => Efeito.SairDaConta,
+        _ => Efeito.NaHora,
+    };
 }
+
+public enum Efeito { NaHora, SairDaConta, Reiniciar }
 
 /// <summary>Aplica e desfaz. O valor que existia antes é guardado na primeira alteração.</summary>
 public sealed class Otimizador(string? arquivoDeCopia = null)

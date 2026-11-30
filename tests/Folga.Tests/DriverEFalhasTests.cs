@@ -26,6 +26,22 @@ public class DriverEFalhasTests
     public void InstalaOPawnIoPelaFonteOficialSemJanela() =>
         Assert.Contains("--id namazso.PawnIO --exact --source winget --silent", PawnIo.ArgumentosDoWinget);
 
+    [Theory]
+    [InlineData("Temperature", 60.4f, "60 °C")]
+    [InlineData("SmallData", 1709f, "1,7 GB")]
+    [InlineData("SmallData", 132f, "132 MB")]
+    [InlineData("Throughput", 33713600f, "32,2 MB/s")]
+    public void MostraSensorComUnidade(string tipo, float valor, string esperado) =>
+        Assert.Equal(esperado.Replace(",", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator),
+                     Medidas.Formatar(tipo, valor));
+
+    [Fact]
+    public void SoReiniciaQuemPrecisaENenhumDoBoost()
+    {
+        Assert.Equal(Efeito.Reiniciar, Otimizador.Todas.Single(o => o.Id == "hags").Efeito);
+        Assert.DoesNotContain(Boost.Recomendados, o => o.Efeito == Efeito.Reiniciar);
+    }
+
     [Fact]
     public void RelatorioNaoLevaNomeDeUsuarioNemDoPc()
     {
