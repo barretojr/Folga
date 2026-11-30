@@ -22,8 +22,35 @@ mantidos, porque são o formato do `historico.jsonl` já gravado nos computadore
 ## Conferência
 
 No Windows do GitHub Actions (`.github/workflows/testar.yml`) a solução compila, os testes passam, o modo de captura
-desenha as telas sem erro e o instalador é gerado. Falta conferir num PC de verdade a limpeza, a aparência e a
-instalação antes de levar a branch para a `pre-release`.
+desenha as telas sem erro e o instalador é gerado.
+
+### Num PC de verdade (30/11/2026, Windows 11, versão 1.0.12)
+
+Conferido:
+
+- 124 testes passando em Release, inclusive os da categoria Janela. `publicar.ps1` gerou o instalador e o portátil.
+- Instalar, instalar por cima, abrir, desinstalar e reinstalar. As preferências ficaram iguais e não houve relatório
+  de falha. O driver PawnIO já existia e não foi reinstalado.
+- Telas pelo modo de captura, no tamanho padrão, no mínimo e como administrador.
+- Limpeza: só a análise, a lista, o item de administrador e o histórico antigo.
+- Jogos da Steam e da Riot encontrados. A Epic está instalada sem nenhum jogo.
+- Opções gráficas do League of Legends aplicadas e desfeitas, com o arquivo voltando idêntico.
+- Memória: Steam, Riot Client, Blitz e NVIDIA Overlay agrupados, sem jogo junto do launcher.
+- O Blitz fecha pelo modo do grupo. O NVIDIA Overlay é encerrado, mas o `nvcontainer` o abre de novo na hora.
+
+Corrigido nesta conferência (os dois primeiros já existiam na `pre-release`):
+
+- Ajustes aparecia desenhado por cima da aba anterior.
+- Na janela mínima, os totais de memória eram cortados e "Temperatura" quebrava no meio.
+- O aviso do grupo dizia "não quis fechar" para app encerrado que voltou sozinho.
+
+Falta conferir à mão antes de levar a branch para a `pre-release`:
+
+- Executar uma limpeza de verdade.
+- Com um jogo aberto, "Fechar o grupo" não fechar o launcher dele (há teste automático, mas não foi feito com jogo).
+- Marcar o grupo de novo: as chaves antigas `riot` e `nvidia-overlay` não casam mais.
+- Rolagem, slider e clique nos controles com o mouse.
+- Agrupamento do launcher da Epic aberto.
 
 ## Situação das licenças
 
