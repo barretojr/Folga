@@ -77,8 +77,9 @@ public sealed class ApiLocal : IDisposable
                 }
                 var bytes = Encoding.UTF8.GetBytes(corpo);
                 var cabecalho = $"HTTP/1.1 {status} OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\n\r\n";
-                await fluxo.WriteAsync(Encoding.ASCII.GetBytes(cabecalho), prazo.Token);
-                await fluxo.WriteAsync(bytes, prazo.Token);
+                using var envio = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                await fluxo.WriteAsync(Encoding.ASCII.GetBytes(cabecalho), envio.Token);
+                await fluxo.WriteAsync(bytes, envio.Token);
             }
             catch (Exception e) when (e is IOException or OperationCanceledException or SocketException) { }
         }

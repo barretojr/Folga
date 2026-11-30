@@ -61,6 +61,13 @@ Filename: "{app}\Folga.exe"; Parameters: "--tray"; Flags: nowait runascurrentuse
 Type: filesandordirs; Name: "{app}\atualizacao"
 
 [Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var Codigo: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Folga.Mcp.exe', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Result := '';
+end;
+
 function Pedido(Opcao: String): Boolean;
 var I: Integer;
 begin
@@ -71,5 +78,6 @@ begin
 end;
 
 [UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Folga.Mcp.exe"; Flags: runhidden; RunOnceId: "ServidorParaIas"
 ; Remove a tarefa de "abrir com o Windows", se tiver sido criada. As preferências em %AppData%\Folga ficam.
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Folga"" /F"; Flags: runhidden; RunOnceId: "TarefaDeInicio"

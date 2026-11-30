@@ -14,13 +14,44 @@ public sealed class PaginaRede : System.Windows.Controls.UserControl
     private readonly StackPanel _lista = new();
     private readonly Button _medir, _voltar;
     private readonly Dictionary<string, string> _tempos = [];
+    private readonly TextBlock _velocidade = Pecas.Texto("");
+    private readonly System.Windows.Controls.ComboBox _intervalo = new()
+    {
+        ItemsSource = HistoricoDeRede.Intervalos.Select(i => i.Nome).ToList(), Width = 200,
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+    };
+    private readonly Button _testar;
     private App? _app;
-    private bool _ocupado;
+    private bool _ocupado, _carregando;
 
     public PaginaRede()
     {
         var tudo = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
         tudo.Children.Add(Pecas.Titulo("Rede"));
+        tudo.Children.Add(Pecas.Secao("Velocidade da internet"));
+        tudo.Children.Add(_velocidade);
+        _testar = Pecas.Botao("Testar agora", async () => await TestarVelocidade(), forte: true);
+        _testar.Margin = new Thickness(0, 0, 16, 0);
+        var linha = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        linha.Children.Add(_testar);
+        var rotulo = Pecas.Texto("Testar sozinho:");
+        rotulo.VerticalAlignment = VerticalAlignment.Center;
+        rotulo.Margin = new Thickness(0, 0, 8, 0);
+        linha.Children.Add(rotulo);
+        linha.Children.Add(_intervalo);
+        tudo.Children.Add(linha);
+        var custo = Pecas.Texto("O último resultado aparece na tecla Rede do Ulanzi Deck. Cada teste baixa e envia dados por uns 16 segundos: numa internet de 500 Mbps, perto de 500 MB só de download. O teste automático não roda com jogo aberto.");
+        custo.Margin = new Thickness(0, 6, 0, 0);
+        tudo.Children.Add(custo);
+        _intervalo.SelectionChanged += (_, _) =>
+        {
+            if (_carregando || _app == null || _intervalo.SelectedIndex < 0) return;
+            _app.Config.IntervaloDoTesteDeRede = HistoricoDeRede.Intervalos[_intervalo.SelectedIndex].Minutos;
+            _app.Config.Salvar();
+            MostrarVelocidade();
+        };
+
+        tudo.Children.Add(Pecas.Secao("DNS"));
         tudo.Children.Add(_atual);
         var explicacao = Pecas.Texto("O DNS é quem traduz o nome de um site no endereço dele. Trocar pode deixar a abertura de páginas mais rápida e bloquear golpes ou anúncios; não muda o ping dentro do jogo. A empresa escolhida passa a saber quais endereços este PC procura. Em rede de trabalho ou escola, ou com VPN, não troque.");
         explicacao.Margin = new Thickness(0, 6, 0, 0);
@@ -48,7 +79,32 @@ public sealed class PaginaRede : System.Windows.Controls.UserControl
     public async void Mostrar(App app)
     {
         _app = app;
+        _carregando = true;
+        _intervalo.SelectedIndex = Math.Max(0, Array.FindIndex(HistoricoDeRede.Intervalos, i => i.Minutos == app.Config.IntervaloDoTesteDeRede));
+        _carregando = false;
+        MostrarVelocidade();
         await Atualizar();
+    }
+
+    private void MostrarVelocidade()
+    {
+        if (_app == null) return;
+        _testar.IsEnabled = !_app.TestandoRede;
+        string ultimo = _app.HistoricoDeRede.Ler().LastOrDefault() is { } r
+            ? $"Último teste, {HistoricoDeRede.Ha(r.Quando, DateTime.Now)}: download {r.Desce:0} Mbps · upload {r.Sobe:0} Mbps · ping {r.Ping:0} ms"
+            : "Nenhum teste guardado ainda.";
+        if (_app.Config.IntervaloDoTesteDeRede > 0 && !_app.Config.UsarInternet)
+            ultimo += "\nO teste automático está parado: \"Consultar a internet sozinho\" está desmarcado em Ajustes.";
+        _velocidade.Text = ultimo;
+    }
+
+    private async Task TestarVelocidade()
+    {
+        if (_app == null) return;
+        _testar.IsEnabled = false;
+        bool deu = await _app.TestarRedeAsync(texto => _velocidade.Text = texto);
+        MostrarVelocidade();
+        if (!deu) _velocidade.Text = "Não consegui falar com o servidor de teste.";
     }
 
     internal async Task Atualizar()

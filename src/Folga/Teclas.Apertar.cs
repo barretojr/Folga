@@ -53,18 +53,21 @@ public static partial class Teclas
 
     private static (DateTime Quando, List<AppAberto> Apps) _abertos;
 
+    private static List<AppAberto> Abertos()
+    {
+        lock (Pedidos)
+        {
+            if (DateTime.UtcNow - _abertos.Quando > TimeSpan.FromSeconds(1.5)) _abertos = (DateTime.UtcNow, Agrupador.Agrupar().Apps);
+            return _abertos.Apps;
+        }
+    }
+
     private static string Curto(string nome) => nome.Length > 12 ? nome[..11] + "…" : nome;
 
     /// <summary>O app que está na posição n (a partir de 1) entre os que mais usam RAM.</summary>
     public static TeclaDeApp DesenharApp(int n)
     {
-        List<AppAberto> apps;
-        lock (Pedidos)
-        {
-            // Uma leitura serve para todas as teclas da mesma atualização.
-            if (DateTime.UtcNow - _abertos.Quando > TimeSpan.FromSeconds(1.5)) _abertos = (DateTime.UtcNow, Agrupador.Agrupar().Apps);
-            apps = _abertos.Apps;
-        }
+        var apps = Abertos();
         if (n < 1 || n > apps.Count) return new TeclaDeApp(Vazia(), null);
         var a = apps[n - 1];
         return new TeclaDeApp(Imagem(Curto(a.Nome), Formato.Bytes(a.Privada), "fechar",
@@ -85,7 +88,7 @@ public static partial class Teclas
             if (alvo == null) return new Aperto(Imagem("APP", "já", "fechado", null, Color.FromArgb(116, 217, 159)), 3);
         }
         else if (!Tipos.Contains(tipo)) return null;
-        else if (tipo is not ("ram" or "reservada" or "grupo" or "limpar"))
+        else if (tipo is not ("ram" or "reservada" or "grupo" or "limpar" or "rede-testar"))
         {
             await app.Dispatcher.InvokeAsync(app.MostrarPainel);
             return new Aperto(Desenhar(tipo, app)!, 0);
@@ -99,7 +102,7 @@ public static partial class Teclas
             if (!Pedidos.TryGetValue(tipo, out var quando) || DateTime.UtcNow - quando > TimeSpan.FromSeconds(5))
             {
                 Pedidos[tipo] = DateTime.UtcNow;
-                string pergunta = alvo != null ? Curto(alvo.Nome) : tipo == "limpar" ? "LIMPAR?" : "FECHAR?";
+                string pergunta = alvo != null ? Curto(alvo.Nome) : tipo == "limpar" ? "LIMPAR?" : tipo == "rede-testar" ? "TESTAR?" : "FECHAR?";
                 return new Aperto(Imagem(pergunta, "DE NOVO", alvo != null ? "para fechar" : "para confirmar", null, vermelho), 5);
             }
             Pedidos.Remove(tipo);
@@ -116,6 +119,11 @@ public static partial class Teclas
                 lock (Pedidos) _abertos = default;
                 return new Aperto(Imagem(Curto(alvo.Nome), fechou ? "OK" : "ABERTO", fechou ? "fechado" : "veja o PC",
                                          null, fechou ? verde : vermelho), 6);
+            }
+            if (tipo == "rede-testar")
+            {
+                _ = app.Dispatcher.InvokeAsync(() => app.TestarRedeAsync());
+                return new Aperto(Imagem("REDE", "…", "testando", null, verde), 5);
             }
             if (tipo == "limpar")
             {

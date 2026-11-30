@@ -97,7 +97,7 @@ public partial class MainWindow
                 img.EndInit();
                 teclas.Children.Add(new System.Windows.Controls.Image { Source = img, Width = 140, Height = 140, Margin = new Thickness(5) });
             }
-            teclas.Measure(new System.Windows.Size(900, 600));
+            teclas.Measure(new System.Windows.Size(900, 900));
             teclas.Arrange(new Rect(teclas.DesiredSize));
             Salvar(teclas, "8-teclas");
 

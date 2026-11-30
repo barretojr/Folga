@@ -53,6 +53,15 @@ Criado por [barretojr](https://github.com/barretojr)
 <img src="docs/telas/gargalo.png" width="720" alt="Calculadora de gargalo: processador, placa de vídeo e RAM comparados em três resoluções">
 </div>
 
+### 🤖 Com a sua IA
+- **Analise meu PC:** ligue o Folga ao Claude, Codex, Antigravity ou opencode e peça o diagnóstico. A IA que você já usa lê os dados por um servidor MCP, só de leitura.
+- **Sem instalar nada na IA:** exporte o diagnóstico em um arquivo e anexe na conversa.
+
+### 🌐 Rede e Ulanzi Deck
+- **Velocidade da internet:** na hora ou de tempos em tempos, com o último resultado guardado.
+- **DNS:** troca entre servidores conhecidos e volta como era.
+- **Ulanzi Deck:** sensores, rede e ações em teclas, com o [plugin do Folga](https://github.com/barretojr/com.ulanzi.folga.ulanziPlugin).
+
 ### 🧹 Para liberar
 - **Memória:** o que ocupa a RAM, app por app, com um grupo para fechar de uma vez (`Ctrl+Alt+F10`).
 - **Limpeza:** caches de navegadores, programas e ferramentas de desenvolvimento, temporários e downloads pela metade.

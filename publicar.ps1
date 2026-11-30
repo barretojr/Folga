@@ -61,6 +61,10 @@ Move-Item "$montagem\portatil\Folga.exe" $portatil
 Confirmar-Nivel $portatil $false
 
 # Instalável: arquivos soltos. Como roda como administrador, nada pode ser extraído para a pasta temporária.
+# O servidor para as IAs vai primeiro: onde os dois trazem o mesmo arquivo, vale o do app.
+dotnet publish src\Folga.Mcp\Folga.Mcp.csproj -c Release -r win-x64 --self-contained "-p:Version=$Versao" `
+    -p:DebugType=none -p:DebugSymbols=false -o "$montagem\instalavel" | Tee-Object -Variable saidaDoMcp
+if ($LASTEXITCODE) { Mostrar-NoGitHub $saidaDoMcp; throw 'A publicação do servidor para IAs falhou.' }
 Publicar-Variante 'true' "$montagem\instalavel" @()
 Confirmar-Nivel "$montagem\instalavel\Folga.exe" $true
 & $iscc /Qp "/DVersao=$Versao" "/DOrigem=$montagem\instalavel" "/DSaida=$Saida" "$raiz\instalador\folga.iss"
