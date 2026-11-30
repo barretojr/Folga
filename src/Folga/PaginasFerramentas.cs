@@ -82,9 +82,34 @@ public sealed class PaginaApps : System.Windows.Controls.UserControl
         Content = Pecas.Rolagem(tudo);
     }
 
+    private bool _vendo;
+
+    /// <summary>Marca e trava o que já está instalado. Roda a cada vez que a aba aparece.</summary>
+    public async void Mostrar()
+    {
+        if (_vendo) return;
+        _vendo = true;
+        _status.Text = "Vendo o que já está instalado…";
+        var instalados = await Instalador.Instalados();
+        _vendo = false;
+        if (instalados == null) { _status.Text = "Não consegui ver o que já está instalado. Dá para instalar mesmo assim."; return; }
+
+        foreach (var (app, caixa) in _marcas)
+        {
+            bool tem = instalados.Contains(app.Id);
+            if (tem) caixa.IsChecked = true;
+            else if (!caixa.IsEnabled) caixa.IsChecked = false; // foi desinstalado desde a última vez
+            caixa.IsEnabled = !tem;
+            caixa.ToolTip = tem ? app.Id + " · já instalado" : app.Id;
+        }
+        int quantos = _marcas.Count(m => instalados.Contains(m.App.Id));
+        _status.Text = $"{quantos} de {_marcas.Count} já instalados (marcados em cinza). Instalação pelo winget, num Prompt para você acompanhar.";
+    }
+
     private void Instalar()
     {
-        var escolhidos = _marcas.Where(m => m.Caixa.IsChecked == true).Select(m => m.App).ToList();
+        // Os já instalados ficam marcados e desligados: não entram.
+        var escolhidos = _marcas.Where(m => m.Caixa is { IsChecked: true, IsEnabled: true }).Select(m => m.App).ToList();
         if (escolhidos.Count == 0) { _status.Text = "Marque o que quer instalar."; return; }
         Rodar(w => Instalador.ComandoInstalar(w, escolhidos),
               $"Instalar {escolhidos.Count} app(s)?", string.Join("\n", escolhidos.Select(a => "• " + a.Nome)), "Instalar");
