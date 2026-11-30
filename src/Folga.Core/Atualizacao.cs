@@ -14,7 +14,7 @@ public sealed record Novidade(Version Versao, string Pagina, string? Instalador,
 public static class Atualizacao
 {
     public const string Repositorio = "https://github.com/barretojr/Folga";
-    private const string Ultima = "https://api.github.com/repos/barretojr/Folga/releases/latest";
+    private const string Releases = "https://api.github.com/repos/barretojr/Folga/releases?per_page=20";
     private const string Downloads = Repositorio + "/releases/download/";
 
     public static HttpClient Cliente(HttpMessageHandler? manipulador = null)
@@ -27,12 +27,32 @@ public static class Atualizacao
 
     /// <returns>null quando a versão atual é a mais nova</returns>
     public static async Task<Novidade?> Procurar(HttpClient cliente, Version atual, CancellationToken ct = default) =>
-        Interpretar(await cliente.GetStringAsync(Ultima, ct), atual);
+        Interpretar(await cliente.GetStringAsync(Releases, ct), atual);
 
     public static Novidade? Interpretar(string json, Version atual)
     {
         using var doc = JsonDocument.Parse(json);
         var raiz = doc.RootElement;
+        if (raiz.ValueKind != JsonValueKind.Array) return InterpretarItem(raiz, atual);
+
+        Novidade? melhor = null;
+        foreach (var item in raiz.EnumerateArray())
+        {
+            var candidata = InterpretarItem(item, atual);
+            if (candidata != null && (melhor == null || candidata.Versao > melhor.Versao))
+                melhor = candidata;
+        }
+        return melhor;
+    }
+
+    private static Novidade? InterpretarItem(JsonElement raiz, Version atual)
+    {
+        if (raiz.ValueKind != JsonValueKind.Object) return null;
+        if (raiz.TryGetProperty("draft", out var rascunho) && rascunho.ValueKind == JsonValueKind.True) return null;
+        // Antes da 1.0.0 todas as versões são pré-release; a partir da 1.0.0 só avisa de versões finais.
+        if (atual.Major >= 1 && raiz.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True)
+            return null;
+
         string tag = raiz.GetProperty("tag_name").GetString() ?? "";
         var m = Regex.Match(tag, @"^v?(\d+\.\d+\.\d+)$");
         if (!m.Success) return null;

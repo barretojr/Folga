@@ -9,8 +9,8 @@ public class AtualizacaoTests
 {
     private const string Base = "https://github.com/barretojr/Folga/releases/download/v0.7.0/";
 
-    private static string Release(string tag, string baseDosArquivos = Base) => $$"""
-        {"tag_name":"{{tag}}","assets":[
+    private static string Release(string tag, string baseDosArquivos = Base, bool prerelease = false, bool draft = false) => $$"""
+        {"tag_name":"{{tag}}","prerelease":{{prerelease.ToString().ToLowerInvariant()}},"draft":{{draft.ToString().ToLowerInvariant()}},"assets":[
           {"name":"Folga-0.7.0-instalador.exe","browser_download_url":"{{baseDosArquivos}}Folga-0.7.0-instalador.exe"},
           {"name":"Folga-0.7.0-portatil.exe","browser_download_url":"{{baseDosArquivos}}Folga-0.7.0-portatil.exe"},
           {"name":"SHA256SUMS.txt","browser_download_url":"{{baseDosArquivos}}SHA256SUMS.txt"}]}
@@ -25,6 +25,21 @@ public class AtualizacaoTests
         Assert.Null(Atualizacao.Interpretar(Release("v0.7.0"), new Version(0, 7, 0)));
         Assert.Null(Atualizacao.Interpretar(Release("v0.7.0"), new Version(0, 10, 0)));
         Assert.Null(Atualizacao.Interpretar(Release("teste"), new Version(0, 1, 0)));
+    }
+
+    [Fact]
+    public void AceitaPreReleaseAntesDa1_0_0EIgnoraRascunhos()
+    {
+        string lista = "[" +
+            Release("v0.8.0", prerelease: true, draft: true) + "," +
+            Release("v0.7.0", prerelease: true) + "," +
+            Release("v0.4.0", prerelease: true) +
+            "]";
+        var nova = Atualizacao.Interpretar(lista, new Version(0, 4, 0));
+        Assert.Equal(new Version(0, 7, 0), nova!.Versao);
+        Assert.Null(Atualizacao.Interpretar(lista, new Version(1, 0, 0)));
+        Assert.Null(Atualizacao.Interpretar("[" + Release("v1.1.0", prerelease: true) + "]", new Version(1, 0, 0)));
+        Assert.Equal(new Version(1, 0, 0), Atualizacao.Interpretar("[" + Release("v1.0.0", prerelease: false) + "]", new Version(0, 7, 0))!.Versao);
     }
 
     [Fact]

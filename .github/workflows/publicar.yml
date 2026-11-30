@@ -1,11 +1,16 @@
 name: Publicar
 
-# Ao enviar uma tag como v0.2.0, testa, gera as duas versões e cria a release.
-# "Run workflow" manual só gera os pacotes (ficam como artefato da execução).
+# Ao enviar uma tag como v0.7.0 (ou rodar manualmente com criar_release=true),
+# testa, gera as duas versões e cria a release. Versões v0.* viram pré-release; v1.0.0+ vira release final.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      criar_release:
+        description: 'Criar release no GitHub com a versão do Folga.csproj'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,29 +29,47 @@ jobs:
         run: choco install innosetup --no-progress -y
 
       - name: Testar e gerar os pacotes
+        id: pacotes
         shell: powershell
         # Os testes com janela dependem de uma área de trabalho de verdade e ficam de fora aqui.
         run: |
           $extras = @{ FiltroDeTestes = 'Categoria!=Janela' }
-          if ($env:GITHUB_REF_TYPE -eq 'tag') { $extras.Versao = $env:GITHUB_REF_NAME.TrimStart('v') }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $versao = $env:GITHUB_REF_NAME.TrimStart('v')
+            $extras.Versao = $versao
+          } else {
+            $versao = ([xml](Get-Content 'src\Folga\Folga.csproj')).SelectSingleNode('//Version').InnerText
+          }
+          Add-Content $env:GITHUB_OUTPUT "tag=v$versao"
           ./publicar.ps1 @extras
 
       - name: Criar a release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.criar_release == true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME"
-          release/Folga-*-portatil.exe
-          release/Folga-*-instalador.exe
-          release/Folga-*-codigo-fonte.zip
-          release/SHA256SUMS.txt
-          --title "Folga $GITHUB_REF_NAME"
-          --generate-notes
+          TAG: ${{ steps.pacotes.outputs.tag }}
+          COMMIT: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          flags=()
+          if [[ "$TAG" == v0.* ]]; then
+            flags+=(--prerelease)
+          fi
+          if [[ "$REF_TYPE" != "tag" ]]; then
+            flags+=(--target "$COMMIT")
+          fi
+          gh release create "$TAG" \
+            release/Folga-*-portatil.exe \
+            release/Folga-*-instalador.exe \
+            release/Folga-*-codigo-fonte.zip \
+            release/SHA256SUMS.txt \
+            --title "Folga $TAG" \
+            --generate-notes \
+            ${flags[@]+"${flags[@]}"}
 
       - name: Guardar os pacotes
-        if: github.ref_type != 'tag'
+        if: github.ref_type != 'tag' && inputs.criar_release != true
         uses: actions/upload-artifact@v7
         with:
           name: pacotes

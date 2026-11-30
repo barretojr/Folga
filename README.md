@@ -64,8 +64,8 @@ O app se atualiza pelas releases do GitHub. Veja [docs/atualizacao.md](docs/atua
 
 ## Publicar no GitHub
 A versão em `src/Folga/Folga.csproj` é a próxima a lançar; a tag precisa ter o mesmo número.
-Envie uma tag (`git tag v0.2.0` e `git push origin v0.2.0`). O workflow `.github/workflows/publicar.yml` testa,
-gera os pacotes e cria a release com a versão portátil e o instalador.
+Envie uma tag (`git tag v0.7.0` e `git push origin v0.7.0`) ou rode o workflow `Publicar` no GitHub marcando `criar_release`.
+Versões `v0.x.y` são publicadas como pré-release; a partir da `v1.0.0`, como release final.
 
 ## Compartilhar
 Para mandar direto a alguém, use `release\Folga-x.y.z-para-amigos.zip`: ele leva o código-fonte e as licenças,
