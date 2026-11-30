@@ -33,6 +33,12 @@ Não há botão de "limpar RAM": esvaziar o cache do Windows baixa o número por
 - **Boost**, **reparo do Windows** (DISM, SFC, CHKDSK), **instalar e atualizar apps** (winget) e testes de internet, mouse e monitor.
 - **Ulanzi Deck:** plugin em repositório pr\u00f3prio, usando um servidor local com senha.
 
+## Opções gráficas dos jogos
+Na aba Jogos: League of Legends (`game.cfg`), VALORANT e jogos Unreal (`GameUserSettings.ini`). O nível recomendado vem do
+hardware de cada PC (placa NVIDIA, AMD ou Intel, processador, RAM e resolução; `Maquina.cs`). Mostra como está e como vai ficar,
+grava só chaves que já existem, recusa com o jogo aberto e guarda os valores originais em `%AppData%\Folga\jogos`.
+É uma estimativa pelo hardware, não um teste de desempenho.
+
 ## Cuidados ao fechar
 - Primeiro pede para fechar (como o X). Launchers e overlays do grupo são encerrados se continuarem escondidos.
 - Outros apps só são encerrados à força sem janela visível ou quando você confirma.

@@ -1,4 +1,4 @@
-// Páginas Sensores, Jogos e Otimizar, montadas em código com os estilos do tema.
+// Páginas Sensores e Otimizar, montadas em código com os estilos do tema.
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -158,71 +158,6 @@ public sealed class PaginaSensores : System.Windows.Controls.UserControl
         _blocos.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 0, 12, 0), Child = p });
     }
 }
-public sealed class PaginaJogos : System.Windows.Controls.UserControl
-{
-    private readonly StackPanel _lista = new();
-    private readonly TextBlock _status = Pecas.Texto("");
-    private readonly TextBlock _rede = Pecas.Texto("Testa latência, variação e perda até a internet.");
-    private readonly CheckBox _modo = new() { Content = "Modo jogo: fechar o grupo antes de abrir (poupa o launcher do jogo)" };
-    private App? _app;
-
-    public PaginaJogos()
-    {
-        var tudo = new StackPanel();
-        tudo.Children.Add(Pecas.Titulo("Jogos"));
-        _modo.Margin = new Thickness(0, 8, 0, 4);
-        _modo.Click += (_, _) => { if (_app != null) { _app.Config.ModoJogoAoJogar = _modo.IsChecked == true; _app.Config.Salvar(); } };
-        tudo.Children.Add(_modo);
-        tudo.Children.Add(_status);
-        tudo.Children.Add(Pecas.Secao("Rede"));
-        var testar = Pecas.Botao("Testar ping", () => { });
-        testar.Click += async (_, _) =>
-        {
-            testar.IsEnabled = false;
-            _rede.Text = "Testando…";
-            var r = await Jogos.TestarRede();
-            _rede.Text = r.PerdaPorcento == 100 ? "Sem resposta." : $"Ping {r.MediaMs:0} ms · variação {r.VariacaoMs:0.#} ms · perda {r.PerdaPorcento}%";
-            testar.IsEnabled = true;
-        };
-        var painel = new DockPanel();
-        DockPanel.SetDock(testar, Dock.Right);
-        painel.Children.Add(testar);
-        painel.Children.Add(_rede);
-        tudo.Children.Add(painel);
-        tudo.Children.Add(Pecas.Secao("Instalados"));
-        tudo.Children.Add(_lista);
-        Content = Pecas.Rolagem(tudo);
-    }
-
-    public async void Mostrar(App app)
-    {
-        _app = app;
-        _modo.IsChecked = app.Config.ModoJogoAoJogar;
-        await Carregar();
-    }
-
-    internal async Task Carregar()
-    {
-        var jogos = await Task.Run(Jogos.Listar);
-        _lista.Children.Clear();
-        foreach (var j in jogos)
-        {
-            var jogar = Pecas.Botao("Jogar", () => { }, forte: true);
-            jogar.IsEnabled = j.Abrir != null;
-            jogar.Click += async (_, _) =>
-            {
-                if (_app == null) return;
-                jogar.IsEnabled = false;
-                try { _status.Text = await _app.Jogar(j); }
-                catch (Exception e) { _status.Text = "Não consegui abrir: " + e.Message; }
-                jogar.IsEnabled = true;
-            };
-            _lista.Children.Add(Pecas.Linha(j.Nome, $"{j.Loja} · {j.Pasta}", jogar));
-        }
-        if (jogos.Count == 0) _lista.Children.Add(Pecas.Texto("Nenhum jogo da Steam, Epic ou Riot encontrado."));
-    }
-}
-
 public sealed class PaginaOtimizar : System.Windows.Controls.UserControl
 {
     private readonly Otimizador _otimizador = new();

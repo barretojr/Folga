@@ -23,6 +23,7 @@ public static class Catalogo
             Jogos: ["VALORANT-Win64-Shipping", "VALORANT", "League of Legends", "LeagueClient", "LeagueClientUx", "LoR"]),
         new("blitz", "Blitz", ["Blitz"], SegundoPlano: true),
         new("nvidia-overlay", "NVIDIA Overlay", ["NVIDIA Overlay"], SegundoPlano: true),
+        new("amd-software", "AMD Software (painel e overlay)", ["RadeonSoftware", "AMDRSServ"], SegundoPlano: true),
         new("epic", "Epic Games Launcher", ["EpicGamesLauncher", "EpicWebHelper"], SegundoPlano: true),
         new("onedrive", "OneDrive", ["OneDrive"], SegundoPlano: true),
         new("discord", "Discord", ["Discord"]),

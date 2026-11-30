@@ -22,6 +22,7 @@ public static class Jogos
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
         }
         return lista.DistinctBy(j => j.Pasta, StringComparer.OrdinalIgnoreCase)
+                    .DistinctBy(j => j.Loja == "Riot" ? "riot:" + j.Nome : j.Pasta, StringComparer.OrdinalIgnoreCase)
                     .OrderBy(j => j.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -65,8 +66,28 @@ public static class Jogos
         }
     }
 
+    /// <summary>Caminho de instalação num "product_settings.yaml" do cliente da Riot.</summary>
+    public static string? PastaDaRiot(string yaml)
+    {
+        var m = Regex.Match(yaml, "^product_install_full_path:\\s*\"?([^\"\\r\\n]+)\"?", RegexOptions.Multiline);
+        return m.Success ? m.Groups[1].Value.Trim().Replace('/', '\\') : null;
+    }
+
     private static IEnumerable<Jogo> Riot()
     {
+        // Primeiro o que o cliente da Riot registrou, que vale para instalação em qualquer pasta.
+        string metadados = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games");
+        foreach (var (produto, nome) in new[] { ("valorant.live", "VALORANT"), ("league_of_legends.live", "League of Legends") })
+        {
+            string yaml = Path.Combine(metadados, "Metadata", produto, produto + ".product_settings.yaml");
+            if (!File.Exists(yaml) || PastaDaRiot(File.ReadAllText(yaml)) is not { } pasta) continue;
+            // O VALORANT registra a subpasta "live".
+            if (Path.GetFileName(pasta).Equals("live", StringComparison.OrdinalIgnoreCase)) pasta = Path.GetDirectoryName(pasta)!;
+            if (!Directory.Exists(pasta)) continue;
+            string cliente = Path.Combine(Path.GetDirectoryName(pasta) ?? "", "Riot Client", "RiotClientServices.exe");
+            yield return new Jogo("Riot", nome, pasta, File.Exists(cliente) ? cliente : null);
+        }
+
         foreach (var (pasta, nome) in new[] { ("VALORANT", "VALORANT"), ("League of Legends", "League of Legends") })
             foreach (var disco in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
             {
