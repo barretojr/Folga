@@ -1,0 +1,59 @@
+name: Testar
+
+on:
+  push:
+    branches: [reescrita]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compilar a solução
+        run: dotnet build Folga.sln -c Release --nologo
+
+      - name: Testar
+        shell: pwsh
+        run: |
+          dotnet test Folga.sln -c Release --no-build --nologo --filter 'Categoria!=Janela' `
+              --logger 'trx;LogFileName=testes.trx' --results-directory resultados | Tee-Object -Variable saida
+          $codigo = $LASTEXITCODE
+          if ($codigo) {
+            $saida | Select-String '\[FAIL\]|Error Message|Mensagem de Erro' -Context 0, 4 | Select-Object -First 8 | ForEach-Object {
+              '::error::' + ((@($_.Line) + $_.Context.PostContext) -join ' | ').Replace('%', '%25')
+            }
+          }
+          exit $codigo
+
+      - name: Resumir o resultado
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path resultados/testes.trx)) { 'Os testes não chegaram a rodar.' >> $env:GITHUB_STEP_SUMMARY; exit }
+          $trx = [xml](Get-Content resultados/testes.trx -Raw)
+          $c = $trx.TestRun.ResultSummary.Counters
+          "### $($c.passed) passaram, $($c.failed) falharam, de $($c.total)" >> $env:GITHUB_STEP_SUMMARY
+          $trx.TestRun.Results.UnitTestResult | Where-Object { $_.testName -match '(Limpeza|Administrador|Regras)Tests\.' } |
+              Sort-Object testName | ForEach-Object { "- $($_.outcome): $($_.testName)" } >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultados-dos-testes
+          path: resultados/
