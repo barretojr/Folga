@@ -35,6 +35,7 @@ public partial class MainWindow
         ChkAvisar.IsChecked = _app.Config.AvisarMemoria;
         ChkDeck.IsChecked = _app.Config.UlanziAtivo;
         ChkAtualizar.IsChecked = _app.Config.AtualizarAoAbrir;
+        ChkTestes.IsChecked = _app.Config.ReceberTestes;
         ChkInternet.IsChecked = _app.Config.UsarInternet;
 
         bool admin = Environment.IsPrivilegedProcess;
@@ -136,6 +137,12 @@ public partial class MainWindow
     private void Internet_Click(object sender, RoutedEventArgs e)
     {
         _app.Config.UsarInternet = ChkInternet.IsChecked == true;
+        _app.Config.Salvar();
+    }
+
+    private void Testes_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.ReceberTestes = ChkTestes.IsChecked == true;
         _app.Config.Salvar();
     }
 

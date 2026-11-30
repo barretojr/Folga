@@ -1,10 +1,11 @@
 name: Publicar
 
-# Todo envio para a main publica uma release. Pull request só testa e gera os pacotes (para validar antes do merge).
+# Envio para a branch pre-release publica uma pré-release (teste); para a main, uma release final.
+# Pull request só testa e gera os pacotes (para validar antes do merge).
 # A versão é a do Folga.csproj; se ela já saiu, soma 1 no último número da maior tag.
 on:
   push:
-    branches: [main]
+    branches: [main, pre-release]
     paths-ignore: ['**.md', 'docs/**']   # mudança só de texto não vira atualização para quem usa
   pull_request:
     branches: [main]
@@ -50,14 +51,26 @@ jobs:
         run: ./publicar.ps1 -Versao '${{ steps.versao.outputs.numero }}' -FiltroDeTestes 'Categoria!=Janela'
 
       - name: Criar a release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pre-release')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ steps.versao.outputs.numero }}
         run: |
           flags=()
-          if [[ "$TAG" == v0.* ]]; then flags+=(--prerelease); fi
+          if [[ "$GITHUB_REF_NAME" == pre-release || "$TAG" == v0.* ]]; then flags+=(--prerelease); fi
+          # Notas próprias (as automáticas do GitHub repetem o autor em cada linha): tudo desde a última versão final.
+          base=$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+          {
+            echo "## O que mudou"
+            if [[ -n "$base" ]]; then
+              git log --no-merges --format='- %s' "$base..HEAD"
+              echo
+              echo "[Todas as mudanças](https://github.com/$GITHUB_REPOSITORY/compare/$base...$TAG)"
+            else
+              git log --no-merges --format='- %s' -20
+            fi
+          } > notas.md
           gh release create "$TAG" \
             release/Folga-*-portatil.exe \
             release/Folga-*-instalador.exe \
@@ -65,9 +78,8 @@ jobs:
             release/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "Folga $TAG" \
-            --generate-notes \
+            --notes-file notas.md \
             ${flags[@]+"${flags[@]}"}
-
       - name: Guardar os pacotes
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7

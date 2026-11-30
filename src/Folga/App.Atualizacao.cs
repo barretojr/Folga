@@ -61,7 +61,7 @@ public partial class App
         try
         {
             using var cliente = Atualizacao.Cliente();
-            Novidade = await Atualizacao.Procurar(cliente, Version.Parse(Versao));
+            Novidade = await Atualizacao.Procurar(cliente, Version.Parse(Versao), Config.ReceberTestes);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
                                       or KeyNotFoundException or InvalidOperationException)

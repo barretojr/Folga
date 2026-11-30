@@ -313,6 +313,7 @@
                             <CheckBox x:Name="ChkIniciar" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
                             <CheckBox x:Name="ChkInternet" Content="Consultar a internet sozinho (versão nova do Folga e do driver de vídeo)" Click="Internet_Click" Margin="0,0,0,8"/>
                             <CheckBox x:Name="ChkAtualizar" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,12"/>
+                            <CheckBox x:Name="ChkTestes" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>
                             <Button x:Name="BtnAdmin" Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Reabrir como administrador" Click="Admin_Click"/>
