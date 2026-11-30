@@ -42,8 +42,40 @@ public partial class App
             Config.Salvar();
             _bandeja?.Avisar("Driver de vídeo novo", situacao.Mensagem + " Veja em Ferramentas.");
         }
-        catch (Exception) { /* o aviso é opcional: em Ferramentas dá para verificar na mão */ }
+        catch (Exception e) { Falhas.Registrar(e, "verificação do driver", Contexto()); }
     }
 
+    private static string Contexto()
+    {
+        string placa = "";
+        try
+        {
+            var m = Maquina.Ler();
+            placa = m.Descrever() + (Driver.Ler(m.Gpu) is { } d ? $" · driver {d.Versao}" : "");
+        }
+        catch (Exception) { /* sem o hardware o relatório ainda vale */ }
+        return $"Folga {Versao} · {Environment.OSVersion.VersionString} · administrador: {(Environment.IsPrivilegedProcess ? "sim" : "não")}\n{placa}";
+    }
 
+    private void CapturarErros()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            args.Handled = true;
+            Falhas.Registrar(args.Exception, "tela", Contexto());
+            AtualizacaoMudou?.Invoke();
+            System.Windows.MessageBox.Show(args.Exception.Message + "\n\nGuardei um relatório. Abra o painel para ver ou enviar.",
+                                           "Folga: algo deu errado");
+        };
+        // Erros fora da tela: o Windows ainda encerra o app, mas o relatório fica para a próxima abertura.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception e) Falhas.Registrar(e, "segundo plano (o app fechou)", Contexto());
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            args.SetObserved();
+            Falhas.Registrar(args.Exception, "tarefa", Contexto());
+        };
+    }
 }

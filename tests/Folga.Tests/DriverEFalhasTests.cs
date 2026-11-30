@@ -22,5 +22,32 @@ public class DriverEFalhasTests
         Assert.False(Driver.MaisNova("560.94", "561.09"));
     }
 
+    [Fact]
+    public void RelatorioNaoLevaNomeDeUsuarioNemDoPc()
+    {
+        string limpo = Falhas.Limpar(@"em C:\Users\maria\Documents\x.cs no PC-DA-SALA por maria; C:\Users\outro\y",
+                                     @"C:\Users\maria", "maria", "PC-DA-SALA");
 
+        Assert.DoesNotContain("maria", limpo);
+        Assert.DoesNotContain("outro", limpo);
+        Assert.DoesNotContain("PC-DA-SALA", limpo);
+        Assert.Contains("%USERPROFILE%", limpo);
+    }
+
+    [Fact]
+    public void GuardaSoOsDezRelatoriosMaisNovos()
+    {
+        using var caixa = new Caixa();
+        string pasta = Path.Combine(caixa.Pastas.Temp, "falhas");
+        for (int i = 0; i < 13; i++)
+        {
+            Assert.NotNull(Falhas.Registrar(new InvalidOperationException("erro " + i), "teste", "contexto", pasta));
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(10, Falhas.Listar(pasta).Count);
+        Assert.Contains("erro 12", File.ReadAllText(Falhas.Listar(pasta)[0]));
+        Falhas.Descartar(pasta);
+        Assert.Empty(Falhas.Listar(pasta));
+    }
 }

@@ -31,11 +31,7 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        DispatcherUnhandledException += (_, args) =>
-        {
-            args.Handled = true;
-            System.Windows.MessageBox.Show(args.Exception.Message, "Folga: algo deu errado");
-        };
+        CapturarErros();
         Config = Config.Carregar();
 
 #if DEBUG
