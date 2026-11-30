@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
 namespace Folga.Tests;
@@ -14,7 +14,7 @@ public class BarraLateralTests
             .Where(e => e.Name.LocalName == "RadioButton" && ((string?)e.Attribute(x + "Name"))?.StartsWith("Aba") == true)
             .ToList();
 
-        Assert.Equal(11, abas.Count);
+        Assert.Equal(12, abas.Count);
         Assert.All(abas, a => Assert.Equal("Abas", (string?)a.Attribute("GroupName")));
     }
 
