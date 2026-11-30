@@ -29,14 +29,16 @@ Os três números da versão:
 | Segundo | atualização pequena | 1.1.0 → 1.2.0 |
 | Terceiro | correção | 1.1.0 → 1.1.1 |
 
-1. O que for ficando pronto vai para a branch `pre-release`. Cada envio publica uma **versão de teste**
-   (soma 1 no terceiro número), que só chega a quem ligou **Ajustes > Receber versões de teste**.
+1. O que for ficando pronto vai para a branch `pre-release`, de preferência por pull request: ele roda os testes
+   e guarda o instalador para baixar, sem publicar nada. Para publicar uma **versão de teste** (soma 1 no terceiro
+   número), use **Actions > Publicar > Run workflow** na `pre-release`, com o campo vazio. Ela só chega a quem
+   ligou **Ajustes > Receber versões de teste**.
 2. Aprovado, abra um pull request de `pre-release` para a `main` e faça **merge commit**. O merge não publica nada.
 3. **Actions > Publicar > Run workflow**, branch `main`, e digite a versão (ex.: `1.1.0`). Sai a versão final
    para todos, com tudo o que entrou desde a última final.
 
 A versão digitada precisa ser maior que todas as já publicadas, inclusive as de teste.
-Mudanças apenas em `.md`, `docs/` ou `.github/` não geram versão. O repositório precisa ser **público**.
+Nenhum envio ou merge publica sozinho. O repositório precisa ser **público**.
 
 ## Se uma versão sair com problema
-Não apague a tag: faça o merge da correção, que sai com um número maior. O app nunca volta para uma versão menor.
+Não apague a tag: publique a correção, que sai com um número maior. O app nunca volta para uma versão menor.

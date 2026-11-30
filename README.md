@@ -161,7 +161,7 @@ dotnet run --project src\Folga
 ```
 
 - **Versão final:** só pelo botão, em *Actions > Publicar > Run workflow* na `main`, digitando o número (ex.: `1.1.0`).
-- **Versão de teste:** cada envio para a branch `pre-release`.
+- **Versão de teste:** o mesmo botão, na branch `pre-release`, com o campo vazio. Nenhum envio publica sozinho.
 - Para mandar o app direto a alguém, use `release\Folga-x.y.z-para-amigos.zip`: ele leva o código-fonte e as licenças, como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 
 ## Code signing policy

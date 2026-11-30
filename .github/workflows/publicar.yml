@@ -1,20 +1,17 @@
 name: Publicar
 
-# Versão final: só pelo botão (Actions > Publicar > Run workflow, branch main), com o número digitado.
-#   grande atualização . pequena atualização . correção   (ex.: 1.1.0)
-# Envio para a branch pre-release publica uma versão de teste, que soma 1 no último número.
-# Pull request só testa e gera os pacotes. Merge na main não publica nada.
+# Release só pelo botão (Actions > Publicar > Run workflow). Nenhum envio, merge ou pull request publica.
+#   branch main: versão final, com o número digitado (grande . pequena . correção, ex.: 1.1.0).
+#   branch pre-release: versão de teste, que soma 1 no último número.
+# Pull request para a main só testa e gera os pacotes.
 on:
-  push:
-    branches: [pre-release]
-    paths-ignore: ['**.md', 'docs/**', '.github/**']   # texto e workflow não viram versão nova
   pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
       versao:
-        description: 'Versão a publicar (ex.: 1.1.0)'
-        required: true
+        description: 'Só na main: versão final (ex.: 1.1.0). Na pre-release deixe vazio.'
+        required: false
         type: string
 
 permissions:
@@ -49,8 +46,8 @@ jobs:
         run: |
           $ultima = git tag -l 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
                     ForEach-Object { [version]$_.Substring(1) } | Sort-Object | Select-Object -Last 1
-          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
-            if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'A versão final só sai da branch main.' }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -ne 'refs/heads/pre-release') {
+            if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Publique pela branch main (final) ou pre-release (teste).' }
             $texto = $env:PEDIDA.Trim().TrimStart('v')
             if ($texto -notmatch '^\d+\.\d+\.\d+$') { throw "Versão inválida: '$env:PEDIDA'. Use três números, como 1.1.0." }
             $versao = [version]$texto
@@ -68,7 +65,7 @@ jobs:
         run: ./publicar.ps1 -Versao '${{ steps.versao.outputs.numero }}' -FiltroDeTestes 'Categoria!=Janela'
 
       - name: Criar a release
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/pre-release') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pre-release')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
