@@ -157,6 +157,8 @@ public partial class MainWindow
                  new System.Windows.Controls.RadioButton { Content = "Outra", Tag = "\uE74D", Style = Pecas.Estilo("Lateral"), GroupName = "l", Width = 180 });
             foreach (var valor in new[] { 0.0, 0.35, 1.0 })
                 tudo.Children.Add(new System.Windows.Controls.ProgressBar { Style = Pecas.Estilo("Barra"), Value = valor, Margin = new Thickness(0, 0, 0, 8) });
+            var lista2 = new System.Windows.Controls.ComboBox { Width = 220, ItemsSource = new[] { "Ryzen 5 3600", "Core i5-12400" }, SelectedIndex = 0, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            tudo.Children.Add(lista2);
             tudo.Children.Add(new System.Windows.Controls.Slider { Minimum = 0, Maximum = 4, Value = 1, Margin = new Thickness(0, 8, 0, 8) });
             tudo.Children.Add(new System.Windows.Controls.Expander { Header = "Aberto", IsExpanded = true, Content = Pecas.Texto("Conteúdo visível.") });
             tudo.Children.Add(new System.Windows.Controls.Expander { Header = "Fechado", Content = Pecas.Texto("Escondido.") });

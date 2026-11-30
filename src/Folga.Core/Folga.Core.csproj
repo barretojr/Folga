@@ -12,4 +12,8 @@
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="pecas.json" LogicalName="pecas.json" />
+  </ItemGroup>
+
 </Project>
