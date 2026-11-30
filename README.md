@@ -97,4 +97,4 @@ como a GPL-3.0 exige (vale mesmo sem cobrar nada).
 - Limpezas do próprio Windows que exigem programação própria no MangoDisk (Windows Update, Docker, modelos de IA,
   pastas de build de projetos) não estão aqui.
 
-Licença GPL-3.0. Veja `CREDITOS.md`.
+Licença GPL-3.0.

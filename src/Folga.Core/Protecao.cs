@@ -1,4 +1,4 @@
-// Listas de pastas protegidas baseadas no MangoDisk (GPL-3.0, © harry0703). Veja CREDITOS.md.
+// Listas de pastas protegidas baseadas no MangoDisk (GPL-3.0, © harry0703).
 namespace Folga.Core;
 
 /// <summary>Pastas-base que as regras podem usar. Os testes trocam por pastas de mentira.</summary>

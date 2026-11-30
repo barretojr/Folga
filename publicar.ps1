@@ -79,7 +79,7 @@ $zipFonte = "$Saida\Folga-$Versao-codigo-fonte.zip"
 Compress-Archive -Path (Get-ChildItem $fonte -Force).FullName -DestinationPath $zipFonte
 
 Compress-Archive -DestinationPath "$Saida\Folga-$Versao-para-amigos.zip" -Path $portatil,
-    "$Saida\Folga-$Versao-instalador.exe", $zipFonte, "$raiz\LEIA-ME.txt", "$raiz\LICENSE", "$raiz\CREDITOS.md"
+    "$Saida\Folga-$Versao-instalador.exe", $zipFonte, "$raiz\LEIA-ME.txt", "$raiz\LICENSE"
 Remove-Item $montagem -Recurse -Force
 
 Get-ChildItem $Saida -File -Filter 'Folga-*' | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" } |

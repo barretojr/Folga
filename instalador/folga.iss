@@ -41,7 +41,6 @@ Name: "pawnio"; Description: "Instalar o driver PawnIO, de namazso.eu (sensores 
 [Files]
 Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\CREDITOS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
