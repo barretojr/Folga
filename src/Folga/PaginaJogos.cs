@@ -15,6 +15,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     private readonly StackPanel _detalhe = new() { Margin = new Thickness(0, 0, 12, 0) };
     private readonly TextBlock _rede = Pecas.Texto("");
     private readonly CheckBox _modo = new() { Content = "Modo jogo: fechar o grupo antes de abrir" };
+    private readonly CheckBox _monitor = new();
     private App? _app;
     private Jogo? _escolhido;
     private int? _nivel; // null = o recomendado para este PC
@@ -28,6 +29,9 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         _modo.Margin = new Thickness(0, 6, 0, 8);
         _modo.Click += (_, _) => { if (_app != null) { _app.Config.ModoJogoAoJogar = _modo.IsChecked == true; _app.Config.Salvar(); } };
         topo.Children.Add(_modo);
+        _monitor.Margin = new Thickness(0, 0, 0, 8);
+        _monitor.Click += (_, _) => _app?.AlternarMonitor();
+        topo.Children.Add(_monitor);
 
         var testar = Pecas.Botao("Testar ping", () => { });
         testar.Click += async (_, _) =>
@@ -64,14 +68,22 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         tudo.Children.Add(topo);
         tudo.Children.Add(colunas);
         Content = tudo;
+        Unloaded += (_, _) => { if (_app != null) _app.MonitorMudou -= MarcarMonitor; };
     }
 
     public async void Mostrar(App app)
     {
         _app = app;
         _modo.IsChecked = app.Config.ModoJogoAoJogar;
+        _monitor.Content = $"Monitor de quadros na tela ({app.Config.AtalhoMonitor})" +
+                           (Environment.IsPrivilegedProcess ? "" : " · o FPS precisa de administrador");
+        app.MonitorMudou -= MarcarMonitor;
+        app.MonitorMudou += MarcarMonitor;
+        MarcarMonitor();
         await Carregar();
     }
+
+    private void MarcarMonitor() => _monitor.IsChecked = _app?.MonitorLigado == true;
 
     internal async Task Carregar()
     {

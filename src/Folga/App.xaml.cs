@@ -118,6 +118,7 @@ public partial class App : System.Windows.Application
         _atalhos.Limpar();
         AtalhoPainelOk = _atalhos.Registrar(Config.AtalhoPainel, MostrarPainel);
         AtalhoGrupoOk = _atalhos.Registrar(Config.AtalhoGrupo, () => _ = FecharGrupoAsync(avisar: true));
+        _atalhos.Registrar(Config.AtalhoMonitor, AlternarMonitor);
     }
 
     public void PausarAtalhos() => _atalhos?.Limpar();
@@ -225,6 +226,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _sobreposicao?.Close();
         _relogio?.Stop();
         _procura?.Stop();
         DesligarServicos();

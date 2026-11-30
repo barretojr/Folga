@@ -39,8 +39,9 @@ hardware de cada PC (placa NVIDIA, AMD ou Intel, processador, RAM e resolução;
 grava só chaves que já existem, recusa com o jogo aberto e guarda os valores originais em `%AppData%\Folga\jogos`.
 É uma estimativa pelo hardware, não um teste de desempenho.
 
-## Driver de vídeo
+## Driver e quadros
 - **Driver de vídeo** (Ferramentas e aviso na bandeja): compara com o fabricante na NVIDIA e na AMD e abre a página oficial. Não baixa nem instala.
+- **Monitor de quadros** (`Ctrl+Alt+F11` ou aba Jogos): FPS, 1% low, tempo de quadro e temperaturas por cima de jogos em janela ou janela sem borda. FPS exige administrador. Nada é injetado no jogo.
 
 ## Cuidados ao fechar
 - Primeiro pede para fechar (como o X). Launchers e overlays do grupo são encerrados se continuarem escondidos.

@@ -4,9 +4,23 @@ using Folga.Core;
 
 namespace Folga;
 
-/// <summary>Aviso de driver de vídeo.</summary>
+/// <summary>Monitor de quadros, aviso de driver de vídeo e relatórios de erro.</summary>
 public partial class App
 {
+    private Sobreposicao? _sobreposicao;
+
+    public bool MonitorLigado => _sobreposicao != null;
+    public event Action? MonitorMudou;
+
+    public void AlternarMonitor()
+    {
+        if (_sobreposicao != null) { _sobreposicao.Close(); return; }
+        _sobreposicao = new Sobreposicao(this);
+        _sobreposicao.Closed += (_, _) => { _sobreposicao = null; MonitorMudou?.Invoke(); };
+        _sobreposicao.Show();
+        MonitorMudou?.Invoke();
+    }
+
     /// <summary>Instalado e último disponível. null = não achei a placa de vídeo.</summary>
     public static async Task<(DriverInstalado Instalado, SituacaoDoDriver Situacao)?> ConferirDriver()
     {
