@@ -30,6 +30,7 @@ public class FerramentasTests
     public void ArredondaATaxaDoMouse(double medido, int esperado) => Assert.Equal(esperado, Monitores.TaxaDoMouse(medido));
 
     [Fact]
+    [Trait("Categoria", "Janela")] // precisa de uma tela de verdade
     public void LeOsHertzDaTela()
     {
         var (atual, maximo, largura, _) = Monitores.Principal();
