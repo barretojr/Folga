@@ -1,96 +1,144 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using Microsoft.Win32.SafeHandles;
-using FILETIME = System.Runtime.InteropServices.ComTypes.FILETIME;
 
 namespace Folga.Core;
 
 public enum Remocao { Apagado, JaNaoExiste, Mantido, Falhou }
 
 /// <summary>
-/// Apaga pelo "handle": abre o objeto, confere o que realmente foi aberto e apaga esse mesmo objeto.
-/// Trocar uma pasta por uma junção no meio do caminho não desvia a exclusão — essencial rodando como administrador.
+/// Exclusão pelo identificador aberto: o objeto é aberto sem seguir o link final, examinado e marcado para sair
+/// por esse mesmo identificador. Assim, o que foi conferido é exatamente o que é apagado.
 /// </summary>
 public static class RemocaoSegura
 {
-    private const uint Apagar = 0x00010000, LerAtributos = 0x80, Compartilhar = 7, Existente = 3;
-    private const uint NaoSeguirLink = 0x00200000, AbrirPasta = 0x02000000;
+    private const uint AcessoApagar = 0x00010000, AcessoLerAtributos = 0x0080;
+    private const uint AbrirExistente = 3, NaoSeguirLink = 0x00200000, PermitirPasta = 0x02000000;
+    private const int InfoBasica = 0, InfoPadrao = 1, InfoExclusao = 4;
+    private const int ArquivoNaoEncontrado = 2, CaminhoNaoEncontrado = 3;
 
-    /// <summary>Caminho de verdade de uma pasta, já resolvidos os links; null se não der para abrir.</summary>
+    /// <summary>Onde a pasta está de verdade, com os links resolvidos; null se não der para abrir.</summary>
     public static string? CaminhoReal(string pasta)
     {
-        using var h = CreateFileW(Longo(pasta), LerAtributos, Compartilhar, 0, Existente, AbrirPasta, 0);
-        return h.IsInvalid ? null : CaminhoDoHandle(h);
+        using var aberta = Abrir(pasta, AcessoLerAtributos, FileShare.ReadWrite | FileShare.Delete, PermitirPasta);
+        return aberta.IsInvalid ? null : CaminhoDe(aberta);
     }
 
-    /// <summary>Só apaga se o arquivo aberto estiver no caminho esperado e igual ao que foi analisado.</summary>
+    /// <summary>
+    /// Apaga o arquivo só se ele estiver no caminho esperado, com o tamanho e a data vistos na análise, e não for
+    /// link, somente leitura nem item só da nuvem. Arquivo que outro programa está gravando não é aberto.
+    /// </summary>
     public static Remocao Arquivo(string caminho, string realEsperado, long tamanho, DateTime modificadoUtc)
     {
-        using var h = CreateFileW(Longo(caminho), Apagar | LerAtributos, Compartilhar, 0, Existente, NaoSeguirLink, 0);
-        if (h.IsInvalid) return Marshal.GetLastWin32Error() is 2 or 3 ? Remocao.JaNaoExiste : Remocao.Falhou;
-        if (!GetFileInformationByHandle(h, out var info)) return Remocao.Falhou;
+        using var aberto = Abrir(caminho, AcessoApagar | AcessoLerAtributos, FileShare.Read | FileShare.Delete, NaoSeguirLink);
+        if (aberto.IsInvalid)
+            return Marshal.GetLastPInvokeError() is ArquivoNaoEncontrado or CaminhoNaoEncontrado
+                ? Remocao.JaNaoExiste
+                : Remocao.Falhou;
 
-        var atributos = (FileAttributes)info.Atributos;
-        long tamanhoAgora = ((long)info.TamanhoAlto << 32) | info.TamanhoBaixo;
-        long escrita = ((long)(uint)info.Escrita.dwHighDateTime << 32) | (uint)info.Escrita.dwLowDateTime;
-        if ((atributos & (FileAttributes.ReparsePoint | FileAttributes.ReadOnly | FileAttributes.Directory)) != 0 ||
-            Protecao.SoNaNuvem(atributos) || tamanhoAgora != tamanho || DateTime.FromFileTimeUtc(escrita) != modificadoUtc ||
-            !Mesmo(CaminhoDoHandle(h), realEsperado))
-            return Remocao.Mantido;
+        if (!Examinar(aberto, out var basica, out var padrao)) return Remocao.Falhou;
 
-        return Marcar(h) ? Remocao.Apagado : Remocao.Falhou;
+        const FileAttributes intocaveis = FileAttributes.ReparsePoint | FileAttributes.ReadOnly | FileAttributes.Directory;
+        bool igualAoAnalisado = (basica.Atributos & intocaveis) == 0 &&
+                                !Protecao.SoNaNuvem(basica.Atributos) &&
+                                padrao.Tamanho == tamanho &&
+                                DateTime.FromFileTimeUtc(basica.Escrita) == modificadoUtc &&
+                                EstaEm(aberto, realEsperado);
+        if (!igualAoAnalisado) return Remocao.Mantido;
+
+        return MarcarParaSair(aberto) ? Remocao.Apagado : Remocao.Falhou;
     }
 
-    /// <summary>Remove uma pasta vazia (o Windows recusa se tiver algo dentro).</summary>
+    /// <summary>Remove a pasta se ela estiver no caminho esperado, não for link e estiver vazia.</summary>
     public static bool PastaVazia(string caminho, string realEsperado)
     {
-        using var h = CreateFileW(Longo(caminho), Apagar | LerAtributos, Compartilhar, 0, Existente, NaoSeguirLink | AbrirPasta, 0);
-        if (h.IsInvalid || !GetFileInformationByHandle(h, out var info)) return false;
-        var atributos = (FileAttributes)info.Atributos;
-        if ((atributos & FileAttributes.Directory) == 0 || (atributos & FileAttributes.ReparsePoint) != 0) return false;
-        return Mesmo(CaminhoDoHandle(h), realEsperado) && Marcar(h);
+        using var aberta = Abrir(caminho, AcessoApagar | AcessoLerAtributos,
+                                 FileShare.ReadWrite | FileShare.Delete, NaoSeguirLink | PermitirPasta);
+        return !aberta.IsInvalid &&
+               Examinar(aberta, out var basica, out _) &&
+               (basica.Atributos & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory &&
+               EstaEm(aberta, realEsperado) &&
+               MarcarParaSair(aberta);
     }
 
-    private static bool Mesmo(string? a, string b) =>
-        a != null && Path.TrimEndingDirectorySeparator(a).Equals(Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
+    private static SafeFileHandle Abrir(string caminho, uint acesso, FileShare compartilhar, uint opcoes) =>
+        CreateFile(ComPrefixoLongo(caminho), acesso, compartilhar, 0, AbrirExistente, opcoes, 0);
 
-    private static bool Marcar(SafeFileHandle h)
+    private static bool Examinar(SafeFileHandle h, out InformacaoBasica basica, out InformacaoPadrao padrao)
     {
-        byte apagarAoFechar = 1;
-        return SetFileInformationByHandle(h, 4 /* FileDispositionInfo */, ref apagarAoFechar, 1);
+        padrao = default;
+        return LerBasica(h, InfoBasica, out basica, Marshal.SizeOf<InformacaoBasica>()) &&
+               LerPadrao(h, InfoPadrao, out padrao, Marshal.SizeOf<InformacaoPadrao>());
     }
 
-    private static string Longo(string c) =>
-        c.StartsWith(@"\\?\") ? c : c.StartsWith(@"\\") ? @"\\?\UNC\" + c[2..] : @"\\?\" + c;
-
-    private static string? CaminhoDoHandle(SafeFileHandle h)
+    private static bool MarcarParaSair(SafeFileHandle h)
     {
-        var sb = new StringBuilder(1024);
-        int n = GetFinalPathNameByHandleW(h, sb, sb.Capacity, 0);
-        if (n > sb.Capacity)
+        var exclusao = new InformacaoDeExclusao { Apagar = 1 };
+        return Gravar(h, InfoExclusao, in exclusao, Marshal.SizeOf<InformacaoDeExclusao>());
+    }
+
+    private static bool EstaEm(SafeFileHandle h, string esperado) =>
+        CaminhoDe(h) is { } real &&
+        Path.TrimEndingDirectorySeparator(real)
+            .Equals(Path.TrimEndingDirectorySeparator(esperado), StringComparison.OrdinalIgnoreCase);
+
+    private static string? CaminhoDe(SafeFileHandle h)
+    {
+        var texto = new char[512];
+        int usados = CaminhoFinal(h, texto, texto.Length, 0);
+        if (usados >= texto.Length)
         {
-            sb.EnsureCapacity(n + 1);
-            n = GetFinalPathNameByHandleW(h, sb, sb.Capacity, 0);
+            texto = new char[usados + 1];
+            usados = CaminhoFinal(h, texto, texto.Length, 0);
         }
-        if (n <= 0) return null;
-        string c = sb.ToString();
-        return c.StartsWith(@"\\?\UNC\") ? @"\\" + c[8..] : c.StartsWith(@"\\?\") ? c[4..] : c;
+        return usados > 0 && usados < texto.Length ? SemPrefixoLongo(new string(texto, 0, usados)) : null;
+    }
+
+    private const string PrefixoLongo = @"\\?\", PrefixoLongoDeRede = @"\\?\UNC\", PrefixoDeRede = @"\\";
+
+    private static string ComPrefixoLongo(string c) =>
+        c.StartsWith(PrefixoLongo, StringComparison.Ordinal) ? c
+        : c.StartsWith(PrefixoDeRede, StringComparison.Ordinal) ? PrefixoLongoDeRede + c[PrefixoDeRede.Length..]
+        : PrefixoLongo + c;
+
+    private static string SemPrefixoLongo(string c) =>
+        c.StartsWith(PrefixoLongoDeRede, StringComparison.Ordinal) ? PrefixoDeRede + c[PrefixoLongoDeRede.Length..]
+        : c.StartsWith(PrefixoLongo, StringComparison.Ordinal) ? c[PrefixoLongo.Length..]
+        : c;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct InformacaoBasica
+    {
+        public long Criacao, Acesso, Escrita, Mudanca;
+        public FileAttributes Atributos;
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Informacao
+    private struct InformacaoPadrao
     {
-        public uint Atributos;
-        public FILETIME Criacao, Acesso, Escrita;
-        public uint Volume, TamanhoAlto, TamanhoBaixo, Links, IndiceAlto, IndiceBaixo;
+        public long Alocado, Tamanho;
+        public uint Links;
+        public byte ExclusaoPendente, EhPasta;
     }
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern SafeFileHandle CreateFileW(string nome, uint acesso, uint compartilhar, nint seguranca, uint modo, uint opcoes, nint modelo);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetFileInformationByHandle(SafeFileHandle h, out Informacao info);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern int GetFinalPathNameByHandleW(SafeFileHandle h, StringBuilder caminho, int tamanho, uint opcoes);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool SetFileInformationByHandle(SafeFileHandle h, int classe, ref byte dados, int tamanho);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct InformacaoDeExclusao
+    {
+        public byte Apagar;
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFile(string nome, uint acesso, FileShare compartilhar, nint seguranca,
+                                                    uint modo, uint opcoes, nint modelo);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", SetLastError = true)]
+    private static extern bool LerBasica(SafeFileHandle h, int classe, out InformacaoBasica dados, int tamanho);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", SetLastError = true)]
+    private static extern bool LerPadrao(SafeFileHandle h, int classe, out InformacaoPadrao dados, int tamanho);
+
+    [DllImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
+    private static extern bool Gravar(SafeFileHandle h, int classe, in InformacaoDeExclusao dados, int tamanho);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int CaminhoFinal(SafeFileHandle h, [Out] char[] caminho, int tamanho, uint opcoes);
 }
