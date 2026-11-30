@@ -9,6 +9,7 @@ namespace Folga;
 public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
 {
     private readonly StackPanel _cartoes = new();
+    private readonly CartaoCalculadora _calculadora = new();
     private readonly TextBlock _status = Pecas.Texto("Lendo o computador…");
     private readonly System.Windows.Controls.Button _copiar;
     private string _texto = "";
@@ -31,6 +32,7 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
 
         var tudo = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
         tudo.Children.Add(cabeca);
+        tudo.Children.Add(_calculadora);
         tudo.Children.Add(_cartoes);
         Content = Pecas.Rolagem(tudo);
     }
@@ -44,7 +46,8 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
         _copiar.IsEnabled = false;
         try
         {
-            var partes = await Task.Run(Ler);
+            var (partes, maquina, processador, instalados) = await Task.Run(Ler);
+            _calculadora.Preencher(maquina, processador, instalados);
             _cartoes.Children.Clear();
             foreach (var (titulo, linhas) in partes)
             {
@@ -68,7 +71,7 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
         finally { _lendo = false; }
     }
 
-    private static List<(string Titulo, List<(string Principal, string Detalhe)> Linhas)> Ler()
+    private static (List<(string Titulo, List<(string Principal, string Detalhe)> Linhas)> Partes, Maquina Maquina, string Processador, List<Disco> Discos) Ler()
     {
         var maquina = Maquina.Ler();
         var driver = Driver.Ler(maquina.Gpu);
@@ -77,7 +80,9 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
         var volumes = System.IO.DriveInfo.GetDrives().Where(d => d.DriveType == System.IO.DriveType.Fixed && d.IsReady)
             .Select(d => $"{d.Name.TrimEnd('\\')} {Formato.Bytes(d.TotalFreeSpace)} livres de {Formato.Bytes(d.TotalSize)}");
 
-        var discos = MeuPc.Discos().Select(d => (d.Nome, $"{d.Tipo} · {Formato.Bytes(d.Bytes)}")).ToList();
+        var instalados = MeuPc.Discos();
+        var processador = MeuPc.Processador();
+        var discos = instalados.Select(d => (d.Nome, $"{d.Tipo} · {Formato.Bytes(d.Bytes)}")).ToList();
         discos.Add(("Espaço livre", string.Join(" · ", volumes)));
 
         var ram = new List<(string, string)>
@@ -87,10 +92,10 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
         ram.AddRange(pentes.Select(p => ($"{p.Fabricante} {p.Modelo}".Trim(),
                                          $"{Formato.Bytes(p.Bytes)} · {p.Mhz} MT/s · {p.Posicao}")));
 
-        return
+        List<(string, List<(string, string)>)> partes =
         [
             ("Sistema", [(MeuPc.Windows(), ""), (MeuPc.PlacaMae(), "Placa-mãe")]),
-            ("Processador", [(MeuPc.Processador(), $"{Environment.ProcessorCount} threads")]),
+            ("Processador", [(processador, $"{Environment.ProcessorCount} threads")]),
             ("Placa de vídeo", [(maquina.Gpu.Length > 0 ? maquina.Gpu : "Não identificada",
                 (maquina.VramBytes > 0 ? $"{Formato.Bytes(maquina.VramBytes)} de memória de vídeo" : "") +
                 (driver == null ? "" : $" · driver {driver.Versao}" + (driver.Data is { } d ? $" de {d:dd/MM/yyyy}" : "")))]),
@@ -99,5 +104,6 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
             ("Monitores", MeuPc.Monitores().Select(t => (t.Nome + (t.Principal ? " (principal)" : ""),
                 $"{t.Largura}×{t.Altura} a {t.Hertz} Hz" + (t.HertzMaximo > t.Hertz + 1 ? $" · aceita {t.HertzMaximo} Hz" : ""))).ToList()),
         ];
+        return (partes, maquina, processador, instalados);
     }
 }

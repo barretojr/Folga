@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         PagSensores.Visibility = Ver(AbaSensores);
         PagJogos.Visibility = Ver(AbaJogos);
         PagOtimizar.Visibility = Ver(AbaOtimizar);
+        PagRede.Visibility = Ver(AbaRede);
         PagApps.Visibility = Ver(AbaApps);
         PagMeuPc.Visibility = Ver(AbaMeuPc);
         PagFerramentas.Visibility = Ver(AbaFerramentas);
@@ -69,6 +70,7 @@ public partial class MainWindow : Window
         if (sender == AbaSensores) PagSensores.Mostrar(_app);
         if (sender == AbaJogos) PagJogos.Mostrar(_app);
         if (sender == AbaOtimizar) PagOtimizar.Mostrar(_app);
+        if (sender == AbaRede) PagRede.Mostrar(_app);
 
         if (sender == AbaLimpeza) MostrarHistorico();
         if (sender == AbaEspaco) MostrarUnidades();

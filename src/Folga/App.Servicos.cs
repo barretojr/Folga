@@ -79,6 +79,9 @@ public partial class App
     private void DesligarServicos()
     {
         _descanso?.Stop();
+        _relogioDoGargalo?.Stop();
+        _relogioDoFps?.Stop();
+        GuardarPartida();
         _api?.Dispose();
         Quadros.Dispose();
         Sensores.Dispose();

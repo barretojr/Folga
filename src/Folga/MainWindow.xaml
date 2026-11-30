@@ -38,6 +38,7 @@
                     <RadioButton x:Name="AbaLimpeza" GroupName="Abas" Style="{StaticResource Lateral}" Content="Limpeza" Tag="&#xE74D;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaEspaco" GroupName="Abas" Style="{StaticResource Lateral}" Content="Espaço" Tag="&#xEDA2;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaOtimizar" GroupName="Abas" Style="{StaticResource Lateral}" Content="Otimizar" Tag="&#xE945;" Checked="Aba_Checked"/>
+                    <RadioButton x:Name="AbaRede" GroupName="Abas" Style="{StaticResource Lateral}" Content="Rede" Tag="&#xE968;" Checked="Aba_Checked"/>
                     <TextBlock Style="{StaticResource Grupo}" Text="Sistema"/>
                     <RadioButton x:Name="AbaApps" GroupName="Abas" Style="{StaticResource Lateral}" Content="Apps" Tag="&#xE896;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaFerramentas" GroupName="Abas" Style="{StaticResource Lateral}" Content="Ferramentas" Tag="&#xE90F;" Checked="Aba_Checked"/>
@@ -75,6 +76,7 @@
             <local:PaginaSensores x:Name="PagSensores" Visibility="Collapsed"/>
             <local:PaginaJogos x:Name="PagJogos" Visibility="Collapsed"/>
             <local:PaginaOtimizar x:Name="PagOtimizar" Visibility="Collapsed"/>
+            <local:PaginaRede x:Name="PagRede" Visibility="Collapsed"/>
 
             <!-- ===== Memória ===== -->
             <DockPanel x:Name="PagMemoria">
