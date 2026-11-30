@@ -160,7 +160,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Fundo" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="7">
-                        <Grid Height="32">
+                        <Grid Height="30">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="3"/>
                                 <ColumnDefinition Width="34"/>
