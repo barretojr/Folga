@@ -80,6 +80,8 @@ public partial class App
     {
         _descanso?.Stop();
         _relogioDoGargalo?.Stop();
+        _relogioDoFps?.Stop();
+        GuardarPartida();
         _api?.Dispose();
         Quadros.Dispose();
         Sensores.Dispose();
