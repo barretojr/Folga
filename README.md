@@ -40,6 +40,7 @@ Criado por [barretojr](https://github.com/barretojr)
 - **Monitor de quadros** (`Ctrl+Alt+F11`): FPS, 1% low, tempo de quadro e temperaturas por cima do jogo, sem injetar nada nele.
 - **Histórico de FPS:** a média de cada jogo, guardada só no seu PC, se você marcar.
 - **Opções gráficas:** ajusta os jogos compatíveis ao seu hardware e desfaz quando você quiser.
+- **Processador e placa por jogo:** núcleos usados, prioridade e placa de vídeo dedicada, sem mexer nos arquivos do jogo.
 - **Modo jogo:** fecha o que você escolheu antes de abrir o jogo.
 - **Biblioteca** da Steam, Epic e Riot, com teste de ping.
 
@@ -51,7 +52,7 @@ Criado por [barretojr](https://github.com/barretojr)
 - **Memória:** o que ocupa a RAM, app por app, com um grupo para fechar de uma vez (`Ctrl+Alt+F10`).
 - **Limpeza:** caches de navegadores, programas e ferramentas de desenvolvimento, temporários e downloads pela metade.
 - **Espaço:** o que pesa em cada unidade.
-- **Otimizar:** ajustes do Windows que voltam como eram e remoção de apps de fábrica.
+- **Otimizar:** ajustes do Windows (privacidade e segundo plano) que voltam como eram e remoção de apps de fábrica.
 - **Inicialização:** o que abre junto com o Windows.
 
 ### 🛠 Para cuidar
