@@ -29,6 +29,25 @@ public static class Overlay
         new("relogio", "Memória e outros", "Relógio"),
     ];
 
+    public static readonly string[] Formatos = ["Painel completo", "Uma linha", "Só o número do FPS"];
+
+    public static readonly string[] Cantos =
+        ["Em cima à esquerda", "Em cima à direita", "Embaixo à esquerda", "Embaixo à direita", "Em cima no meio", "Embaixo no meio"];
+
+    public static readonly (int Id, string Nome, double Escala)[] Tamanhos =
+        [(3, "Mínimo", 0.75), (0, "Pequeno", 0.9), (1, "Normal", 1.0), (2, "Grande", 1.3)];
+
+    public static readonly int[] Fundos = [0, 40, 60, 85, 100];
+
+    public static double Escala(int tamanho) => Tamanhos.FirstOrDefault(t => t.Id == tamanho) is { Escala: > 0 } t ? t.Escala : 1.0;
+
+    public static (double Esquerda, double Topo) Posicao(int canto, double telaLargura, double telaAltura, double largura, double altura, double margem)
+    {
+        double esquerda = canto is 1 or 3 ? telaLargura - largura - margem : canto is 4 or 5 ? (telaLargura - largura) / 2 : margem;
+        double topo = canto is 2 or 3 or 5 ? telaAltura - altura - margem : margem;
+        return (esquerda, topo);
+    }
+
     public static List<string> Padrao() => ["fps", "media", "baixo1", "grafico", "cpu", "cpu-temp", "gpu", "gpu-temp", "ram", "vram"];
 
     public static List<string> Migrar(IReadOnlyList<string> antigos)

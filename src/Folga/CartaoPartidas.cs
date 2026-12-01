@@ -11,9 +11,6 @@ namespace Folga;
 
 public sealed class CartaoPartidas : System.Windows.Controls.UserControl
 {
-    private static readonly string[] Cantos = ["Em cima à esquerda", "Em cima à direita", "Embaixo à esquerda", "Embaixo à direita"];
-
-    private static readonly int[] Opacidades = [40, 60, 85, 100];
 
     private readonly StackPanel _lista = new();
     private readonly StackPanel _opcoes = new();
@@ -103,9 +100,12 @@ public sealed class CartaoPartidas : System.Windows.Controls.UserControl
             linha.Children.Add(texto);
             linha.Children.Add(caixa);
         }
-        Lista("Onde", Cantos, Math.Clamp(app.Config.CantoDoOverlay, 0, 3), v => app.Config.CantoDoOverlay = v, 190);
-        Lista("Tamanho", ["Pequeno", "Normal", "Grande"], Math.Clamp(app.Config.TamanhoDoOverlay, 0, 2), v => app.Config.TamanhoDoOverlay = v, 110);
-        Lista("Fundo", Opacidades.Select(o => $"{o}%").ToArray(), Math.Max(0, Array.IndexOf(Opacidades, app.Config.OpacidadeDoOverlay)), v => app.Config.OpacidadeDoOverlay = Opacidades[v], 90);
+        Lista("Formato", Overlay.Formatos, Math.Clamp(app.Config.FormatoDoOverlay, 0, Overlay.Formatos.Length - 1), v => app.Config.FormatoDoOverlay = v, 180);
+        Lista("Onde", Overlay.Cantos, Math.Clamp(app.Config.CantoDoOverlay, 0, Overlay.Cantos.Length - 1), v => app.Config.CantoDoOverlay = v, 190);
+        Lista("Tamanho", Overlay.Tamanhos.Select(t => t.Nome).ToArray(), Math.Max(0, Array.FindIndex(Overlay.Tamanhos, t => t.Id == app.Config.TamanhoDoOverlay)),
+              v => app.Config.TamanhoDoOverlay = Overlay.Tamanhos[v].Id, 110);
+        Lista("Fundo", Overlay.Fundos.Select(o => o == 0 ? "Sem fundo" : $"{o}%").ToArray(), Math.Max(0, Array.IndexOf(Overlay.Fundos, app.Config.OpacidadeDoOverlay)),
+              v => app.Config.OpacidadeDoOverlay = Overlay.Fundos[v], 120);
         _opcoes.Children.Add(linha);
         var ver = Pecas.Botao("Mostrar ou esconder o overlay", app.AlternarMonitor);
         ver.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;

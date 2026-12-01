@@ -51,15 +51,20 @@ public sealed class Quadros : IDisposable
         public long UltimoAviso;
     }
 
+    private static readonly TimeSpan Silencio = TimeSpan.FromSeconds(10), EntreTentativas = TimeSpan.FromSeconds(3);
+
     private readonly Dictionary<int, Historico> _porProcesso = [];
+    private readonly object _trava = new();
     private TraceEventSession? _escuta;
-    private long _pedidoEm;
+    private long _pedidoEm, _eventoEm, _tentativaEm;
+
+    public string? Falha { get; private set; }
 
     public Fps? PrimeiroPlano()
     {
         if (!Environment.IsPrivilegedProcess) return null;
         _pedidoEm = Stopwatch.GetTimestamp();
-        if (_escuta == null) Escutar();
+        GarantirEscuta();
 
         GetWindowThreadProcessId(GetForegroundWindow(), out int processo);
         if (processo == 0 || processo == Environment.ProcessId) return null;
@@ -80,8 +85,18 @@ public sealed class Quadros : IDisposable
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; }
     }
 
+    private void GarantirEscuta()
+    {
+        lock (_trava)
+        {
+            if (_escuta != null && Stopwatch.GetElapsedTime(Math.Max(Interlocked.Read(ref _eventoEm), _tentativaEm)) > Silencio) Largar(derrubar: true);
+            if (_escuta == null && (_tentativaEm == 0 || Stopwatch.GetElapsedTime(_tentativaEm) > EntreTentativas)) Escutar();
+        }
+    }
+
     private void Escutar()
     {
+        _tentativaEm = Stopwatch.GetTimestamp();
         try
         {
             // Criar com o mesmo nome derruba uma sessão que tenha sobrado de um fechamento à força.
@@ -92,15 +107,31 @@ public sealed class Quadros : IDisposable
             {
                 try { sessao.Source.Process(); }
                 catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException or COMException) { }
+                lock (_trava)
+                    if (ReferenceEquals(_escuta, sessao)) Largar(derrubar: false);
             }) { IsBackground = true, Name = "Folga quadros" };
-            leitura.Start();
             _escuta = sessao;
+            Falha = null;
+            leitura.Start();
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or COMException or InvalidOperationException) { }
+        catch (Exception e) when (e is UnauthorizedAccessException or COMException or InvalidOperationException)
+        {
+            Falha = "Não consegui escutar os quadros: " + e.Message;
+        }
+    }
+
+    private void Largar(bool derrubar)
+    {
+        if (_escuta is not { } sessao) return;
+        _escuta = null;
+        sessao.StopOnDispose = derrubar;
+        try { sessao.Dispose(); }
+        catch (Exception e) when (e is COMException or InvalidOperationException) { }
     }
 
     private void Anotar(TraceEvent evento)
     {
+        Interlocked.Exchange(ref _eventoEm, Stopwatch.GetTimestamp());
         if (Array.IndexOf(Apresentacoes, (evento.ProviderGuid, (int)evento.ID)) < 0) return;
         double agora = evento.TimeStampRelativeMSec;
         lock (_porProcesso)
@@ -119,8 +150,11 @@ public sealed class Quadros : IDisposable
 
     public void Dispose()
     {
-        _escuta?.Dispose();
-        _escuta = null;
+        lock (_trava)
+        {
+            Largar(derrubar: true);
+            _tentativaEm = 0;
+        }
         lock (_porProcesso) _porProcesso.Clear();
     }
 
