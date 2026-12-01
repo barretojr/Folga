@@ -15,9 +15,9 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     private readonly StackPanel _detalhe = new() { Margin = new Thickness(0, 0, 12, 0) };
     private readonly TextBlock _rede = Pecas.Texto("");
     private readonly TextBlock _resumo = Pecas.Texto("");
-    private readonly CheckBox _modo = new() { Content = "Modo jogo: fechar o grupo antes de abrir" };
-    private readonly CheckBox _monitor = new();
-    private readonly CheckBox _registrar = new();
+    private readonly CheckBox _modo = new() { Content = "Modo jogo: fechar o grupo antes de abrir", Style = Pecas.Estilo("Interruptor") };
+    private readonly CheckBox _monitor = new() { Style = Pecas.Estilo("Interruptor") };
+    private readonly CheckBox _registrar = new() { Style = Pecas.Estilo("Interruptor") };
     private List<SessaoDeFps> _partidas = [];
     private bool _processoAberto;
     private App? _app;
@@ -25,6 +25,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
     private int? _nivel; // null = o recomendado para este PC
     private Maquina? _maquina;
     private string _recado = "";
+    private (bool Ok, string Texto)? _resultado;
 
     public PaginaJogos()
     {
@@ -126,7 +127,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
                 Tag = estado switch { EstadoDoJogo.Pronto => "\uE9E9", EstadoDoJogo.AbraUmaVez => "\uE823", _ => "\uE7FC" },
                 IsChecked = jogo == _escolhido,
             };
-            item.Checked += (_, _) => { _escolhido = jogo; _recado = ""; _nivel = null; Detalhar(); };
+            item.Checked += (_, _) => { _escolhido = jogo; _recado = ""; _resultado = null; _nivel = null; Detalhar(); };
             _lista.Children.Add(item);
         }
         Detalhar();
@@ -158,6 +159,11 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         if (_recado.Length > 0) _detalhe.Children.Add(new TextBlock { Text = _recado, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
         MostrarFps(jogo);
         if (_app != null) _detalhe.Children.Add(CartaoProcesso.Criar(_app, jogo, _processoAberto, v => _processoAberto = v));
+        _detalhe.Children.Add(new BotaoIa
+        {
+            Foco = "jogos", Texto = "Perguntar à IA sobre este jogo", Titulo = jogo.Nome, Margin = new Thickness(0, 10, 0, 0),
+            Extra = () => SobreOJogo(jogo),
+        });
 
         try
         {
@@ -235,6 +241,7 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         barra.ValueChanged += (_, e) =>
         {
             _nivel = (int)Math.Round(e.NewValue);
+            _resultado = null;
             // Redesenha depois do evento, para não trocar o controle debaixo do próprio clique.
             Dispatcher.BeginInvoke(() => { Detalhar(); FocarBarra(); });
         };
@@ -248,17 +255,29 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
 
         var aplicar = Pecas.Botao(mudam == 0 ? "Já está assim" : $"Otimizar ({mudam})", () => Mexer(jogo, () =>
         {
-            int n = ajuste.Aplicar(nivel);
-            return $"{n} opção(ões) alteradas. Valem na próxima vez que o jogo abrir.";
+            var pedidas = ajuste.Comparar(nivel).Where(o => o.Muda).ToList();
+            ajuste.Aplicar(nivel);
+            int faltaram = ajuste.Comparar(nivel).Count(o => o.Muda);
+            if (faltaram > 0) return (false, $"{faltaram} de {pedidas.Count} opção(ões) não ficaram como pedido. Abra o jogo uma vez, feche e tente de novo.");
+            return (true, $"{pedidas.Count} opção(ões) gravadas e conferidas no arquivo. Valem na próxima vez que o jogo abrir.\n" +
+                          string.Join("\n", pedidas.Take(8).Select(o => $"{o.Nome}: {o.AtualTexto} → {o.NovoTexto}")) +
+                          (pedidas.Count > 8 ? $"\ne mais {pedidas.Count - 8}." : ""));
         }), forte: true);
         aplicar.IsEnabled = mudam > 0;
-        var desfazer = Pecas.Botao("Voltar como era", () => Mexer(jogo, () => { ajuste.Desfazer(); return "Voltou como era antes do Folga."; }));
+        var desfazer = Pecas.Botao("Voltar como era", () => Mexer(jogo, () => { ajuste.Desfazer(); return (true, "Voltou como era antes do Folga."); }));
         desfazer.Margin = new Thickness(8, 0, 0, 0);
         desfazer.Visibility = ajuste.PodeDesfazer ? Visibility.Visible : Visibility.Collapsed;
         var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
         botoes.Children.Add(aplicar);
         botoes.Children.Add(desfazer);
         controle.Children.Add(botoes);
+        if (_resultado is { } feito)
+            controle.Children.Add(new Border
+            {
+                BorderBrush = Pecas.Cor(feito.Ok ? "Destaque" : "Aviso"), BorderThickness = new Thickness(3, 0, 0, 0),
+                Padding = new Thickness(10, 2, 0, 2), Margin = new Thickness(0, 12, 0, 0),
+                Child = new TextBlock { Text = (feito.Ok ? "Deu certo. " : "Não deu certo. ") + feito.Texto, TextWrapping = TextWrapping.Wrap },
+            });
         _detalhe.Children.Add(new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 14, 0, 14), Child = controle });
         _barra = barra;
 
@@ -279,16 +298,40 @@ public sealed class PaginaJogos : System.Windows.Controls.UserControl
         _barra.Focus();
     }
 
-    private void Mexer(Jogo jogo, Func<string> acao)
+    private void Mexer(Jogo jogo, Func<(bool, string)> acao)
     {
+        _recado = "";
         try
         {
-            _recado = AjusteDeJogo.Aberto(jogo) is { } processo
-                ? $"Feche o jogo (e o cliente dele) antes: {processo} está aberto."
+            _resultado = AjusteDeJogo.Aberto(jogo) is { } processo
+                ? (false, $"Feche o jogo (e o cliente dele) antes: {processo} está aberto.")
                 : acao();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _recado = "Não consegui gravar: " + e.Message; }
+        catch (Exception e)
+        {
+            if (e is not (IOException or UnauthorizedAccessException)) Falhas.Registrar(e, "otimizar jogo", jogo.Nome);
+            _resultado = (false, "Não consegui gravar: " + e.Message);
+        }
         Detalhar();
+    }
+
+    private string SobreOJogo(Jogo jogo)
+    {
+        var texto = new System.Text.StringBuilder($"## Jogo em questão\n{jogo.Nome} ({jogo.Loja}). Responda sobre este jogo.\n");
+        if (HistoricoDeFps.Resumir(_partidas, jogo.Nome) is { } fps)
+            texto.Append($"Neste PC: média {fps.FpsMedio:0} FPS, 1% low {fps.Baixo1:0}, {fps.Partidas} partida(s).\n");
+        try
+        {
+            if (AjusteDeJogo.Examinar(jogo).Ajuste is { } ajuste && _maquina != null)
+            {
+                int nivel = _nivel ?? _maquina.Recomendar().Nivel;
+                texto.Append($"O Folga consegue ajustar as opções gráficas (aba Jogos). Nível escolhido: {AjusteDeJogo.Niveis[nivel]}.\n");
+                foreach (var o in ajuste.Comparar(nivel)) texto.Append($"- {o.Nome}: {o.AtualTexto}{(o.Muda ? $" (o Folga propõe {o.NovoTexto})" : "")}\n");
+            }
+            else texto.Append("O Folga ainda não sabe ler as opções gráficas deste jogo: a pessoa muda no menu do próprio jogo.\n");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { texto.Append("Não deu para ler as opções gráficas.\n"); }
+        return texto.ToString();
     }
 
     private static Border Linha(string nome, string atual, string novo, bool cabecalho, bool muda)

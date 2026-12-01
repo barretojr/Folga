@@ -40,6 +40,12 @@ public partial class App : System.Windows.Application
         if (e.Args is ["--reabrir", var saida]) { _ = TestarReaberturaAsync(saida); return; }
 #endif
 
+        if (e.Args is ["--ia", var acao, var pedido, var resposta])
+        {
+            _ = Task.Run(() => PonteDeIa.Atender(acao, pedido, resposta)).ContinueWith(_ => Dispatcher.Invoke(Shutdown));
+            return;
+        }
+
         if (e.Args is ["--mcp"])
         {
             _ = Task.Run(() => ServidorMcp.RodarNoConsole(Versao)).ContinueWith(_ => Dispatcher.Invoke(Shutdown));
@@ -61,6 +67,7 @@ public partial class App : System.Windows.Application
         LigarApi();
         LigarRegistroDeFps();
         LigarTesteDeRede();
+        LigarIa();
         LigarAjustesDeProcesso();
 
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };

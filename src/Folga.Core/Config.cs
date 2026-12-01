@@ -17,7 +17,14 @@ public sealed class Config
     public bool RegistrarFps { get; set; }
     public int IntervaloDoTesteDeRede { get; set; }
     public string AtalhoGravar { get; set; } = "Ctrl+Alt+F8";
-    public List<string> ItensDoOverlay { get; set; } = ["detalhe", "grafico", "uso", "temperatura"];
+    public List<string> ItensDoOverlay { get; set; } = Overlay.Padrao();
+    public int TamanhoDoOverlay { get; set; } = 1;
+    public int OpacidadeDoOverlay { get; set; } = 85;
+    public bool IaLigada { get; set; }
+    public bool IaAutomatica { get; set; }
+    public bool IaAposPartida { get; set; }
+    public string IaModelo { get; set; } = "haiku";
+    public int IaLimiteDiario { get; set; } = 3;
     public int CantoDoOverlay { get; set; }
     public List<BlocoDoPainel> BlocosDoPainel { get; set; } = Painel.Padrao();
     public Dictionary<string, OpcoesDeProcesso> ProcessoPorJogo { get; set; } = [];
@@ -50,7 +57,12 @@ public sealed class Config
         try
         {
             string f = arquivo ?? ArquivoPadrao;
-            if (File.Exists(f)) return JsonSerializer.Deserialize<Config>(File.ReadAllText(f)) ?? new Config();
+            if (File.Exists(f))
+            {
+                var lida = JsonSerializer.Deserialize<Config>(File.ReadAllText(f)) ?? new Config();
+                lida.ItensDoOverlay = Overlay.Migrar(lida.ItensDoOverlay);
+                return lida;
+            }
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
         return new Config();

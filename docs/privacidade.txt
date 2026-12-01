@@ -14,6 +14,11 @@ Só se você ligar:
   DNS, testes de velocidade e otimizações, e envia o que leu para a empresa dona da IA, pelas regras dela.
   O nome do usuário e o do computador são retirados. A IA só lê: não muda nada pelo Folga.
 
+- Assistente dentro do Folga (aba Assistente IA, desligado de início): o Folga roda o Claude Code que você
+  já tem, sem permissão de administrador, e entrega a ele as mesmas medições. Vão para a Anthropic, na sua conta.
+  Só repete sozinho se você ligar, uma vez por dia ou depois de uma partida gravada, com limite diário.
+  As respostas e o gasto ficam em %AppData%\Folga\ia.jsonl.
+
 Só quando você pede:
 - Cloudflare (teste de velocidade e ping).
 - winget, da Microsoft (instalar e atualizar programas).
