@@ -39,6 +39,7 @@ public sealed class PaginaRede : System.Windows.Controls.UserControl
         rotulo.Margin = new Thickness(0, 0, 8, 0);
         linha.Children.Add(rotulo);
         linha.Children.Add(_intervalo);
+        linha.Children.Add(new BotaoIa { Foco = "internet", Margin = new Thickness(16, 0, 0, 0) });
         tudo.Children.Add(linha);
         var custo = Pecas.Texto("O último resultado aparece na tecla Rede do Ulanzi Deck. Cada teste baixa e envia dados por uns 16 segundos: numa internet de 500 Mbps, perto de 500 MB só de download. O teste automático não roda com jogo aberto.");
         custo.Margin = new Thickness(0, 6, 0, 0);

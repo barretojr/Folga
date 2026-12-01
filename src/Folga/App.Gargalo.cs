@@ -45,7 +45,9 @@ public partial class App
             AvisoDoGargalo = $"Foram só {amostras.Count} s de jogo. São precisos pelo menos {Gargalo.MinimoDeSegundos} s para concluir algo.";
             return;
         }
-        AvisoDoGargalo = Partidas.Guardar(amostras, UltimoGargalo, _inicioDaMedicao, hertz) == null ? "Não consegui salvar a gravação." : "";
+        var guardada = Partidas.Guardar(amostras, UltimoGargalo, _inicioDaMedicao, hertz);
+        AvisoDoGargalo = guardada == null ? "Não consegui salvar a gravação." : "";
+        if (guardada != null) _ = IaDepoisDaPartida();
     }
 
     public void AlternarGravacao()

@@ -32,6 +32,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Grupo}" Text="Acompanhar"/>
                     <RadioButton x:Name="AbaPainel" GroupName="Abas" Style="{StaticResource Lateral}" Content="Painel" Tag="&#xE80F;" Checked="Aba_Checked" IsChecked="True"/>
+                    <RadioButton x:Name="AbaAssistente" GroupName="Abas" Style="{StaticResource Lateral}" Content="Assistente IA" Tag="&#xE99A;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaMeuPc" GroupName="Abas" Style="{StaticResource Lateral}" Content="Meu PC" Tag="&#xE7F4;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaMemoria" GroupName="Abas" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaSensores" GroupName="Abas" Style="{StaticResource Lateral}" Content="Sensores" Tag="&#xE9D9;" Checked="Aba_Checked"/>
@@ -80,6 +81,7 @@
             <local:PaginaJogos x:Name="PagJogos" Visibility="Collapsed"/>
             <local:PaginaOtimizar x:Name="PagOtimizar" Visibility="Collapsed"/>
             <local:PaginaRede x:Name="PagRede" Visibility="Collapsed"/>
+            <local:PaginaIa x:Name="PagIa" Visibility="Collapsed"/>
 
             <!-- ===== Memória ===== -->
             <local:PaginaPainel x:Name="PagPainel"/>
@@ -241,6 +243,7 @@
                         <Button Style="{StaticResource Botao}" Content="Escolher pasta…" Click="EscolherPasta_Click" Margin="0,0,8,0"/>
                         <Button x:Name="BtnSubir" Style="{StaticResource Botao}" Content="Subir" Click="Subir_Click" IsEnabled="False" Margin="0,0,8,0"/>
                         <CheckBox x:Name="SoMaiores" Content="100 maiores arquivos" Click="SoMaiores_Click" VerticalAlignment="Center"/>
+                        <local:BotaoIa Foco="espaco" Margin="14,0,0,0"/>
                     </StackPanel>
                     <TextBlock x:Name="EspacoStatus" VerticalAlignment="Center" Text="Escolha uma unidade ou pasta para medir." TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
                 </DockPanel>
@@ -295,6 +298,7 @@
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Style="{StaticResource Titulo}" Text="Ajustes" Margin="0,0,0,14"/>
                     <local:CartaoAtalhos x:Name="CartaoDeAtalhos"/>
+                    <local:CartaoGastoDeIa x:Name="CartaoDoGasto"/>
                     <local:CartaoIa x:Name="CartaoDasIas"/>
 
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
@@ -319,12 +323,17 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="Geral"/>
-                            <CheckBox x:Name="ChkDeck" Content="Integração com o Ulanzi Deck" Click="Deck_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkAvisar" Content="Avisar quando a memória estiver quase cheia (90%)" Click="Avisar_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkIniciar" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
-                            <CheckBox x:Name="ChkInternet" Content="Consultar a internet sozinho (versão nova do Folga e do driver de vídeo)" Click="Internet_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkAtualizar" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,12"/>
-                            <CheckBox x:Name="ChkTestes" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
+                            <CheckBox x:Name="ChkDeck" Style="{StaticResource Interruptor}" Content="Integração com o Ulanzi Deck" Click="Deck_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkAvisar" Style="{StaticResource Interruptor}" Content="Avisar quando a memória estiver quase cheia (90%)" Click="Avisar_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkIniciar" Style="{StaticResource Interruptor}" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
+                            <CheckBox x:Name="ChkInternet" Style="{StaticResource Interruptor}" Content="Consultar a internet sozinho (versão nova do Folga e do driver de vídeo)" Click="Internet_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkAtualizar" Style="{StaticResource Interruptor}" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkSemAtrapalhar" Style="{StaticResource Interruptor}" Content="Instalar versão nova sozinho com o Folga na bandeja e sem jogo aberto" Click="SemAtrapalhar_Click" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="Procurar versão nova:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="CmbProcura" Width="200" SelectionChanged="Procura_Mudou"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkTestes" Style="{StaticResource Interruptor}" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>
                             <Button x:Name="BtnAdmin" Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Reabrir como administrador" Click="Admin_Click"/>

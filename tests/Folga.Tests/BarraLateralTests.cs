@@ -14,7 +14,7 @@ public class BarraLateralTests
             .Where(e => e.Name.LocalName == "RadioButton" && ((string?)e.Attribute(x + "Name"))?.StartsWith("Aba") == true)
             .ToList();
 
-        Assert.Equal(13, abas.Count);
+        Assert.Equal(14, abas.Count);
         Assert.All(abas, a => Assert.Equal("Abas", (string?)a.Attribute("GroupName")));
     }
 

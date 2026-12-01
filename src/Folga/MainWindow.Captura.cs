@@ -67,6 +67,10 @@ public partial class MainWindow
             await Task.Delay(500);
             Foto("17-rede");
 
+            AbaAssistente.IsChecked = true;
+            await Task.Delay(800);
+            Foto("19-assistente");
+
             AbaMeuPc.IsChecked = true;
             await PagMeuPc.Carregar();
             await Task.Delay(3000);

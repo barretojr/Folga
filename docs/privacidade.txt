@@ -3,7 +3,8 @@ Folga: o que sai do seu computador
 O Folga não tem cadastro, não tem anúncios e não envia dados sobre você ou sobre o uso do app.
 
 Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"):
-- GitHub: pergunta se há versão nova do Folga e, se houver, baixa o arquivo. Ao abrir e a cada 6 horas.
+- GitHub: pergunta se há versão nova do Folga e, se houver, baixa o arquivo. Ao abrir, de hora em hora (dá para mudar), ao abrir a janela,
+  ao voltar da suspensão e quando a rede volta.
 - NVIDIA ou AMD: pergunta qual é o driver mais novo para o modelo da sua placa de vídeo.
 Como em qualquer acesso à internet, esses sites veem o seu endereço IP.
 
@@ -13,6 +14,11 @@ Só se você ligar:
   lê peças, uso de memória e sensores, apps abertos, discos, itens de inicialização, jogos, FPS, partidas,
   DNS, testes de velocidade e otimizações, e envia o que leu para a empresa dona da IA, pelas regras dela.
   O nome do usuário e o do computador são retirados. A IA só lê: não muda nada pelo Folga.
+
+- Assistente dentro do Folga (aba Assistente IA, desligado de início): o Folga roda o Claude Code que você
+  já tem, sem permissão de administrador, e entrega a ele as mesmas medições. Vão para a Anthropic, na sua conta.
+  Só repete sozinho se você ligar, uma vez por dia ou depois de uma partida gravada, com limite diário.
+  As respostas e o gasto ficam em %AppData%\Folga\ia.jsonl.
 
 Só quando você pede:
 - Cloudflare (teste de velocidade e ping).

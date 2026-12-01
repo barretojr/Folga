@@ -33,6 +33,10 @@ public partial class MainWindow
         ChkAvisar.IsChecked = _app.Config.AvisarMemoria;
         ChkDeck.IsChecked = _app.Config.UlanziAtivo;
         ChkAtualizar.IsChecked = _app.Config.AtualizarAoAbrir;
+        ChkSemAtrapalhar.IsChecked = _app.Config.AtualizarSemAtrapalhar;
+        int procura = Math.Max(0, Array.FindIndex(Atualizacao.Intervalos, i => i.Minutos == _app.Config.MinutosEntreProcuras));
+        CmbProcura.ItemsSource = Atualizacao.Intervalos.Select(i => i.Nome).ToList();
+        CmbProcura.SelectedIndex = procura;
         ChkTestes.IsChecked = _app.Config.ReceberTestes;
         ChkInternet.IsChecked = _app.Config.UsarInternet;
 
@@ -51,6 +55,9 @@ public partial class MainWindow
         ChkIniciar.IsChecked = App.AbreComWindows;
         CartaoDeAtalhos.Mostrar(_app);
         CartaoDasIas.Mostrar();
+        CartaoDoGasto.Mostrar(_app);
+        if (_app.UltimaProcura is { } quando)
+            AjustesStatus.Text = $"Última procura por versão nova: {HistoricoDeRede.Ha(quando, DateTime.Now)}.";
 
         List<AppAberto> abertos;
         try { abertos = await Task.Run(() => Agrupador.Agrupar().Apps); }
@@ -100,6 +107,19 @@ public partial class MainWindow
     private void AtualizarAoAbrir_Click(object sender, RoutedEventArgs e)
     {
         _app.Config.AtualizarAoAbrir = ChkAtualizar.IsChecked == true;
+        _app.Config.Salvar();
+    }
+
+    private void SemAtrapalhar_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.AtualizarSemAtrapalhar = ChkSemAtrapalhar.IsChecked == true;
+        _app.Config.Salvar();
+    }
+
+    private void Procura_Mudou(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (CmbProcura.SelectedIndex < 0 || Atualizacao.Intervalos[CmbProcura.SelectedIndex].Minutos == _app.Config.MinutosEntreProcuras) return;
+        _app.Config.MinutosEntreProcuras = Atualizacao.Intervalos[CmbProcura.SelectedIndex].Minutos;
         _app.Config.Salvar();
     }
 

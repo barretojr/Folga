@@ -40,6 +40,12 @@ public partial class App : System.Windows.Application
         if (e.Args is ["--reabrir", var saida]) { _ = TestarReaberturaAsync(saida); return; }
 #endif
 
+        if (e.Args is ["--ia", var acao, var pedido, var resposta])
+        {
+            _ = Task.Run(() => PonteDeIa.Atender(acao, pedido, resposta)).ContinueWith(_ => Dispatcher.Invoke(Shutdown));
+            return;
+        }
+
         if (e.Args is ["--mcp"])
         {
             _ = Task.Run(() => ServidorMcp.RodarNoConsole(Versao)).ContinueWith(_ => Dispatcher.Invoke(Shutdown));
@@ -55,12 +61,13 @@ public partial class App : System.Windows.Application
 
         if (!SouAPrimeira()) { Shutdown(); return; }
 
-        _bandeja = new Bandeja(MostrarPainel, () => _ = FecharGrupoAsync(avisar: true), Shutdown);
+        _bandeja = new Bandeja(MostrarPainel, () => _ = FecharGrupoAsync(avisar: true), Shutdown, () => _ = Atualizar());
         _atalhos = new Atalhos();
         RegistrarAtalhos();
         LigarApi();
         LigarRegistroDeFps();
         LigarTesteDeRede();
+        LigarIa();
         LigarAjustesDeProcesso();
 
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
@@ -69,7 +76,7 @@ public partial class App : System.Windows.Application
         Vigiar();
 
         if (!e.Args.Contains("--tray")) MostrarPainel();
-        IniciarAtualizacao(e.Args.Contains("--tray"));
+        IniciarAtualizacao();
         _ = AvisarDriverNovo();
         _ = Dispatcher.InvokeAsync(() => OferecerPawnIo(e.Args.Contains("--tray")), DispatcherPriority.ApplicationIdle);
     }
@@ -115,6 +122,7 @@ public partial class App : System.Windows.Application
             };
         }
         _janela.Show();
+        _ = ProcurarSePassou(EntreGatilhos);
         if (_janela.WindowState == WindowState.Minimized) _janela.WindowState = WindowState.Normal;
         _janela.Activate();
     }
@@ -249,7 +257,7 @@ public partial class App : System.Windows.Application
     {
         _sobreposicao?.Close();
         _relogio?.Stop();
-        _procura?.Stop();
+        PararDeProcurar();
         DesligarServicos();
         _atalhos?.Dispose();
         _bandeja?.Dispose();

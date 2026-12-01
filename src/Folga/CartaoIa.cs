@@ -45,7 +45,9 @@ public sealed class CartaoIa : System.Windows.Controls.UserControl
         {
             bool instalado = ConexaoComIa.Instalado(cliente), conectado = ConexaoComIa.Conectado(cliente);
             var botoes = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            if (cliente.Formato != FormatoDeIa.Comando && (instalado || conectado))
+            if (cliente.Formato == FormatoDeIa.Comando && instalado)
+                botoes.Children.Add(Pecas.Botao("Conectar", async () => await ConectarClaudeCode(), forte: true));
+            else if (cliente.Formato != FormatoDeIa.Comando && (instalado || conectado))
                 botoes.Children.Add(Pecas.Botao(conectado ? "Desconectar" : "Conectar", () => Mudar(cliente, comando, conectado), forte: !conectado));
             var copiar = Pecas.Botao(cliente.Formato == FormatoDeIa.Comando ? "Copiar comando" : "Copiar trecho", () =>
                 Copiar(ConexaoComIa.Trecho(cliente, comando), cliente.Formato == FormatoDeIa.Comando
@@ -56,8 +58,7 @@ public sealed class CartaoIa : System.Windows.Controls.UserControl
 
             string situacao = conectado ? "Conectado. Se ela já estava aberta, feche e abra de novo."
                 : !instalado ? "Não encontrei neste PC."
-                : cliente.Formato == FormatoDeIa.Comando ? "Rode o comando uma vez no terminal."
-                : "Encontrado neste PC.";
+                                : "Encontrado neste PC.";
             _lista.Children.Add(Pecas.Linha(cliente.Nome, situacao, botoes));
         }
     }
@@ -70,6 +71,13 @@ public sealed class CartaoIa : System.Windows.Controls.UserControl
         string? erro = conectado ? ConexaoComIa.Desconectar(cliente) : ConexaoComIa.Conectar(cliente, comando);
         _status.Text = erro ?? (conectado ? $"{cliente.Nome} desconectado." : $"Pronto. No {cliente.Nome}, peça: \"use o Folga e analise meu PC\".");
         Mostrar();
+    }
+
+    private async Task ConectarClaudeCode()
+    {
+        _status.Text = "Conectando ao Claude Code…";
+        _status.Text = await PonteDeIa.ConectarClaudeCode(Environment.ProcessPath!)
+                       ?? "Pronto. No Claude Code, peça: \"use o Folga e analise meu PC\".";
     }
 
     private void Copiar(string texto, string aviso)
