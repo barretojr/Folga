@@ -15,6 +15,7 @@ public sealed class Config
     public bool UlanziAtivo { get; set; } = true;
     public bool ModoJogoAoJogar { get; set; } = true;
     public bool RegistrarFps { get; set; }
+    public int IntervaloDoTesteDeRede { get; set; }
     public string AtalhoGravar { get; set; } = "Ctrl+Alt+F8";
     public List<string> ItensDoOverlay { get; set; } = ["detalhe", "grafico", "uso", "temperatura"];
     public int CantoDoOverlay { get; set; }

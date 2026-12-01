@@ -7,6 +7,13 @@ Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"):
 - NVIDIA ou AMD: pergunta qual é o driver mais novo para o modelo da sua placa de vídeo.
 Como em qualquer acesso à internet, esses sites veem o seu endereço IP.
 
+Só se você ligar:
+- Teste de velocidade de tempos em tempos (aba Rede, desligado de início), pela Cloudflare.
+- Conexão com uma IA (Ajustes > Inteligência artificial): quando você pergunta sobre o PC, o programa da IA
+  lê peças, uso de memória e sensores, apps abertos, discos, itens de inicialização, jogos, FPS, partidas,
+  DNS, testes de velocidade e otimizações, e envia o que leu para a empresa dona da IA, pelas regras dela.
+  O nome do usuário e o do computador são retirados. A IA só lê: não muda nada pelo Folga.
+
 Só quando você pede:
 - Cloudflare (teste de velocidade e ping).
 - winget, da Microsoft (instalar e atualizar programas).
@@ -21,6 +28,9 @@ Fica só no computador:
 
 - Partidas que você grava (botão ou atalho) e medições de gargalo: um resumo e um arquivo CSV em
   %AppData%\Folga\partidas. Nada disso é enviado.
+
+- Testes de velocidade: os 100 últimos, em %AppData%\Folga\rede.jsonl.
+- Diagnóstico exportado (Ajustes > Inteligência artificial): um arquivo onde você escolher salvar.
 
 O que o instalador muda no PC:
 - Instala o Folga em Arquivos de Programas e o roda como administrador.

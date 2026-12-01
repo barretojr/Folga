@@ -233,6 +233,8 @@ public sealed class PaginaFerramentas : System.Windows.Controls.UserControl
                 _rede.Text = "Medindo upload…";
                 double sobe = await Velocidade.Medir(upload: true);
                 var ping = await Jogos.TestarRede();
+                if (desce > 0 || sobe > 0)
+                    new HistoricoDeRede().Anotar(new ResultadoDeRede(DateTime.Now, Math.Round(desce, 1), Math.Round(sobe, 1), Math.Round(ping.MediaMs)));
                 _rede.Text = desce == 0 && sobe == 0 ? "Não consegui falar com o servidor de teste."
                     : $"Download {desce:0} Mbps · Upload {sobe:0} Mbps · Ping {ping.MediaMs:0} ms · perda {ping.PerdaPorcento}%";
             }

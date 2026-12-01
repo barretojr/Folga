@@ -40,6 +40,12 @@ public partial class App : System.Windows.Application
         if (e.Args is ["--reabrir", var saida]) { _ = TestarReaberturaAsync(saida); return; }
 #endif
 
+        if (e.Args is ["--mcp"])
+        {
+            _ = Task.Run(() => ServidorMcp.RodarNoConsole(Versao)).ContinueWith(_ => Dispatcher.Invoke(Shutdown));
+            return;
+        }
+
         // Chamado pelo instalador: só instala o driver dos sensores e sai.
         if (e.Args is ["--instalar-pawnio"])
         {
@@ -54,6 +60,7 @@ public partial class App : System.Windows.Application
         RegistrarAtalhos();
         LigarApi();
         LigarRegistroDeFps();
+        LigarTesteDeRede();
         LigarAjustesDeProcesso();
 
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };

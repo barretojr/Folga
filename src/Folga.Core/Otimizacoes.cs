@@ -188,8 +188,9 @@ internal static class Comando
 {
     public static (int Codigo, string Saida) Rodar(string programa, string argumentos)
     {
-        var inicio = new ProcessStartInfo(programa, argumentos) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+        var inicio = new ProcessStartInfo(programa, argumentos) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardInput = true };
         using var processo = Process.Start(inicio)!;
+        processo.StandardInput.Close();
         var leitura = processo.StandardOutput.ReadToEndAsync();
         // Dois minutos de teto: um comando travado não pode prender o app.
         if (!processo.WaitForExit(TimeSpan.FromMinutes(2)))

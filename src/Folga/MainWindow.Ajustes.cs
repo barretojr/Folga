@@ -50,6 +50,7 @@ public partial class MainWindow
     {
         ChkIniciar.IsChecked = App.AbreComWindows;
         CartaoDeAtalhos.Mostrar(_app);
+        CartaoDasIas.Mostrar();
 
         List<AppAberto> abertos;
         try { abertos = await Task.Run(() => Agrupador.Agrupar().Apps); }
