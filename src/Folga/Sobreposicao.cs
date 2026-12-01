@@ -12,8 +12,6 @@ namespace Folga;
 public sealed class Sobreposicao : Window
 {
     private const int Largura = 210, GraficoAltura = 36;
-    private static readonly double[] Escalas = [0.85, 1.0, 1.3];
-
     private readonly DispatcherTimer _relogio = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly ContaDaSessao _sessao = new();
     private readonly TextBlock _fps = new() { FontSize = 26, FontWeight = FontWeights.SemiBold };
@@ -21,6 +19,8 @@ public sealed class Sobreposicao : Window
     private readonly TextBlock _aviso = new() { FontSize = 11, TextWrapping = TextWrapping.Wrap };
     private readonly Polyline _grafico = new() { StrokeThickness = 1 };
     private readonly Canvas _tela = new() { Width = Largura, Height = GraficoAltura, Margin = new Thickness(0, 6, 0, 0) };
+    private readonly TextBlock _linha = new() { FontSize = 13 };
+    private readonly StackPanel _painel = new() { Width = Largura };
     private readonly Border _fundo;
     private readonly App _app;
     private bool _lendo;
@@ -38,13 +38,16 @@ public sealed class Sobreposicao : Window
         _linhas.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _linhas.ColumnDefinitions.Add(new ColumnDefinition());
 
-        var conteudo = new StackPanel { Width = Largura };
-        conteudo.Children.Add(_fps);
-        conteudo.Children.Add(_linhas);
+        _linha.Foreground = Cor("Fg");
+        _painel.Children.Add(_fps);
+        _painel.Children.Add(_linhas);
         _tela.Children.Add(_grafico);
-        conteudo.Children.Add(_tela);
-        conteudo.Children.Add(_aviso);
-        Content = _fundo = new Border { Child = conteudo, Padding = new Thickness(10, 6, 10, 8), CornerRadius = new CornerRadius(6) };
+        _painel.Children.Add(_tela);
+        _painel.Children.Add(_aviso);
+        var conteudo = new StackPanel();
+        conteudo.Children.Add(_painel);
+        conteudo.Children.Add(_linha);
+        Content = _fundo = new Border { Child = conteudo, CornerRadius = new CornerRadius(6) };
 
         _relogio.Tick += async (_, _) => await Atualizar();
         SourceInitialized += (_, _) =>
@@ -68,15 +71,55 @@ public sealed class Sobreposicao : Window
             bool admin = Environment.IsPrivilegedProcess;
             var (q, r) = await Task.Run(() => (admin ? _app.Quadros.PrimeiroPlano() : null, _app.Sensores.Ler().Resumo));
             if (q != null) _sessao.Adicionar(q.Processo, q.Atual, DateTime.Now);
-            Mostrar(itens, q, r);
-            _fundo.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(
-                (byte)(Math.Clamp(_app.Config.OpacidadeDoOverlay, 20, 100) * 255 / 100), 15, 17, 16));
-            double escala = Escalas[Math.Clamp(_app.Config.TamanhoDoOverlay, 0, Escalas.Length - 1)];
+            int formato = Math.Clamp(_app.Config.FormatoDoOverlay, 0, Overlay.Formatos.Length - 1);
+            _painel.Visibility = formato == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _linha.Visibility = formato == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (formato == 0) Mostrar(itens, q, r);
+            else Resumir(itens, q, r, soFps: formato == 2);
+            int fundo = Math.Clamp(_app.Config.OpacidadeDoOverlay, 0, 100);
+            _fundo.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(fundo * 255 / 100), 15, 17, 16));
+            _fundo.Padding = formato == 0 ? new Thickness(10, 6, 10, 8) : new Thickness(8, 2, 8, 3);
+            ((UIElement)_fundo.Child).Effect = fundo >= 40 ? null
+                : new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 1, BlurRadius = 3, Color = Colors.Black, Opacity = 1 };
+            double escala = Overlay.Escala(_app.Config.TamanhoDoOverlay);
             _fundo.LayoutTransform = new ScaleTransform(escala, escala);
             Posicionar();
         }
-        catch (Exception e) { _aviso.Text = "Não consegui ler: " + e.Message; }
+        catch (Exception e) { _aviso.Text = _linha.Text = "Não consegui ler: " + e.Message; }
         finally { _lendo = false; }
+    }
+
+    private void Resumir(IReadOnlyList<string> itens, Fps? q, Resumo r, bool soFps)
+    {
+        static string N(float? v, string unidade) => v is { } x ? $"{x:0}{unidade}" : "";
+        _linha.Inlines.Clear();
+        if (_app.Gravando) _linha.Inlines.Add(new System.Windows.Documents.Run("● ") { Foreground = Cor("Aviso") });
+        if (soFps || itens.Contains("fps"))
+        {
+            _linha.Inlines.Add(new System.Windows.Documents.Run(q == null ? "--" : $"{q.Atual:0}")
+            {
+                Foreground = Cor("Destaque"), FontSize = soFps ? 20 : 15, FontWeight = FontWeights.SemiBold,
+            });
+            _linha.Inlines.Add(new System.Windows.Documents.Run(" FPS") { Foreground = Cor("Muted"), FontSize = 10 });
+        }
+        if (soFps) return;
+
+        var partes = new List<string>();
+        void Grupo(string nome, params (string Id, string Valor)[] valores)
+        {
+            var quero = valores.Where(v => itens.Contains(v.Id) && v.Valor.Length > 0).Select(v => v.Valor).ToList();
+            if (quero.Count > 0) partes.Add((nome.Length > 0 ? nome + " " : "") + string.Join(" ", quero));
+        }
+        Grupo("méd", ("media", q == null ? "" : $"{_sessao.Media:0}"));
+        Grupo("1%", ("baixo1", q == null ? "" : $"{q.Baixo1:0}"));
+        Grupo("", ("quadro", q == null ? "" : $"{q.QuadroMs:0.0} ms"));
+        Grupo("CPU", ("cpu", N(r.CpuUso, "%")), ("cpu-temp", N(r.CpuTemp, "°")), ("cpu-watts", N(r.CpuWatts, "W")), ("cpu-mhz", N(r.CpuMhz, "MHz")));
+        Grupo("GPU", ("gpu", N(r.GpuUso, "%")), ("gpu-temp", N(r.GpuTemp, "°")), ("gpu-watts", N(r.GpuWatts, "W")), ("gpu-mhz", N(r.GpuMhz, "MHz")));
+        Grupo("VRAM", ("vram", r.VramUsadaMb is { } u ? $"{u / 1024:0.0}G" : ""));
+        if (itens.Contains("ram")) Grupo("RAM", ("ram", $"{Memoria.Ler().FracaoUso * 100:0}%"));
+        Grupo("FAN", ("fan", N(r.FanRpm, "")));
+        Grupo("", ("relogio", DateTime.Now.ToString("HH:mm")));
+        foreach (var parte in partes) _linha.Inlines.Add(new System.Windows.Documents.Run("   " + parte));
     }
 
     private void Mostrar(IReadOnlyList<string> itens, Fps? q, Resumo r)
@@ -127,7 +170,7 @@ public sealed class Sobreposicao : Window
 
         var avisos = new List<string>();
         if (!Environment.IsPrivilegedProcess) avisos.Add("FPS só como administrador");
-        else if (q == null) avisos.Add("sem jogo em primeiro plano");
+        else if (q == null) avisos.Add(_app.Quadros.Falha ?? "sem jogo em primeiro plano");
         if (_app.Gravando) avisos.Add($"● gravando {_app.AmostrasDoGargalo.Count / 60:00}:{_app.AmostrasDoGargalo.Count % 60:00}");
         _aviso.Text = string.Join("\n", avisos);
         _aviso.Visibility = avisos.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -139,9 +182,8 @@ public sealed class Sobreposicao : Window
     private void Posicionar()
     {
         UpdateLayout();
-        int canto = _app.Config.CantoDoOverlay;
-        Left = canto is 1 or 3 ? SystemParameters.PrimaryScreenWidth - ActualWidth - 12 : 12;
-        Top = canto is 2 or 3 ? SystemParameters.PrimaryScreenHeight - ActualHeight - 12 : 12;
+        (Left, Top) = Overlay.Posicao(_app.Config.CantoDoOverlay, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight,
+            ActualWidth, ActualHeight, _app.Config.FormatoDoOverlay == 0 ? 12 : 4);
     }
 
     private void Desenhar(IReadOnlyList<double> tempos)

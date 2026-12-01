@@ -19,6 +19,7 @@ public sealed class Config
     public string AtalhoGravar { get; set; } = "Ctrl+Alt+F8";
     public List<string> ItensDoOverlay { get; set; } = Overlay.Padrao();
     public int TamanhoDoOverlay { get; set; } = 1;
+    public int FormatoDoOverlay { get; set; }
     public int OpacidadeDoOverlay { get; set; } = 85;
     public bool IaLigada { get; set; }
     public bool IaAutomatica { get; set; }

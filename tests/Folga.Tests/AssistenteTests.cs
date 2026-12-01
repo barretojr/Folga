@@ -69,6 +69,16 @@ public class AssistenteTests
     }
 
     [Fact]
+    public void OverlayVaiParaOLugarENoTamanhoEscolhido()
+    {
+        Assert.Equal((4.0, 4.0), Overlay.Posicao(0, 1920, 1080, 100, 20, 4));
+        Assert.Equal((910.0, 4.0), Overlay.Posicao(4, 1920, 1080, 100, 20, 4));
+        Assert.Equal((910.0, 1056.0), Overlay.Posicao(5, 1920, 1080, 100, 20, 4));
+        Assert.Equal((1816.0, 1056.0), Overlay.Posicao(3, 1920, 1080, 100, 20, 4));
+        Assert.Equal((0.75, 1.0, 1.0), (Overlay.Escala(3), Overlay.Escala(1), Overlay.Escala(99)));
+    }
+
+    [Fact]
     public void SessaoDoOverlayRecomecaQuandoTrocaOJogo()
     {
         var conta = new ContaDaSessao();
