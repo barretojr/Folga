@@ -327,7 +327,12 @@
                             <CheckBox x:Name="ChkAvisar" Style="{StaticResource Interruptor}" Content="Avisar quando a memória estiver quase cheia (90%)" Click="Avisar_Click" Margin="0,0,0,8"/>
                             <CheckBox x:Name="ChkIniciar" Style="{StaticResource Interruptor}" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
                             <CheckBox x:Name="ChkInternet" Style="{StaticResource Interruptor}" Content="Consultar a internet sozinho (versão nova do Folga e do driver de vídeo)" Click="Internet_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkAtualizar" Style="{StaticResource Interruptor}" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,12"/>
+                            <CheckBox x:Name="ChkAtualizar" Style="{StaticResource Interruptor}" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ChkSemAtrapalhar" Style="{StaticResource Interruptor}" Content="Instalar versão nova sozinho com o Folga na bandeja e sem jogo aberto" Click="SemAtrapalhar_Click" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="Procurar versão nova:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="CmbProcura" Width="200" SelectionChanged="Procura_Mudou"/>
+                            </StackPanel>
                             <CheckBox x:Name="ChkTestes" Style="{StaticResource Interruptor}" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>

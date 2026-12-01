@@ -61,7 +61,7 @@ public partial class App : System.Windows.Application
 
         if (!SouAPrimeira()) { Shutdown(); return; }
 
-        _bandeja = new Bandeja(MostrarPainel, () => _ = FecharGrupoAsync(avisar: true), Shutdown);
+        _bandeja = new Bandeja(MostrarPainel, () => _ = FecharGrupoAsync(avisar: true), Shutdown, () => _ = Atualizar());
         _atalhos = new Atalhos();
         RegistrarAtalhos();
         LigarApi();
@@ -76,7 +76,7 @@ public partial class App : System.Windows.Application
         Vigiar();
 
         if (!e.Args.Contains("--tray")) MostrarPainel();
-        IniciarAtualizacao(e.Args.Contains("--tray"));
+        IniciarAtualizacao();
         _ = AvisarDriverNovo();
         _ = Dispatcher.InvokeAsync(() => OferecerPawnIo(e.Args.Contains("--tray")), DispatcherPriority.ApplicationIdle);
     }
@@ -122,6 +122,7 @@ public partial class App : System.Windows.Application
             };
         }
         _janela.Show();
+        _ = ProcurarSePassou(EntreGatilhos);
         if (_janela.WindowState == WindowState.Minimized) _janela.WindowState = WindowState.Normal;
         _janela.Activate();
     }
@@ -256,7 +257,7 @@ public partial class App : System.Windows.Application
     {
         _sobreposicao?.Close();
         _relogio?.Stop();
-        _procura?.Stop();
+        PararDeProcurar();
         DesligarServicos();
         _atalhos?.Dispose();
         _bandeja?.Dispose();

@@ -13,10 +13,14 @@ public sealed class Bandeja : IDisposable
     private readonly NotifyIcon _icone = new() { Visible = false, Text = "Folga" };
     private Icon? _desenho;
     private (int, int) _ultimo = (-1, -1);
+    private readonly ToolStripMenuItem _atualizar = new() { Visible = false };
+    private string? _novidade;
 
-    public Bandeja(Action abrir, Action fecharGrupo, Action sair)
+    public Bandeja(Action abrir, Action fecharGrupo, Action sair, Action atualizar)
     {
         var menu = new ContextMenuStrip();
+        _atualizar.Click += (_, _) => atualizar();
+        menu.Items.Add(_atualizar);
         menu.Items.Add("Abrir o Folga", null, (_, _) => abrir());
         menu.Items.Add("Fechar o grupo agora", null, (_, _) => fecharGrupo());
         menu.Items.Add(new ToolStripSeparator());
@@ -32,6 +36,7 @@ public sealed class Bandeja : IDisposable
         int reservada = (int)Math.Round(m.FracaoReservada * 100);
         _icone.Text = $"Folga · RAM {Formato.Bytes(m.EmUso)} de {Formato.Bytes(m.Total)}\n" +
                       $"Reservada {Formato.Bytes(m.Reservada)} de {Formato.Bytes(m.LimiteReservada)}";
+        if (_novidade != null) _icone.Text = $"Folga {_novidade} disponível · RAM {uso}%";
         if (_ultimo != (uso, reservada))
         {
             _ultimo = (uso, reservada);
@@ -41,6 +46,13 @@ public sealed class Bandeja : IDisposable
             anterior?.Dispose();
         }
         _icone.Visible = true;
+    }
+
+    public void MostrarNovidade(string? versao)
+    {
+        _novidade = versao;
+        _atualizar.Text = $"Atualizar para {versao}";
+        _atualizar.Visible = versao != null;
     }
 
     public void Avisar(string titulo, string texto) =>

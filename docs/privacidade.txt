@@ -3,7 +3,8 @@ Folga: o que sai do seu computador
 O Folga não tem cadastro, não tem anúncios e não envia dados sobre você ou sobre o uso do app.
 
 Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"):
-- GitHub: pergunta se há versão nova do Folga e, se houver, baixa o arquivo. Ao abrir e a cada 6 horas.
+- GitHub: pergunta se há versão nova do Folga e, se houver, baixa o arquivo. Ao abrir, de hora em hora (dá para mudar), ao abrir a janela,
+  ao voltar da suspensão e quando a rede volta.
 - NVIDIA ou AMD: pergunta qual é o driver mais novo para o modelo da sua placa de vídeo.
 Como em qualquer acesso à internet, esses sites veem o seu endereço IP.
 

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -28,6 +29,31 @@ public static class Atualizacao
     /// <returns>null quando a versão atual é a mais nova</returns>
     public static async Task<Novidade?> Procurar(HttpClient cliente, Version atual, bool testes = false, CancellationToken ct = default) =>
         Interpretar(await cliente.GetStringAsync(Releases, ct), atual, testes);
+
+    public static readonly (int Minutos, string Nome)[] Intervalos =
+        [(15, "A cada 15 minutos"), (60, "A cada hora"), (360, "A cada 6 horas")];
+
+    public static bool HoraDeProcurar(DateTime? ultima, DateTime agora, TimeSpan intervalo) =>
+        ultima is not { } quando || agora - quando >= intervalo || agora < quando;
+
+    public sealed class Consulta
+    {
+        private string? _marca, _json;
+
+        public async Task<Novidade?> Procurar(HttpClient cliente, Version atual, bool testes = false, CancellationToken ct = default)
+        {
+            using var pedido = new HttpRequestMessage(HttpMethod.Get, Releases);
+            if (_marca != null && _json != null) pedido.Headers.TryAddWithoutValidation("If-None-Match", _marca);
+            using var resposta = await cliente.SendAsync(pedido, ct);
+            if (resposta.StatusCode != HttpStatusCode.NotModified || _json == null)
+            {
+                resposta.EnsureSuccessStatusCode();
+                _json = await resposta.Content.ReadAsStringAsync(ct);
+                _marca = resposta.Headers.ETag?.ToString();
+            }
+            return Interpretar(_json, atual, testes);
+        }
+    }
 
     public static Novidade? Interpretar(string json, Version atual, bool testes = false)
     {
