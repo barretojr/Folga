@@ -81,6 +81,47 @@ public class AtualizacaoTests
     }
 
     [Fact]
+    public async Task ReaproveitaARespostaQuandoOGitHubDizQueNadaMudou()
+    {
+        var marcas = new List<string?>();
+        using var cliente = Atualizacao.Cliente(new ComMarca(marcas, "[" + Release("v0.7.0") + "]"));
+        var consulta = new Atualizacao.Consulta();
+
+        var primeira = await consulta.Procurar(cliente, new Version(0, 6, 0));
+        var segunda = await consulta.Procurar(cliente, new Version(0, 6, 0));
+
+        Assert.Equal(primeira, segunda);
+        Assert.Equal([null, "\"abc\""], marcas);
+    }
+
+    [Fact]
+    public void ProcuraQuandoPassaOIntervalo()
+    {
+        var agora = new DateTime(2026, 12, 1, 12, 0, 0);
+        var hora = TimeSpan.FromHours(1);
+
+        Assert.Equal(60, new Config().MinutosEntreProcuras);
+        Assert.Contains(Atualizacao.Intervalos, i => i.Minutos == 60);
+        Assert.True(Atualizacao.HoraDeProcurar(null, agora, hora));
+        Assert.False(Atualizacao.HoraDeProcurar(agora.AddMinutes(-59), agora, hora));
+        Assert.True(Atualizacao.HoraDeProcurar(agora.AddMinutes(-60), agora, hora));
+        Assert.True(Atualizacao.HoraDeProcurar(agora.AddMinutes(5), agora, hora));
+    }
+
+    private sealed class ComMarca(List<string?> marcas, string corpo) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage pedido, CancellationToken ct)
+        {
+            string? marca = pedido.Headers.TryGetValues("If-None-Match", out var v) ? v.Single() : null;
+            marcas.Add(marca);
+            if (marca != null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotModified));
+            var resposta = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(corpo) };
+            resposta.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue("\"abc\"");
+            return Task.FromResult(resposta);
+        }
+    }
+
+    [Fact]
     public void TrocaOProgramaGuardandoOAntigo()
     {
         using var caixa = new Caixa();

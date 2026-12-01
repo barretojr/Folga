@@ -37,6 +37,8 @@ public sealed class Config
     /// <summary>Também atualizar para as pré-releases (branch pre-release).</summary>
     public bool ReceberTestes { get; set; }
     public bool AtualizarAoAbrir { get; set; } = true;
+    public bool AtualizarSemAtrapalhar { get; set; }
+    public int MinutosEntreProcuras { get; set; } = 60;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";
 
