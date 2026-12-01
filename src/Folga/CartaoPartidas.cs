@@ -1,6 +1,7 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Folga.Core;
 using Button = System.Windows.Controls.Button;
 using CheckBox = System.Windows.Controls.CheckBox;
@@ -11,6 +12,8 @@ namespace Folga;
 public sealed class CartaoPartidas : System.Windows.Controls.UserControl
 {
     private static readonly string[] Cantos = ["Em cima à esquerda", "Em cima à direita", "Embaixo à esquerda", "Embaixo à direita"];
+
+    private static readonly int[] Opacidades = [40, 60, 85, 100];
 
     private readonly StackPanel _lista = new();
     private readonly StackPanel _opcoes = new();
@@ -31,6 +34,7 @@ public sealed class CartaoPartidas : System.Windows.Controls.UserControl
 
         var tudo = new StackPanel();
         tudo.Children.Add(cabeca);
+        tudo.Children.Add(new BotaoIa { Foco = "jogos", Titulo = "Partidas gravadas", Margin = new Thickness(0, 10, 0, 0) });
         tudo.Children.Add(new Expander { Header = "O que o overlay mostra", Content = _opcoes, Margin = new Thickness(0, 10, 0, 0) });
         tudo.Children.Add(_lista);
         Content = new Border { Style = Pecas.Estilo("CardBorder"), Margin = new Thickness(0, 12, 12, 0), Child = tudo };
@@ -63,22 +67,49 @@ public sealed class CartaoPartidas : System.Windows.Controls.UserControl
 
     private void MontarOpcoes(App app)
     {
-        var itens = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
-        foreach (var (id, nome) in new[] { ("detalhe", "1% low e tempo"), ("grafico", "Gráfico"), ("uso", "Uso do PC"), ("temperatura", "Temperaturas") })
+        var colunas = new UniformGrid { Columns = 4, Margin = new Thickness(0, 10, 0, 4) };
+        foreach (var grupo in Overlay.Itens.GroupBy(i => i.Grupo))
         {
-            var caixa = new CheckBox { Content = nome, IsChecked = app.Config.ItensDoOverlay.Contains(id), Margin = new Thickness(0, 0, 16, 6) };
-            caixa.Click += (_, _) =>
+            var coluna = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+            coluna.Children.Add(new TextBlock { Text = grupo.Key, Style = Pecas.Estilo("Label") });
+            foreach (var item in grupo)
             {
-                app.Config.ItensDoOverlay.Remove(id);
-                if (caixa.IsChecked == true) app.Config.ItensDoOverlay.Add(id);
-                app.Config.Salvar();
-            };
-            itens.Children.Add(caixa);
+                var chave = new CheckBox
+                {
+                    Content = new TextBlock { Text = item.Nome, TextWrapping = TextWrapping.Wrap },
+                    IsChecked = app.Config.ItensDoOverlay.Contains(item.Id), Style = Pecas.Estilo("Interruptor"),
+                    Margin = new Thickness(0, 0, 0, 8),
+                };
+                chave.Click += (_, _) =>
+                {
+                    app.Config.ItensDoOverlay.Remove(item.Id);
+                    if (chave.IsChecked == true) app.Config.ItensDoOverlay.Add(item.Id);
+                    app.Config.Salvar();
+                };
+                coluna.Children.Add(chave);
+            }
+            colunas.Children.Add(coluna);
         }
-        var canto = new ComboBox { ItemsSource = Cantos, SelectedIndex = Math.Clamp(app.Config.CantoDoOverlay, 0, 3), Width = 220, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-        canto.SelectionChanged += (_, _) => { app.Config.CantoDoOverlay = canto.SelectedIndex; app.Config.Salvar(); };
-        _opcoes.Children.Add(itens);
-        _opcoes.Children.Add(canto);
+        _opcoes.Children.Add(colunas);
+
+        var linha = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        void Lista(string rotulo, string[] nomes, int escolhido, Action<int> mudar, double largura)
+        {
+            var texto = Pecas.Texto(rotulo);
+            texto.VerticalAlignment = VerticalAlignment.Center;
+            texto.Margin = new Thickness(0, 0, 8, 0);
+            var caixa = new ComboBox { ItemsSource = nomes, SelectedIndex = escolhido, Width = largura, Margin = new Thickness(0, 0, 16, 6) };
+            caixa.SelectionChanged += (_, _) => { mudar(Math.Max(0, caixa.SelectedIndex)); app.Config.Salvar(); };
+            linha.Children.Add(texto);
+            linha.Children.Add(caixa);
+        }
+        Lista("Onde", Cantos, Math.Clamp(app.Config.CantoDoOverlay, 0, 3), v => app.Config.CantoDoOverlay = v, 190);
+        Lista("Tamanho", ["Pequeno", "Normal", "Grande"], Math.Clamp(app.Config.TamanhoDoOverlay, 0, 2), v => app.Config.TamanhoDoOverlay = v, 110);
+        Lista("Fundo", Opacidades.Select(o => $"{o}%").ToArray(), Math.Max(0, Array.IndexOf(Opacidades, app.Config.OpacidadeDoOverlay)), v => app.Config.OpacidadeDoOverlay = Opacidades[v], 90);
+        _opcoes.Children.Add(linha);
+        var ver = Pecas.Botao("Mostrar ou esconder o overlay", app.AlternarMonitor);
+        ver.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        _opcoes.Children.Add(ver);
     }
 
     private void Listar(App app)

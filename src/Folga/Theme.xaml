@@ -224,6 +224,52 @@
         </Setter>
     </Style>
 
+    <Style x:Key="Interruptor" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="Trilho" Width="34" Height="20" CornerRadius="10" BorderThickness="1.5"
+                                BorderBrush="{StaticResource Faint}" Background="{StaticResource Panel}" VerticalAlignment="Center">
+                            <Ellipse x:Name="Bola" Width="11" Height="11" Margin="3,0" Fill="{StaticResource Muted}"
+                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ContentPresenter x:Name="Rotulo" Grid.Column="1" Margin="10,0,0,0" RecognizesAccessKey="True"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasContent" Value="False">
+                            <Setter TargetName="Rotulo" Property="Margin" Value="0"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Trilho" Property="BorderBrush" Value="{StaticResource Muted}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Trilho" Property="Background" Value="{StaticResource Destaque}"/>
+                            <Setter TargetName="Trilho" Property="BorderBrush" Value="{StaticResource Destaque}"/>
+                            <Setter TargetName="Bola" Property="Fill" Value="{StaticResource Ink}"/>
+                            <Setter TargetName="Bola" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Trilho" Property="BorderBrush" Value="{StaticResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
         <Setter Property="Cursor" Value="Hand"/>

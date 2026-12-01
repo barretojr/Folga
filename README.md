@@ -41,7 +41,7 @@ Criado por [barretojr](https://github.com/barretojr)
 
 ### 🎮 Para jogar
 - **O que limita o jogo:** joga 3 minutos e o Folga diz quem está segurando o desempenho.
-- **Overlay** (`Ctrl+Alt+F11`): FPS, 1% low, uso do PC e temperaturas por cima do jogo, sem injetar nada nele. Você escolhe o que aparece e o canto.
+- **Overlay** (`Ctrl+Alt+F11`): 21 medidas por cima do jogo (FPS agora, médio, mínimo, máximo, 1% low, CPU, GPU, VRAM, RAM e mais), sem injetar nada nele. Você escolhe cada uma, o canto, o tamanho e o fundo.
 - **Gravar partida** (`Ctrl+Alt+F8`): guarda o desempenho segundo a segundo e sugere o que mudar.
 - **Histórico de FPS:** a média de cada jogo, guardada só no seu PC, se você marcar.
 - **Opções gráficas:** ajusta os jogos compatíveis ao seu hardware e desfaz quando você quiser.
@@ -54,6 +54,7 @@ Criado por [barretojr](https://github.com/barretojr)
 </div>
 
 ### 🤖 Com a sua IA
+- **Assistente dentro do app:** um clique e o seu Claude analisa o PC e responde no Folga, sem terminal. Mostra quanto gastou e só repete sozinho se você deixar.
 - **Analise meu PC:** ligue o Folga ao Claude, Codex, Antigravity ou opencode e peça o diagnóstico. A IA que você já usa lê os dados por um servidor MCP, só de leitura.
 - **Gasta pouco:** o Folga já entrega os problemas encontrados e o caminho para resolver; a IA explica e prioriza. Há pedidos prontos para jogos, espaço e internet.
 - **Sem instalar nada na IA:** exporte o diagnóstico em um arquivo e anexe na conversa.

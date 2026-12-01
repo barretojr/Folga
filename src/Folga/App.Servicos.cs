@@ -83,6 +83,7 @@ public partial class App
         _relogioDoGargalo?.Stop();
         _relogioDoFps?.Stop();
         _relogioDaRede?.Stop();
+        _relogioDaIa?.Stop();
         _relogioDosProcessos?.Stop();
         GuardarPartida();
         _api?.Dispose();

@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         PagJogos.Visibility = Ver(AbaJogos);
         PagOtimizar.Visibility = Ver(AbaOtimizar);
         PagRede.Visibility = Ver(AbaRede);
+        PagIa.Visibility = Ver(AbaAssistente);
         PagApps.Visibility = Ver(AbaApps);
         PagMeuPc.Visibility = Ver(AbaMeuPc);
         PagFerramentas.Visibility = Ver(AbaFerramentas);
@@ -77,6 +78,7 @@ public partial class MainWindow : Window
         if (sender == AbaJogos) PagJogos.Mostrar(_app);
         if (sender == AbaOtimizar) PagOtimizar.Mostrar(_app);
         if (sender == AbaRede) PagRede.Mostrar(_app);
+        if (sender == AbaAssistente) PagIa.Mostrar(_app);
 
         if (sender == AbaLimpeza) MostrarHistorico();
         if (sender == AbaEspaco) MostrarUnidades();
@@ -85,6 +87,12 @@ public partial class MainWindow : Window
 
         static Visibility Ver(System.Windows.Controls.RadioButton aba) =>
             aba.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    internal void PerguntarIa(string foco, string extra, string? titulo)
+    {
+        AbaAssistente.IsChecked = true;
+        if (_app.Config.IaLigada) _ = _app.PerguntarIaAsync(Core.RelatorioParaIa.FocoDe(foco), extra, titulo);
     }
 
     private void Perfil_Click(object sender, RoutedEventArgs e) => AbrirNoNavegador("https://github.com/barretojr");
