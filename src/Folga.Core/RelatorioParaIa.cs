@@ -16,6 +16,22 @@ public static class RelatorioParaIa
         new("internet", "Internet", "Minha internet parece ruim. O que dá para ver?", Core.Assunto.Internet),
     ];
 
+    public const string FocoPecas = "pecas";
+
+    private static readonly Foco Pecas = new(FocoPecas, "Combinação de peças", "Qual a melhor combinação de processador e placa de vídeo para mim? Vale trocar alguma peça?", null);
+
+    private const string ComoResponderPecas =
+        """
+        ## Como responder
+        - Em português, direto, no máximo 160 palavras.
+          **Resumo:** uma frase dizendo se este par está equilibrado.
+          **Melhor combinação:** o par de processador e placa de vídeo da lista abaixo que mais combina, e por quê (use as notas de um núcleo, de todos os núcleos e os TFLOPS).
+          **Vale trocar?** uma peça só, a que mais melhora jogos, ou diga que não vale.
+        - Use só as peças e números da lista. Não invente preço, FPS nem ganho em porcentagem.
+        - Índice de jogos pesa mais que nota de benchmark: o processador de um núcleo forte e cache grande ganha em jogo, e os núcleos extras só ajudam em programas pesados.
+        - Não rode comandos nem mude arquivos.
+        """;
+
     public const string ComoResponder =
         """
         ## Como responder
@@ -42,7 +58,7 @@ public static class RelatorioParaIa
         new("otimizacoes", "Ajustes do Windows", Ajustes),
     ];
 
-    public static Foco FocoDe(string id) => Focos.FirstOrDefault(f => f.Id == id) ?? Focos[0];
+    public static Foco FocoDe(string id) => id == FocoPecas ? Pecas : Focos.FirstOrDefault(f => f.Id == id) ?? Focos[0];
 
     public static int TokensAproximados(string texto) => (int)Math.Ceiling(texto.Length / 3.5);
 
@@ -50,6 +66,8 @@ public static class RelatorioParaIa
     {
         var t = new StringBuilder();
         t.Append($"# Diagnóstico do PC pelo Folga: {foco.Nome.ToLowerInvariant()} ({retrato.Agora:dd/MM/yyyy HH:mm})\n\n");
+        if (foco.Id == FocoPecas)
+            return Core.Falhas.Limpar(t.Append($"Pedido: {foco.Pedido}\n\n{ComoResponderPecas.ReplaceLineEndings("\n")}\n\n").Append(Detalhe(retrato with { Jogos = [] }, "pc")).ToString());
         t.Append($"Pedido: {foco.Pedido}\n\n{ComoResponder.ReplaceLineEndings("\n")}\n\n## Problemas\n");
 
         var problemas = AnaliseDoPc.Problemas(retrato).Where(p => foco.Assunto == null || p.Assunto == foco.Assunto).ToList();

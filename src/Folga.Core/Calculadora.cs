@@ -3,12 +3,16 @@ using System.Text.RegularExpressions;
 
 namespace Folga.Core;
 
-public sealed record Peca(string Nome, int Indice, int Vram = 0)
+public sealed record Peca(string Nome, int Indice, int Vram = 0, int Single = 0, int Multi = 0, double Tflops = 0, int G3d = 0)
 {
     public override string ToString() => Nome;
+
+    public string Notas => Tflops > 0
+        ? $"{Tflops:0.#} TFLOPS" + (G3d > 0 ? $" · PassMark G3D {G3d:N0}" : "") + (Vram > 0 ? $" · {Vram} GB" : "")
+        : (Single > 0 ? $"1 núcleo {Single:N0}" : "") + (Multi > 0 ? $" · todos os núcleos {Multi:N0}" : "");
 }
 
-public sealed record Catalogo(string Atualizado, IReadOnlyList<Peca> Processadores, IReadOnlyList<Peca> Placas);
+public sealed record Catalogo(string Atualizado, IReadOnlyList<Peca> Processadores, IReadOnlyList<Peca> Placas, string Fontes = "");
 
 public enum Equilibrio { ProcessadorSeguraMuito, ProcessadorSegura, Equilibrado, PlacaNoLimite, PlacaMuitoNoLimite }
 
@@ -35,7 +39,8 @@ public static class Calculadora
         {
             var partes = p.Nome.ToUpperInvariant().Split(' ');
             string familia = partes[0] != "CORE" ? partes[0] : partes[1] == "ULTRA" ? "ULTRA" : "";
-            return detectado.Contains(familia) && palavras.Contains(SemF(partes[^1]));
+            bool plus = partes[^1] == "PLUS";
+            return detectado.Contains(familia) && palavras.Contains(SemF(plus ? partes[^2] : partes[^1])) && palavras.Contains("PLUS") == plus;
         });
 
         static string SemF(string modelo) => Regex.Replace(modelo, @"(?<=\dK?)F$", "");
@@ -66,6 +71,33 @@ public static class Calculadora
         Equilibrio.PlacaNoLimite => "A placa de vídeo é o limite, o que é normal em jogos. Para mais FPS, troque a placa.",
         _ => "A placa de vídeo é o limite e o processador sobra. Uma placa melhor rende bem mais.",
     };
+
+    public const double Maximo = 1.15, Minimo = 0.8;
+
+    public static double Aproveitamento(int processador, int placa, double peso) => Math.Min(1.0, processador / (placa * peso));
+
+    public static IReadOnlyList<Peca> PlacasParaProcessador(Peca processador, double peso, int quantas = 5) =>
+        Catalogo.Placas.Where(p => p.Indice * peso / processador.Indice is >= Minimo and <= Maximo)
+            .OrderByDescending(p => p.Indice).Take(quantas).ToList();
+
+    public static IReadOnlyList<Peca> ProcessadoresParaPlaca(Peca placa, double peso, int quantas = 5) =>
+        Catalogo.Processadores.Where(p => placa.Indice * peso / p.Indice is >= Minimo and <= Maximo)
+            .OrderBy(p => p.Indice).Take(quantas).ToList();
+
+    public static string PedidoParaIa(Peca processador, Peca placa, int ramGb, int vramGb, int altura, double peso)
+    {
+        string Lista(IEnumerable<Peca> pecas) => string.Join("; ", pecas.Select(p => $"{p.Nome} (índice {p.Indice}, {p.Notas})"));
+        string estado = Descrever(Comparar(processador.Indice, placa.Indice, peso));
+        return $"""
+            ## Peças comparadas (tabela do Folga de {Catalogo.Atualizado}; índice de jogos é estimativa, notas são do PassMark)
+            - Processador: {processador.Nome}: índice de jogos {processador.Indice}, {processador.Notas}
+            - Placa de vídeo: {placa.Nome}: índice de jogos {placa.Indice}, {placa.Notas}, {(vramGb > 0 ? vramGb : placa.Vram)} GB de memória de vídeo
+            - RAM: {ramGb} GB. Tela: {altura}p
+            - Leitura do Folga: {estado} A placa rende {Aproveitamento(processador.Indice, placa.Indice, peso):P0} do que poderia com este processador.
+            - Placas que combinam com o processador em {altura}p: {Lista(PlacasParaProcessador(processador, peso))}
+            - Processadores que combinam com a placa em {altura}p: {Lista(ProcessadoresParaPlaca(placa, peso))}
+            """;
+    }
 
     public static string SobreRam(int gb) => gb switch
     {
