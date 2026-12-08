@@ -57,6 +57,11 @@ public sealed class Config
     /// <summary>Falhas até este instante já foram enviadas.</summary>
     public DateTime? TelemetriaEnviadaAte { get; set; }
 
+    /// <summary>Troca o <see cref="EnderecoDaNuvem.Padrao"/>, para testes.</summary>
+    public string ServidorDaNuvem { get; set; } = "";
+    /// <summary>Avisos do servidor já mostrados, para não repetir.</summary>
+    public List<string> AvisosVistos { get; set; } = [];
+
     public static string Pasta { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Folga");
     public static string ArquivoPadrao => Path.Combine(Pasta, "config.json");

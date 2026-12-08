@@ -26,11 +26,18 @@ public sealed record Otimizacao(string Id, string Grupo, string Titulo, string D
     };
 }
 
+/// <summary>O que a conta precisa para ligar o que veio de outro PC.</summary>
+public interface IOtimizador
+{
+    bool Ligada(Otimizacao o);
+    void Aplicar(Otimizacao o);
+}
+
 /// <summary>
 /// Liga e desliga ajustes. Antes de mudar, guarda num JSON o que existia ("ajuste|nome" → valor, ou nulo se o valor
 /// não existia). Só a primeira cópia vale: é a de antes de o Folga mexer.
 /// </summary>
-public sealed class Otimizador(string? arquivoDeCopia = null)
+public sealed class Otimizador(string? arquivoDeCopia = null) : IOtimizador
 {
     private const string Energia = "energia"; // o único que não é registro: é o plano de energia
     private const string AltoDesempenho = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";

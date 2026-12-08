@@ -47,6 +47,12 @@ Source: "..\LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\Folga"; Filename: "{app}\Folga.exe"
 Name: "{autodesktop}\Folga"; Filename: "{app}\Folga.exe"; Tasks: areadetrabalho
 
+[Registry]
+; Link folga://, que o site usa para abrir o Folga já conectado. O app pergunta antes de entrar.
+Root: HKLM; Subkey: "Software\Classes\folga"; ValueType: string; ValueData: "URL:Folga"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\folga"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKLM; Subkey: "Software\Classes\folga\shell\open\command"; ValueType: string; ValueData: """{app}\Folga.exe"" ""%1"""
+
 [Run]
 ; Antes de abrir o app, também nas atualizações silenciosas. Se o driver já existe, não faz nada.
 Filename: "{app}\Folga.exe"; Parameters: "--instalar-pawnio"; StatusMsg: "Instalando o driver dos sensores (PawnIO)..."; Flags: waituntilterminated runascurrentuser; Tasks: pawnio

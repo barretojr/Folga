@@ -1,0 +1,105 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Folga.Core;
+
+public interface IPublicacoesDaNuvem
+{
+    /// <returns>null quando o servidor não respondeu ou não liberou nada: aí vale o GitHub, para ninguém ficar sem correção</returns>
+    Task<Version?> VersaoLiberada(bool testes, CancellationToken ct = default);
+
+    Task<List<Aviso>> Avisos(CancellationToken ct = default);
+}
+
+public interface IContaNaNuvem
+{
+    /// <returns>null quando o código não vale mais</returns>
+    Task<Conta?> TrocarCodigo(string codigo, string? verificador, CancellationToken ct = default);
+
+    Task SalvarPerfil(Conta conta, PerfilDoPc perfil, CancellationToken ct = default);
+
+    /// <returns>null quando a conta ainda não tem perfil salvo</returns>
+    Task<PerfilDoPc?> BaixarPerfil(Conta conta, CancellationToken ct = default);
+
+    /// <param name="apagarConta">false só encerra a sessão deste PC</param>
+    Task Sair(Conta conta, bool apagarConta, CancellationToken ct = default);
+}
+
+/// <summary>Só fala HTTP. O servidor devolve dados: nunca programa, comando ou endereço de download.</summary>
+public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublicacoesDaNuvem, IContaNaNuvem
+{
+    /// <summary>O servidor gratuito dorme e leva cerca de 1 minuto para acordar: desistir antes ignoraria a versão liberada.</summary>
+    private static readonly TimeSpan Acordar = TimeSpan.FromSeconds(90);
+
+    public async Task<Version?> VersaoLiberada(bool testes, CancellationToken ct = default)
+    {
+        try
+        {
+            using var limite = ComPrazo(ct);
+            using var resposta = await cliente.GetAsync(Rota("/v1/versao/" + (testes ? "teste" : "final")), limite.Token);
+            if (resposta.StatusCode != HttpStatusCode.OK) return null;
+            var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>(limite.Token);
+            return corpo.ValueKind == JsonValueKind.Object && corpo.TryGetProperty("versao", out var v) &&
+                   Version.TryParse(v.ToString(), out var versao) ? versao : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException) { return null; }
+    }
+
+    public async Task<List<Aviso>> Avisos(CancellationToken ct = default)
+    {
+        try
+        {
+            using var limite = ComPrazo(ct);
+            var lista = await cliente.GetFromJsonAsync<List<Aviso>>(Rota("/v1/avisos"), limite.Token);
+            return lista?.Where(a => a is { Id.Length: > 0, Titulo.Length: > 0, Texto.Length: > 0 }).ToList() ?? [];
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException) { return []; }
+    }
+
+    public async Task<Conta?> TrocarCodigo(string codigo, string? verificador, CancellationToken ct = default)
+    {
+        using var resposta = await cliente.PostAsJsonAsync(Rota("/v1/sessao"), new { codigo, verificador }, ct);
+        if (resposta.StatusCode == HttpStatusCode.Unauthorized) return null;
+        resposta.EnsureSuccessStatusCode();
+        var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>(ct);
+        return new Conta(corpo.GetProperty("token").GetString()!, corpo.GetProperty("nome").GetString() ?? "");
+    }
+
+    public async Task SalvarPerfil(Conta conta, PerfilDoPc perfil, CancellationToken ct = default)
+    {
+        using var resposta = await Mandar(HttpMethod.Put, "/v1/perfil", conta, JsonContent.Create(perfil), ct);
+        resposta.EnsureSuccessStatusCode();
+    }
+
+    public async Task<PerfilDoPc?> BaixarPerfil(Conta conta, CancellationToken ct = default)
+    {
+        using var resposta = await Mandar(HttpMethod.Get, "/v1/perfil", conta, null, ct);
+        if (resposta.StatusCode == HttpStatusCode.NotFound) return null;
+        resposta.EnsureSuccessStatusCode();
+        var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>(ct);
+        return corpo.GetProperty("dados").Deserialize<PerfilDoPc>(JsonSerializerOptions.Web);
+    }
+
+    public async Task Sair(Conta conta, bool apagarConta, CancellationToken ct = default)
+    {
+        using var resposta = await Mandar(HttpMethod.Delete, apagarConta ? "/v1/conta" : "/v1/sessao", conta, null, ct);
+        resposta.EnsureSuccessStatusCode();
+    }
+
+    private Uri Rota(string caminho) => new(endereco, caminho);
+
+    private static CancellationTokenSource ComPrazo(CancellationToken ct)
+    {
+        var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limite.CancelAfter(Acordar);
+        return limite;
+    }
+
+    private Task<HttpResponseMessage> Mandar(HttpMethod metodo, string caminho, Conta conta, HttpContent? corpo, CancellationToken ct)
+    {
+        var pedido = new HttpRequestMessage(metodo, Rota(caminho)) { Content = corpo };
+        pedido.Headers.Authorization = new("Bearer", conta.Token);
+        return cliente.SendAsync(pedido, ct);
+    }
+}

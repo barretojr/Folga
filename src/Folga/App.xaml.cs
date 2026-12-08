@@ -59,6 +59,8 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (e.Args is [var link, ..] && LinkDoApp.EhLink(link) && LinkDoApp.Codigo(link) is { } codigo) LinkDoApp.Deixar(codigo);
+
         if (!SouAPrimeira()) { Shutdown(); return; }
 
         // Sem config.json é a primeira abertura: o assistente aparece quando o painel abrir. Quem já usava o Folga (arquivo sem o campo) não é interrompido.
@@ -81,6 +83,7 @@ public partial class App : System.Windows.Application
         LigarTesteDeRede();
         LigarIa();
         LigarAjustesDeProcesso();
+        LigarNuvem();
 
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _relogio.Tick += (_, _) => Vigiar();
@@ -89,6 +92,7 @@ public partial class App : System.Windows.Application
 
         if (!e.Args.Contains("--tray")) MostrarPainel();
         IniciarAtualizacao();
+        _ = EntrarPeloLink();
         _ = AvisarDriverNovo();
         // Na primeira abertura o assistente já oferece o driver: dois convites seguidos seriam demais.
         if (!ConfiguracaoInicial.DeveAparecer(Config))
@@ -103,7 +107,7 @@ public partial class App : System.Windows.Application
             _mostrar = new EventWaitHandle(false, EventResetMode.AutoReset, NomeEvento);
             if (!primeira) { _mostrar.Set(); return false; }
             _espera = ThreadPool.RegisterWaitForSingleObject(
-                _mostrar, (_, _) => Dispatcher.BeginInvoke(MostrarPainel), null, Timeout.Infinite, executeOnlyOnce: false);
+                _mostrar, (_, _) => Dispatcher.BeginInvoke(() => { MostrarPainel(); _ = EntrarPeloLink(); }), null, Timeout.Infinite, executeOnlyOnce: false);
             return true;
         }
         catch (UnauthorizedAccessException) { return false; } // já aberto como administrador
