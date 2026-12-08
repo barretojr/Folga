@@ -24,9 +24,10 @@ public partial class MainWindow : Window
         MostrarNovidade();
         MostrarFalha();
 
+        StateChanged += (_, _) => AjustarMoldura();
         SourceInitialized += (_, _) =>
         {
-            int escuro = 1; // barra de título escura
+            int escuro = 1; // borda e menu da janela escuros
             DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref escuro, sizeof(int));
         };
         _relogio.Tick += async (_, _) => await AtualizarMemoriaAsync();
@@ -49,6 +50,27 @@ public partial class MainWindow : Window
             ListaApps.ItemsSource = null;
             (_regras, _analise, _atual) = ([], null, null);
         };
+    }
+
+    private void Minimizar_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void Maximizar_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Fechar_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void AjustarMoldura()
+    {
+        bool cheia = WindowState == WindowState.Maximized;
+        // Maximizada, o Windows empurra a janela para fora da tela pela largura da borda; os 4 a mais são a borda extra.
+        var borda = SystemParameters.WindowResizeBorderThickness;
+        Moldura.Margin = cheia ? new Thickness(borda.Left + 4, borda.Top + 4, borda.Right + 4, borda.Bottom + 4) : default;
+        BtnMaximizar.Content = cheia ? "" : "";
+        BtnMaximizar.ToolTip = cheia ? "Restaurar" : "Maximizar";
+        System.Windows.Automation.AutomationProperties.SetName(BtnMaximizar, (string)BtnMaximizar.ToolTip);
     }
 
     private void Aba_Checked(object sender, RoutedEventArgs e)

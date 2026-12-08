@@ -40,7 +40,8 @@ public static class Atualizacao
     {
         private string? _marca, _json;
 
-        public async Task<Novidade?> Procurar(HttpClient cliente, Version atual, bool testes = false, CancellationToken ct = default)
+        /// <param name="teto">versão liberada pelo servidor do projeto; nada acima dela é oferecido</param>
+        public async Task<Novidade?> Procurar(HttpClient cliente, Version atual, bool testes = false, CancellationToken ct = default, Version? teto = null)
         {
             using var pedido = new HttpRequestMessage(HttpMethod.Get, Releases);
             if (_marca != null && _json != null) pedido.Headers.TryAddWithoutValidation("If-None-Match", _marca);
@@ -51,21 +52,22 @@ public static class Atualizacao
                 _json = await resposta.Content.ReadAsStringAsync(ct);
                 _marca = resposta.Headers.ETag?.ToString();
             }
-            return Interpretar(_json, atual, testes);
+            return Interpretar(_json, atual, testes, teto);
         }
     }
 
-    public static Novidade? Interpretar(string json, Version atual, bool testes = false)
+    public static Novidade? Interpretar(string json, Version atual, bool testes = false, Version? teto = null)
     {
         using var doc = JsonDocument.Parse(json);
         var raiz = doc.RootElement;
-        if (raiz.ValueKind != JsonValueKind.Array) return InterpretarItem(raiz, atual, testes);
+        if (raiz.ValueKind != JsonValueKind.Array)
+            return InterpretarItem(raiz, atual, testes) is { } unica && (teto == null || unica.Versao <= teto) ? unica : null;
 
         Novidade? melhor = null;
         foreach (var item in raiz.EnumerateArray())
         {
             var candidata = InterpretarItem(item, atual, testes);
-            if (candidata != null && (melhor == null || candidata.Versao > melhor.Versao))
+            if (candidata != null && (teto == null || candidata.Versao <= teto) && (melhor == null || candidata.Versao > melhor.Versao))
                 melhor = candidata;
         }
         return melhor;

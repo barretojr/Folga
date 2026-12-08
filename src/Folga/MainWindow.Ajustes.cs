@@ -53,6 +53,7 @@ public partial class MainWindow
     private async void MostrarAjustes()
     {
         ChkIniciar.IsChecked = App.AbreComWindows;
+        MostrarConta();
         CartaoDeAtalhos.Mostrar(_app);
         CartaoDasIas.Mostrar();
         CartaoDoGasto.Mostrar(_app);
@@ -71,6 +72,8 @@ public partial class MainWindow
             .Select(a => new LinhaGrupo(a.Chave, a.Nome, grupo.Contains(a.Chave, StringComparer.OrdinalIgnoreCase), DefinirNoGrupo))
             .ToList();
     }
+
+    public void MostrarConta() => CartaoDaConta.Mostrar(_app);
 
     private void Deck_Click(object sender, RoutedEventArgs e)
     {
@@ -146,6 +149,13 @@ public partial class MainWindow
     }
 
     private void Admin_Click(object sender, RoutedEventArgs e) => _app.ReabrirComoAdministrador();
+
+    private void ConfigInicial_Click(object sender, RoutedEventArgs e)
+    {
+        _app.AbrirConfiguracaoInicial();
+        IniciarAjustes();
+        MostrarAjustes();
+    }
 
     // ----- inicialização do Windows -----
 

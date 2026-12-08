@@ -6,6 +6,53 @@
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}" FontFamily="{StaticResource Texto}" Icon="folga.ico"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
 
+    <!-- Barra de cima do próprio app. CaptionHeight + ResizeBorderThickness = altura da barra. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="FecharRealce" Color="#C42B1C"/>
+        <!-- Tag = cor de quando o mouse está em cima. -->
+        <Style x:Key="BotaoDaJanela" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Tag" Value="{StaticResource Hover}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fundo" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fundo" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel x:Name="Moldura">
+        <Border DockPanel.Dock="Top" Height="40" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image Source="{StaticResource Marca}" Width="18" Height="18"/>
+                    <TextBlock Text="Folga" FontFamily="{StaticResource Titulos}" FontSize="14" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource BotaoDaJanela}" Content="&#xE921;" ToolTip="Minimizar" AutomationProperties.Name="Minimizar" Click="Minimizar_Click"/>
+                    <Button x:Name="BtnMaximizar" Style="{StaticResource BotaoDaJanela}" Content="&#xE922;" ToolTip="Maximizar" AutomationProperties.Name="Maximizar" Click="Maximizar_Click"/>
+                    <Button Style="{StaticResource BotaoDaJanela}" Tag="{StaticResource FecharRealce}" Content="&#xE8BB;" ToolTip="Fechar" AutomationProperties.Name="Fechar" Click="Fechar_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -15,10 +62,6 @@
 
         <Border Grid.Column="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,18,0,4">
-                    <Image Source="{StaticResource Marca}" Width="28" Height="28"/>
-                    <TextBlock Text="Folga" FontFamily="{StaticResource Titulos}" Style="{StaticResource Titulo}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
                     <RadioButton x:Name="AbaAjustes" GroupName="Abas" Style="{StaticResource Lateral}" Content="Ajustes" Tag="&#xE713;" Checked="Aba_Checked"/>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="20,10,12,0">
@@ -320,6 +363,8 @@
                         </StackPanel>
                     </Border>
 
+                    <local:CartaoConta x:Name="CartaoDaConta"/>
+
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="Geral"/>
@@ -337,6 +382,7 @@
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>
                             <Button x:Name="BtnAdmin" Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Reabrir como administrador" Click="Admin_Click"/>
+                            <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Refazer a configuração inicial" Click="ConfigInicial_Click" Margin="0,8,0,0"/>
                             <TextBlock x:Name="AjustesStatus" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>
@@ -361,4 +407,5 @@
         </Grid>
         </DockPanel>
     </Grid>
+    </DockPanel>
 </Window>

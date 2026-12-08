@@ -91,6 +91,21 @@ public partial class MainWindow
             Salvar((FrameworkElement)dialogo.Content, "7-dialogo");
             dialogo.Close();
 
+            // Com servidor de mentira, para a etapa de telemetria também aparecer; grava em outro arquivo, nunca no config.json de verdade.
+            var fotoConfig = new Folga.Core.Config { ServidorDeTelemetria = "https://exemplo.invalid" };
+            var assistente = new AssistenteInicial(_app, null, fotoConfig, Path.Combine(Path.GetTempPath(), "folga-foto-config.json"))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false,
+            };
+            assistente.Show();
+            for (int etapa = 0; etapa < assistente.Etapas; etapa++)
+            {
+                assistente.Ir(etapa);
+                await Task.Delay(400);
+                Salvar((FrameworkElement)assistente.Content, $"20-assistente-{etapa + 1}");
+            }
+            assistente.Close();
+
             var teclas = new System.Windows.Controls.WrapPanel { Width = 900 };
             foreach (var tipo in Teclas.Tipos)
             {

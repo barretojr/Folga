@@ -37,10 +37,30 @@ public sealed class Config
     /// <summary>Também atualizar para as pré-releases (branch pre-release).</summary>
     public bool ReceberTestes { get; set; }
     public bool AtualizarAoAbrir { get; set; } = true;
-    public bool AtualizarSemAtrapalhar { get; set; }
+    /// <summary>Ligado de fábrica: é o que garante que toda instalação consiga receber correção, sem a pessoa precisar agir.</summary>
+    public bool AtualizarSemAtrapalhar { get; set; } = true;
     public int MinutosEntreProcuras { get; set; } = 60;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";
+
+    /// <summary>
+    /// null = a configuração é de antes do assistente (quem já usava não é interrompido); false = primeira abertura, o assistente
+    /// ainda vai aparecer; true = feito ou pulado.
+    /// </summary>
+    public bool? ConfiguracaoInicialFeita { get; set; }
+    /// <summary>Mandar relatórios de erro e o modelo das peças para o servidor do projeto. Só liga se a pessoa pedir.</summary>
+    public bool EnviarTelemetria { get; set; }
+    /// <summary>Troca o servidor padrão (<see cref="Telemetria.ServidorPadrao"/>), para testes. Sem os dois, nada é enviado.</summary>
+    public string ServidorDeTelemetria { get; set; } = "";
+    /// <summary>Número sorteado ao ligar o envio. Não vem de peça nem de conta: apagar daqui cria outro.</summary>
+    public string IdDaInstalacao { get; set; } = "";
+    /// <summary>Falhas até este instante já foram enviadas.</summary>
+    public DateTime? TelemetriaEnviadaAte { get; set; }
+
+    /// <summary>Troca o <see cref="EnderecoDaNuvem.Padrao"/>, para testes.</summary>
+    public string ServidorDaNuvem { get; set; } = "";
+    /// <summary>Avisos do servidor já mostrados, para não repetir.</summary>
+    public List<string> AvisosVistos { get; set; } = [];
 
     public static string Pasta { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Folga");
