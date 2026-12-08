@@ -103,6 +103,8 @@ A versão instalada tem tudo: FPS, temperatura da CPU, troca de DNS, limpeza das
 
 O app se atualiza sozinho pelas releases. Detalhes em [docs/atualizacao.md](docs/atualizacao.md).
 
+Na primeira abertura de uma instalação nova, um assistente curto pergunta sobre internet e atualização, sensores, IA, jogos e abrir com o Windows (que já vem ligado). Dá para pular, e refazer em Ajustes.
+
 ## Como funciona, em detalhe
 
 <details>

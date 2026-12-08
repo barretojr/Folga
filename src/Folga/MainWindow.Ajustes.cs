@@ -147,6 +147,13 @@ public partial class MainWindow
 
     private void Admin_Click(object sender, RoutedEventArgs e) => _app.ReabrirComoAdministrador();
 
+    private void ConfigInicial_Click(object sender, RoutedEventArgs e)
+    {
+        _app.AbrirConfiguracaoInicial();
+        IniciarAjustes();
+        MostrarAjustes();
+    }
+
     // ----- inicialização do Windows -----
 
     private void MostrarInicializacao()

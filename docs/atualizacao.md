@@ -6,7 +6,7 @@
 | Ao abrir | Consulta as releases no GitHub. Havendo versão nova, baixa, confere e instala; reabre como estava. |
 | Já aberto | Confere de hora em hora (em Ajustes: 15 minutos, 1 hora ou 6 horas). Confere também ao abrir a janela, ao voltar da suspensão, ao desbloquear o PC e quando a rede volta, no máximo uma vez a cada 2 minutos. |
 | Achou versão nova | Avisa na bandeja (e lembra uma vez por dia), põe **Atualizar para…** no menu do ícone e mostra a faixa **Atualizar agora** no painel. |
-| Instalar sem atrapalhar | Desligado de início. Ligado, instala sozinho só com a janela e o overlay fechados e sem jogo, gravação, teste de rede ou análise em andamento. |
+| Instalar sem atrapalhar | **Ligado de início**, junto com "consultar a internet", "atualizar ao abrir" e "abrir com o Windows" (esta última na primeira abertura): é o que garante que toda instalação receba correções. Instala sozinho só com a janela e o overlay fechados e sem jogo, gravação, teste de rede ou análise em andamento. |
 | Ajustes | **Procurar atualização** na hora; dá para desligar o "atualizar ao abrir". |
 | Sem internet ou GitHub fora | Segue funcionando e tenta depois. |
 | Falhou ao instalar sozinho | Não repete a mesma versão ao abrir: passa a só avisar. |

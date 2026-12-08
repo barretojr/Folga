@@ -26,6 +26,18 @@ public partial class App
         _bandeja?.Avisar("PawnIO", await InstalarPawnIo());
     }
 
+    private AssistenteInicial? _assistente;
+
+    /// <summary>Primeira abertura, ou "Refazer a configuração inicial" em Ajustes. Só com o painel aberto, porque é ele o dono da janela.</summary>
+    public void AbrirConfiguracaoInicial()
+    {
+        if (_assistente != null) { _assistente.Activate(); return; }
+        if (_janela == null) return;
+        _assistente = new AssistenteInicial(this, _janela);
+        _assistente.Closed += (_, _) => _assistente = null;
+        _assistente.ShowDialog();
+    }
+
     /// <returns>frase com o que aconteceu</returns>
     public async Task<string> InstalarPawnIo()
     {

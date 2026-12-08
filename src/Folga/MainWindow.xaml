@@ -337,6 +337,7 @@
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>
                             <Button x:Name="BtnAdmin" Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Reabrir como administrador" Click="Admin_Click"/>
+                            <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Refazer a configuração inicial" Click="ConfigInicial_Click" Margin="0,8,0,0"/>
                             <TextBlock x:Name="AjustesStatus" Style="{StaticResource Apagado}" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>

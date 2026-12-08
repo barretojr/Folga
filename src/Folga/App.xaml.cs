@@ -61,6 +61,18 @@ public partial class App : System.Windows.Application
 
         if (!SouAPrimeira()) { Shutdown(); return; }
 
+        // Sem config.json é a primeira abertura: o assistente aparece quando o painel abrir. Quem já usava o Folga (arquivo sem o campo) não é interrompido.
+        if (!File.Exists(Core.Config.ArquivoPadrao))
+        {
+            Config.ConfiguracaoInicialFeita = false;
+            Config.Salvar();
+#if !DEBUG
+            // Atualizar sozinho exige o Folga aberto: de fábrica ele abre com o Windows, na bandeja. O assistente mostra e deixa desligar.
+            try { AbreComWindows = true; }
+            catch (Exception erro) { Falhas.Registrar(erro, "abrir com o Windows", Contexto()); }
+#endif
+        }
+
         _bandeja = new Bandeja(MostrarPainel, () => _ = FecharGrupoAsync(avisar: true), Shutdown, () => _ = Atualizar());
         _atalhos = new Atalhos();
         RegistrarAtalhos();
@@ -78,7 +90,9 @@ public partial class App : System.Windows.Application
         if (!e.Args.Contains("--tray")) MostrarPainel();
         IniciarAtualizacao();
         _ = AvisarDriverNovo();
-        _ = Dispatcher.InvokeAsync(() => OferecerPawnIo(e.Args.Contains("--tray")), DispatcherPriority.ApplicationIdle);
+        // Na primeira abertura o assistente já oferece o driver: dois convites seguidos seriam demais.
+        if (!ConfiguracaoInicial.DeveAparecer(Config))
+            _ = Dispatcher.InvokeAsync(() => OferecerPawnIo(e.Args.Contains("--tray")), DispatcherPriority.ApplicationIdle);
     }
 
     private bool SouAPrimeira()
@@ -122,6 +136,7 @@ public partial class App : System.Windows.Application
             };
         }
         _janela.Show();
+        if (ConfiguracaoInicial.DeveAparecer(Config)) Dispatcher.BeginInvoke(AbrirConfiguracaoInicial, DispatcherPriority.ApplicationIdle);
         _ = ProcurarSePassou(EntreGatilhos);
         if (_janela.WindowState == WindowState.Minimized) _janela.WindowState = WindowState.Normal;
         _janela.Activate();
