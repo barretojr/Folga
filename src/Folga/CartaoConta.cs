@@ -68,7 +68,8 @@ public sealed class CartaoConta : System.Windows.Controls.UserControl
         {
             _ocupado = false;
             _botoes.IsEnabled = true;
-            Mostrar(_app);
+            // Pela janela, para o nome no menu mudar junto com o cartão.
+            (Window.GetWindow(this) as MainWindow)?.MostrarConta();
         }
     }
 

@@ -54,7 +54,7 @@ public class NuvemTests
     private static readonly string Codigo = new('c', 43);
 
     [Theory]
-    [InlineData("", false)]
+    [InlineData("", true)] // vazio usa o endereço padrão
     [InlineData("http://exemplo.com", false)]
     [InlineData("https://exemplo.com", true)]
     [InlineData("http://127.0.0.1:5000", true)]
