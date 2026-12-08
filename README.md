@@ -62,6 +62,7 @@ Criado por [barretojr](https://github.com/barretojr)
 ### 🌐 Rede e Ulanzi Deck
 - **Velocidade da internet:** na hora ou de tempos em tempos, com o último resultado guardado.
 - **DNS:** troca entre servidores conhecidos e volta como era.
+- **Placa de rede (cabo):** desliga economias de energia que atrasam pacotes (LSO v2, Ethernet com eficiência de energia, Ethernet Verde, Gigabit Lite, modo de economia) e trava a velocidade em 1 Gbps Full Duplex. Mostra só o que o driver da sua placa oferece e guarda o valor de antes para voltar.
 - **Ulanzi Deck:** sensores, rede e ações em teclas, com o [plugin do Folga](https://github.com/barretojr/com.ulanzi.folga.ulanziPlugin).
 
 ### 🧹 Para liberar
@@ -102,6 +103,8 @@ A versão instalada tem tudo: FPS, temperatura da CPU, troca de DNS, limpeza das
 
 O app se atualiza sozinho pelas releases. Detalhes em [docs/atualizacao.md](docs/atualizacao.md).
 
+Na primeira abertura de uma instalação nova, um assistente curto pergunta sobre internet e atualização, sensores, IA, jogos e abrir com o Windows (que já vem ligado). Dá para pular, e refazer em Ajustes.
+
 ## Como funciona, em detalhe
 
 <details>
@@ -114,7 +117,8 @@ Temperatura, consumo e clock da CPU e ventoinhas precisam do [PawnIO](https://pa
 <summary><b>Gargalo, calculadora e FPS</b></summary>
 
 - A medição (aba Sensores) usa os sensores e o FPS do jogo aberto. Exige administrador.
-- A calculadora (Meu PC) é uma **estimativa** pela força relativa das peças, na tabela `src/Folga.Core/pecas.json`. Não prevê FPS.
+- A calculadora (Meu PC) é uma **estimativa** pela força relativa das peças, na tabela `src/Folga.Core/pecas.json`. Não prevê FPS. Cada peça traz as notas do PassMark (um núcleo e todos os núcleos nos processadores; G3D e TFLOPS nas placas), e a calculadora sugere as placas e os processadores que combinam. Com o assistente de IA ligado, um botão pede a ela a melhor combinação, mandando só as peças comparadas. As listas aceitam digitar para procurar.
+- O **índice de jogos** da tabela é uma estimativa do Folga; as notas do PassMark e a ficha técnica são dados de terceiros. Peças sem nota (alguns Ryzen antigos e o RX 570) ficam sem o número.
 - O monitor funciona em jogos em janela ou janela sem borda.
 - O histórico de FPS fica em `%AppData%\Folga\fps.jsonl`.
 </details>
@@ -151,6 +155,8 @@ A aba Jogos lista o que a Steam, a Epic e a Riot registram neste PC. O Folga rec
 
 <details>
 <summary><b>Rede e DNS</b></summary>
+
+Os ajustes da placa de rede valem só para conexão com fio e dependem do driver: o driver genérico da Microsoft costuma expor poucas opções, e o do fabricante, mais. A placa reinicia a cada mudança (a conexão cai por alguns segundos) e o ganho costuma aparecer em engasgos e quedas, não na média do ping. Exige administrador.
 
 A troca vale para as conexões com fio e Wi-Fi ativas, em IPv4 e IPv6. Antes de trocar, o Folga confere se o servidor responde a partir da sua rede, e guarda o que havia antes para "Voltar como era". Navegadores com DNS seguro próprio continuam usando o deles. Exige administrador.
 </details>

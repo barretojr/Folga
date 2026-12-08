@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Folga.Core;
 using Button = System.Windows.Controls.Button;
+using CheckBox = System.Windows.Controls.CheckBox;
 using Orientation = System.Windows.Controls.Orientation;
 
 namespace Folga;
@@ -9,6 +10,8 @@ namespace Folga;
 public sealed class PaginaRede : System.Windows.Controls.UserControl
 {
     private readonly TrocaDeDns _troca = new();
+    private readonly AjustesDaPlaca _placa = new();
+    private readonly StackPanel _ajustesDaPlaca = new();
     private readonly TextBlock _atual = Pecas.Texto("Lendo a rede…");
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
     private readonly StackPanel _lista = new();
@@ -51,6 +54,12 @@ public sealed class PaginaRede : System.Windows.Controls.UserControl
             _app.Config.Salvar();
             MostrarVelocidade();
         };
+
+        tudo.Children.Add(Pecas.Secao("Placa de rede (cabo)"));
+        var sobrePlaca = Pecas.Texto("Ajustes de economia de energia da placa de rede, pensados para escritório e notebook. Valem só para conexão com fio, não para Wi-Fi. A conexão cai por alguns segundos a cada mudança. O ganho costuma aparecer em engasgos e quedas, e não na média do ping.");
+        sobrePlaca.Margin = new Thickness(0, 0, 0, 6);
+        tudo.Children.Add(sobrePlaca);
+        tudo.Children.Add(_ajustesDaPlaca);
 
         tudo.Children.Add(Pecas.Secao("DNS"));
         tudo.Children.Add(_atual);
@@ -116,6 +125,62 @@ public sealed class PaginaRede : System.Windows.Controls.UserControl
             : string.Join(" · ", adaptadores.Select(a => $"{a.Nome}: {ProvedoresDeDns.Nomear(a.Atuais)}" + (a.Fixos.Length == 0 ? " (automático)" : "")));
         _voltar.Visibility = _troca.PodeDesfazer && Environment.IsPrivilegedProcess ? Visibility.Visible : Visibility.Collapsed;
         Listar(adaptadores);
+        await MontarPlaca();
+    }
+
+    private async Task MontarPlaca()
+    {
+        var propriedades = await Task.Run(_placa.Ler);
+        _ajustesDaPlaca.Children.Clear();
+        var presentes = AjustesDaPlaca.Todos.Where(a => _placa.Estado(a, propriedades) != EstadoDoAjuste.Indisponivel).ToList();
+        var ausentes = AjustesDaPlaca.Todos.Except(presentes).ToList();
+        if (propriedades.Count == 0)
+        {
+            _ajustesDaPlaca.Children.Add(Pecas.Texto("Não achei uma placa de rede com cabo conectada."));
+            return;
+        }
+        foreach (var ajuste in presentes)
+        {
+            var chave = new CheckBox
+            {
+                Style = Pecas.Estilo("Interruptor"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+                IsChecked = _placa.Estado(ajuste, propriedades) == EstadoDoAjuste.Aplicado, IsEnabled = Environment.IsPrivilegedProcess && !_ocupado,
+            };
+            chave.Click += async (_, _) => await AlternarPlaca(ajuste, chave);
+            _ajustesDaPlaca.Children.Add(Pecas.Linha(ajuste.Titulo, ajuste.Descricao, new Border(), chave));
+        }
+        if (ausentes.Count > 0)
+        {
+            var faltam = Pecas.Texto("Não disponível nesta placa: " + string.Join("; ", ausentes.Select(a => a.Titulo.Replace("Desligar ", "").Replace("Travar ", ""))) +
+                                     ". O driver do fabricante da placa costuma oferecer mais opções que o driver genérico do Windows.");
+            faltam.Margin = new Thickness(0, 8, 0, 0);
+            _ajustesDaPlaca.Children.Add(faltam);
+        }
+        if (!Environment.IsPrivilegedProcess)
+            _ajustesDaPlaca.Children.Add(Pecas.Texto("Para mudar, reabra o Folga como administrador."));
+    }
+
+    private async Task AlternarPlaca(AjusteDePlaca ajuste, CheckBox chave)
+    {
+        if (_ocupado) return;
+        bool aplicar = chave.IsChecked == true;
+        if (aplicar && ajuste.VelocidadeFixa && !Dialogo.Perguntar(Window.GetWindow(this)!, "Travar a velocidade da placa?",
+                $"{ajuste.Descricao}\n\nSe a internet cair depois disso, volte aqui e desligue este ajuste.", "Travar"))
+        {
+            chave.IsChecked = false;
+            return;
+        }
+        _ocupado = true;
+        _status.Text = "Mudando a placa de rede… a conexão cai por alguns segundos.";
+        try
+        {
+            bool mudou = await Task.Run(() => aplicar ? _placa.Aplicar(ajuste) : _placa.Desfazer(ajuste));
+            _status.Text = mudou ? $"{ajuste.Titulo}: {(aplicar ? "feito" : "voltou como era")}."
+                : aplicar ? "O Windows não deixou mudar a placa de rede." : $"{ajuste.Titulo}: já estava assim antes do Folga, então não mexi.";
+        }
+        catch (Exception e) { _status.Text = "Não consegui mudar: " + e.Message; }
+        finally { _ocupado = false; }
+        await MontarPlaca();
     }
 
     private void Listar(IReadOnlyList<AdaptadorDns> adaptadores)
