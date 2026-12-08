@@ -52,7 +52,7 @@ public partial class App
         {
             var resultado = await Conta.EntrarPeloLink(codigo, nome => Dialogo.Perguntar(_janela!, "Entrar neste PC?",
                 $"Um link pediu para conectar o Folga à conta de {nome}.\n\nSó confirme se foi você que clicou em \"Abrir no Folga\" no site.", "Entrar"));
-            if (resultado == EntradaPeloLink.Entrou) _bandeja?.Avisar("Folga", "Conta conectada. Está em Ajustes.");
+            if (resultado == EntradaPeloLink.Entrou) _bandeja?.Avisar("Folga", "Conta conectada.");
             if (resultado == EntradaPeloLink.Vencida) _bandeja?.Avisar("Folga", "O link venceu. Gere outro no site.");
         }
         catch (Exception e)

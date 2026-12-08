@@ -85,7 +85,7 @@ Criado por [barretojr](https://github.com/barretojr)
 - **Sem botão mágico de "limpar RAM":** esvaziar o cache do Windows baixa o número por um tempo, mas não resolve falta de memória.
 - **Sistema, Defender, drivers e o Vanguard** não aparecem na lista de fechar.
 - **Com um jogo aberto,** o launcher da loja dele não é fechado.
-- **Sem anúncios, sem cadastro e sem envio de dados de uso.** Veja o que sai do computador em [Privacidade](docs/privacidade.txt).
+- **Sem anúncios, sem cadastro obrigatório e sem envio de dados de uso.** Veja o que sai do computador em [Privacidade](docs/privacidade.txt).
 - **Código aberto:** qualquer pessoa pode ler o que o app faz.
 
 ## Baixar

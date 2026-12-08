@@ -63,6 +63,7 @@
         <Border Grid.Column="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
+                    <RadioButton x:Name="AbaConta" GroupName="Abas" Style="{StaticResource Lateral}" Tag="&#xE77B;" Checked="Aba_Checked" Visibility="Collapsed"/>
                     <RadioButton x:Name="AbaAjustes" GroupName="Abas" Style="{StaticResource Lateral}" Content="Ajustes" Tag="&#xE713;" Checked="Aba_Checked"/>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="20,10,12,0">
                         <StackPanel>
@@ -336,6 +337,14 @@
                 </ListBox>
             </DockPanel>
 
+            <!-- ===== Conta ===== -->
+            <ScrollViewer x:Name="PagConta" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Style="{StaticResource Titulo}" Text="Conta" Margin="0,0,0,14"/>
+                    <local:CartaoConta x:Name="CartaoDaConta"/>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- ===== Ajustes ===== -->
             <ScrollViewer x:Name="PagAjustes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,12,0">
@@ -362,8 +371,6 @@
                             </ItemsControl>
                         </StackPanel>
                     </Border>
-
-                    <local:CartaoConta x:Name="CartaoDaConta"/>
 
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>

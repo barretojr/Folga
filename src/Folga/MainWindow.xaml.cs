@@ -19,6 +19,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         IniciarMemoria();
         IniciarAjustes();
+        MostrarConta();
         _app.AtualizacaoMudou += MostrarNovidade;
         _app.AtualizacaoMudou += MostrarFalha;
         MostrarNovidade();
@@ -82,6 +83,7 @@ public partial class MainWindow : Window
         PagEspaco.Visibility = Ver(AbaEspaco);
         PagInicio.Visibility = Ver(AbaInicio);
         PagAjustes.Visibility = Ver(AbaAjustes);
+        PagConta.Visibility = Ver(AbaConta);
         PagSensores.Visibility = Ver(AbaSensores);
         PagJogos.Visibility = Ver(AbaJogos);
         PagOtimizar.Visibility = Ver(AbaOtimizar);
@@ -106,6 +108,7 @@ public partial class MainWindow : Window
         if (sender == AbaEspaco) MostrarUnidades();
         if (sender == AbaInicio) MostrarInicializacao();
         if (sender == AbaAjustes) MostrarAjustes();
+        if (sender == AbaConta) MostrarConta();
 
         static Visibility Ver(System.Windows.Controls.RadioButton aba) =>
             aba.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

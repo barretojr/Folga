@@ -53,7 +53,6 @@ public partial class MainWindow
     private async void MostrarAjustes()
     {
         ChkIniciar.IsChecked = App.AbreComWindows;
-        MostrarConta();
         CartaoDeAtalhos.Mostrar(_app);
         CartaoDasIas.Mostrar();
         CartaoDoGasto.Mostrar(_app);
@@ -73,7 +72,16 @@ public partial class MainWindow
             .ToList();
     }
 
-    public void MostrarConta() => CartaoDaConta.Mostrar(_app);
+    /// <summary>Atualiza o item do menu (com o nome de quem entrou) e a página da conta.</summary>
+    public void MostrarConta()
+    {
+        string? nome = _app.Conta?.Atual?.Nome;
+        AbaConta.Visibility = _app.Conta != null ? Visibility.Visible : Visibility.Collapsed;
+        // Num TextBlock, para o "_" de um nome não virar tecla de atalho.
+        AbaConta.Content = new System.Windows.Controls.TextBlock { Text = nome ?? "Entrar", TextTrimming = TextTrimming.CharacterEllipsis };
+        AbaConta.ToolTip = nome is null ? "Entrar na sua conta (opcional)" : "Conectado como " + nome;
+        CartaoDaConta.Mostrar(_app);
+    }
 
     private void Deck_Click(object sender, RoutedEventArgs e)
     {
