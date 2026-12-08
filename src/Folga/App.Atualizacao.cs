@@ -45,6 +45,7 @@ public partial class App
         {
             await ProcurarSePassou(TimeSpan.FromMinutes(Math.Max(15, Config.MinutosEntreProcuras)));
             await InstalarSemAtrapalhar();
+            await MostrarAvisos();
         };
         _procura.Start();
         SystemEvents.PowerModeChanged += AoMudarEnergia;
@@ -138,7 +139,10 @@ public partial class App
         {
             using var cliente = Atualizacao.Cliente();
             cliente.Timeout = TimeSpan.FromSeconds(30);
-            Novidade = await _consulta.Procurar(cliente, Version.Parse(Versao), Config.ReceberTestes);
+            var atual = Version.Parse(Versao);
+            var liberada = _publicacoes != null ? await _publicacoes.VersaoLiberada(Config.ReceberTestes) : null;
+            Novidade = liberada != null && liberada <= atual ? null
+                : await _consulta.Procurar(cliente, atual, Config.ReceberTestes, teto: liberada);
         }
         catch (HttpRequestException e) when (e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
         {

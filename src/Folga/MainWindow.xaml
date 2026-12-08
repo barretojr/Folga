@@ -363,6 +363,8 @@
                         </StackPanel>
                     </Border>
 
+                    <local:CartaoConta x:Name="CartaoDaConta"/>
+
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="Geral"/>
