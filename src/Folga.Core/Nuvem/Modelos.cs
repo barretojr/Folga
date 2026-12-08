@@ -7,7 +7,7 @@ public sealed record Aviso(string Id, string Titulo, string Texto, string? Otimi
 /// <summary>Sem endereço, nada de nuvem aparece nem é chamado.</summary>
 public static class EnderecoDaNuvem
 {
-    public const string Padrao = "";
+    public const string Padrao = "https://folga.onrender.com";
 
     public static Uri? De(Config config)
     {
