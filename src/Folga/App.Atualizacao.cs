@@ -200,7 +200,7 @@ public partial class App
                 Reiniciar(exe, _janela == null ? "--tray" : "");
             }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or InvalidDataException
                                       or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             _atualizando = false;
