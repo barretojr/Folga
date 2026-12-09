@@ -77,6 +77,7 @@ public partial class MainWindow : Window
     private void Aba_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsInitialized || PagAjustes == null) return;
+        Core.Telemetria.Contar(_app.Config, ((FrameworkElement)sender).Name["Aba".Length..]);
         PagPainel.Visibility = Ver(AbaPainel);
         PagMemoria.Visibility = Ver(AbaMemoria);
         PagLimpeza.Visibility = Ver(AbaLimpeza);

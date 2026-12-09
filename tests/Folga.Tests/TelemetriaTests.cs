@@ -26,7 +26,6 @@ public class TelemetriaTests : IDisposable
         var casos = new[]
         {
             new Config(), // desligado de fábrica
-            new Config { EnviarTelemetria = true }, // ligado, mas ainda não há servidor
             new Config { EnviarTelemetria = true, ServidorDeTelemetria = "https://x.invalid", UsarInternet = false },
             new Config { EnviarTelemetria = true, ServidorDeTelemetria = "http://exemplo.com" }, // sem https
             new Config { EnviarTelemetria = true, ServidorDeTelemetria = "ftp://exemplo.com" },
@@ -104,6 +103,43 @@ public class TelemetriaTests : IDisposable
         Assert.Single(pacote.Falhas);
         Assert.Null(pacote.Maquina);
         Assert.Contains("\"versao\": \"1.0.13\"", Telemetria.Previa(pacote));
+    }
+
+    [Fact]
+    public async Task EnviaUsoPartidasERedesUmaVezSo()
+    {
+        var servidor = new Servidor();
+        using var cliente = new HttpClient(servidor);
+        var config = Ligada();
+        Telemetria.Contar(config, "Painel");
+        Telemetria.Contar(config, "Painel");
+        var quando = new DateTime(2026, 1, 3, 20, 0, 0);
+        var pc = new PecasDoPc("Ryzen 5 5600", "RTX 3060", 12, 32, 1920, 1080, 144, "1.2");
+        var uso = new DadosDeUso("Ryzen 5 5600", "1.2", true, ["modo-jogo"],
+            [new SessaoDeFps(quando, "Jogo", "Steam", 600, 90, 60, pc, "1.0.0")], [new ResultadoDeRede(quando, 300, 150, 12)]);
+
+        Assert.True(await Telemetria.EnviarSePermitido(cliente, config, Pc, "1.0.13", _pasta, uso));
+
+        using var json = JsonDocument.Parse(servidor.Pedidos[0].Corpo);
+        var raiz = json.RootElement;
+        Assert.Equal("Ryzen 5 5600", raiz.GetProperty("maquina").GetProperty("cpu").GetString());
+        Assert.Equal(2, raiz.GetProperty("telas").GetProperty("Painel").GetInt32());
+        Assert.Equal("Jogo", raiz.GetProperty("partidas")[0].GetProperty("jogo").GetString());
+        Assert.Equal(300, raiz.GetProperty("redes")[0].GetProperty("desce").GetDouble());
+        Assert.Empty(config.TelasAbertas);
+
+        Assert.True(await Telemetria.EnviarSePermitido(cliente, config, Pc, "1.0.13", _pasta, uso));
+        using var segundo = JsonDocument.Parse(servidor.Pedidos[1].Corpo);
+        Assert.Equal(0, segundo.RootElement.GetProperty("partidas").GetArrayLength());
+        Assert.Equal(0, segundo.RootElement.GetProperty("redes").GetArrayLength());
+    }
+
+    [Fact]
+    public void ComOEnvioDesligadoNemAsTelasSaoContadas()
+    {
+        var config = new Config();
+        Telemetria.Contar(config, "Painel");
+        Assert.Empty(config.TelasAbertas);
     }
 
     private sealed class Servidor(HttpStatusCode codigo = HttpStatusCode.OK, bool cai = false) : HttpMessageHandler

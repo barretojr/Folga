@@ -10,6 +10,9 @@ public interface IPublicacoesDaNuvem
     Task<Version?> VersaoLiberada(bool testes, CancellationToken ct = default);
 
     Task<List<Aviso>> Avisos(CancellationToken ct = default);
+
+    /// <returns>o catálogo de peças publicado; null quando não há ou o servidor não respondeu</returns>
+    Task<string?> Pecas(CancellationToken ct = default);
 }
 
 public interface IContaNaNuvem
@@ -55,6 +58,17 @@ public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublica
             return lista?.Where(a => a is { Id.Length: > 0, Titulo.Length: > 0, Texto.Length: > 0 }).ToList() ?? [];
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException) { return []; }
+    }
+
+    public async Task<string?> Pecas(CancellationToken ct = default)
+    {
+        try
+        {
+            using var limite = ComPrazo(ct);
+            using var resposta = await cliente.GetAsync(Rota("/v1/pecas"), limite.Token);
+            return resposta.StatusCode == HttpStatusCode.OK ? await resposta.Content.ReadAsStringAsync(limite.Token) : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { return null; }
     }
 
     public async Task<Conta?> TrocarCodigo(string codigo, string? verificador, CancellationToken ct = default)

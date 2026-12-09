@@ -39,6 +39,8 @@ public partial class MainWindow
         CmbProcura.SelectedIndex = procura;
         ChkTestes.IsChecked = _app.Config.ReceberTestes;
         ChkInternet.IsChecked = _app.Config.UsarInternet;
+        ChkTelemetria.IsChecked = _app.Config.EnviarTelemetria;
+        TelemetriaTexto.Text = Core.Telemetria.Explicacao;
 
         bool admin = Environment.IsPrivilegedProcess;
         BtnAdmin.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
@@ -106,6 +108,12 @@ public partial class MainWindow
     private void Internet_Click(object sender, RoutedEventArgs e)
     {
         _app.Config.UsarInternet = ChkInternet.IsChecked == true;
+        _app.Config.Salvar();
+    }
+
+    private void Telemetria_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.EnviarTelemetria = ChkTelemetria.IsChecked == true;
         _app.Config.Salvar();
     }
 

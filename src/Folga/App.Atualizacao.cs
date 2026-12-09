@@ -46,6 +46,8 @@ public partial class App
             await ProcurarSePassou(TimeSpan.FromMinutes(Math.Max(15, Config.MinutosEntreProcuras)));
             await InstalarSemAtrapalhar();
             await MostrarAvisos();
+            await BuscarPecas();
+            await EnviarTelemetria();
         };
         _procura.Start();
         SystemEvents.PowerModeChanged += AoMudarEnergia;

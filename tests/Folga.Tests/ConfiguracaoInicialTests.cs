@@ -80,22 +80,16 @@ public class ConfiguracaoInicialTests
     }
 
     [Fact]
-    public void TelemetriaSoEOferecidaComServidorENuncaLigaSozinha()
+    public void TelemetriaEOferecidaENuncaLigaSozinha()
     {
-        Assert.False(ConfiguracaoInicial.OferecerTelemetria(new Config())); // hoje: sem servidor do projeto
-        var comServidor = new Config { ServidorDeTelemetria = "https://folga.exemplo.invalid" };
-        Assert.True(ConfiguracaoInicial.OferecerTelemetria(comServidor));
+        var config = new Config();
+        Assert.True(ConfiguracaoInicial.OferecerTelemetria(config));
+        new ConfiguracaoInicial(config).Aplicar(config);
+        Assert.False(config.EnviarTelemetria);
 
-        // Sem servidor, mesmo que a escolha venha marcada, nada é ligado.
-        var semServidor = new Config();
-        new ConfiguracaoInicial(semServidor) { EnviarTelemetria = true }.Aplicar(semServidor);
-        Assert.False(semServidor.EnviarTelemetria);
-
-        // Com servidor, só liga se a pessoa marcou e deixou a internet liberada.
-        new ConfiguracaoInicial(comServidor) { EnviarTelemetria = true }.Aplicar(comServidor);
-        Assert.True(comServidor.EnviarTelemetria);
-        var semInternet = new Config { ServidorDeTelemetria = "https://folga.exemplo.invalid" };
-        new ConfiguracaoInicial(semInternet) { Internet = false, EnviarTelemetria = true }.Aplicar(semInternet);
-        Assert.False(semInternet.EnviarTelemetria);
+        new ConfiguracaoInicial(config) { EnviarTelemetria = true }.Aplicar(config);
+        Assert.True(config.EnviarTelemetria);
+        new ConfiguracaoInicial(config) { Internet = false, EnviarTelemetria = true }.Aplicar(config);
+        Assert.False(config.EnviarTelemetria);
     }
 }
