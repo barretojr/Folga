@@ -10,7 +10,8 @@ public partial class MainWindow
     {
         var falhas = Falhas.Listar();
         FaixaFalha.Visibility = falhas.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        FalhaTexto.Text = "O Folga teve um erro. O relatório ficou só neste PC, sem seu nome de usuário.";
+        FalhaTexto.Text = "O Folga teve um erro. O relatório, sem seu nome de usuário, " +
+                          (_app.Config.EnviarTelemetria ? "vai no próximo envio ao projeto." : "ficou só neste PC.");
     }
 
     private void VerFalha_Click(object sender, RoutedEventArgs e)

@@ -1,6 +1,7 @@
 Folga: o que sai do seu computador
 
-O Folga não exige cadastro, não tem anúncios e não envia dados sobre você ou sobre o uso do app.
+O Folga não exige cadastro e não tem anúncios. Dados sobre o PC e sobre o uso do app só saem se você ligar
+"Ajudar a melhorar o Folga", que vem desligado.
 
 Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"):
 - GitHub: pergunta se há versão nova do Folga e, se houver, baixa o arquivo. Ao abrir, de hora em hora (dá para mudar), ao abrir a janela,
@@ -9,16 +10,23 @@ Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"):
 Como em qualquer acesso à internet, esses sites veem o seu endereço IP.
 
 Servidor do Folga (hospedado no Render, banco no Neon):
-- Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"): pergunta qual versão foi liberada e se há
-  algum aviso. Não vai nada sobre o PC: o aviso é escolhido no seu computador.
+- Sozinho (dá para desligar em Ajustes > "Consultar a internet sozinho"): pergunta qual versão foi liberada, se há
+  algum aviso e qual é o catálogo de peças da calculadora. Não vai nada sobre o PC: o aviso é escolhido no seu computador.
 - Só se você entrar com Discord ou Google (item "Entrar" no menu): o servidor guarda o identificador da sua conta,
   o nome de exibição e o que você mandar salvar (otimizações ligadas, atalhos, overlay, painel e duas preferências).
-  Não guarda e-mail nem senha. "Apagar minha conta" remove tudo do servidor.
+  Não guarda e-mail nem senha. As configurações salvas também são contadas em conjunto, sem identificar ninguém,
+  para decidir o que melhorar. "Apagar minha conta" remove tudo o que é da conta.
 - A sessão fica cifrada em %AppData%\Folga\conta.bin.
 - No site, dois cookies só para o login: o da sessão (1 hora) e o de proteção dos formulários.
 Como em qualquer acesso à internet, o servidor vê o seu endereço IP, que não é guardado no banco.
 
 Só se você ligar:
+- Ajudar a melhorar o Folga (Ajustes, ou na configuração inicial): uma vez por dia envia ao servidor do Folga os
+  relatórios de erro (sem nome de usuário nem do computador), processador, placa de vídeo, driver, memória e tela,
+  versão do Folga e do Windows, otimizações ligadas, quais telas você abre, os testes de velocidade e, se você
+  registra o FPS, o histórico das partidas com o nome dos jogos (inclusive o que já estava gravado). Vai com um
+  número sorteado, que não é a sua conta. O IP não é guardado no banco, e cada envio é apagado depois de 90 dias.
+  Não vão arquivos, apps abertos nem respostas da IA.
 - Teste de velocidade de tempos em tempos (aba Rede, desligado de início), pela Cloudflare.
 - Conexão com uma IA (Ajustes > Inteligência artificial): quando você pergunta sobre o PC, o programa da IA
   lê peças, uso de memória e sensores, apps abertos, discos, itens de inicialização, jogos, FPS, partidas,
@@ -38,9 +46,9 @@ Só quando você pede:
   essa empresa para todos os sites que o PC abrir.
 - GitHub (abrir uma issue com um relatório de erro, que você mesmo cola e envia).
 
-Fica só no computador:
+Fica só no computador (o FPS e os testes de velocidade também vão no envio acima, se você ligar):
 - FPS médio das partidas, se você marcar a opção na aba Jogos: nome do jogo, tempo, FPS e as peças do PC,
-  em %AppData%\Folga\fps.jsonl. Nada disso é enviado.
+  em %AppData%\Folga\fps.jsonl.
 
 - Partidas que você grava (botão ou atalho) e medições de gargalo: um resumo e um arquivo CSV em
   %AppData%\Folga\partidas. Nada disso é enviado.

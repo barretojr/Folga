@@ -85,7 +85,7 @@ Criado por [barretojr](https://github.com/barretojr)
 - **Sem botão mágico de "limpar RAM":** esvaziar o cache do Windows baixa o número por um tempo, mas não resolve falta de memória.
 - **Sistema, Defender, drivers e o Vanguard** não aparecem na lista de fechar.
 - **Com um jogo aberto,** o launcher da loja dele não é fechado.
-- **Sem anúncios, sem cadastro obrigatório e sem envio de dados de uso.** Veja o que sai do computador em [Privacidade](docs/privacidade.txt).
+- **Sem anúncios e sem cadastro obrigatório. Dados de uso só saem se você ligar.** Veja o que sai do computador em [Privacidade](docs/privacidade.txt).
 - **Código aberto:** qualquer pessoa pode ler o que o app faz.
 
 ## Baixar
@@ -164,7 +164,7 @@ A troca vale para as conexões com fio e Wi-Fi ativas, em IPv4 e IPv6. Antes de 
 <details>
 <summary><b>Erros do app</b></summary>
 
-O relatório fica em `%AppData%\Folga\falhas`, sem nome de usuário nem do PC, e só sai se a pessoa enviar.
+O relatório fica em `%AppData%\Folga\falhas`, sem nome de usuário nem do PC, e só sai se a pessoa enviar ou ligar "Ajudar a melhorar o Folga" em Ajustes.
 </details>
 
 ## Limitações

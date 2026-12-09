@@ -38,6 +38,11 @@ Name: "areadetrabalho"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 ; Marcado por padrão: sem ele não há temperatura da CPU nem ventoinhas.
 Name: "pawnio"; Description: "Instalar o driver PawnIO, de namazso.eu (sensores da CPU e ventoinhas; precisa de internet)"
 
+[InstallDelete]
+; Cada versão traz o seu conjunto de arquivos: sem isto, o que saiu de uma versão para outra ficaria na pasta.
+; Só na pasta padrão, onde nada além do Folga grava. As preferências, em %AppData%\Folga, não são tocadas.
+Type: filesandordirs; Name: "{app}\*"; Check: InstalacaoAnterior
+
 [Files]
 Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -67,6 +72,12 @@ Filename: "{app}\Folga.exe"; Parameters: "--tray"; Flags: nowait runascurrentuse
 Type: filesandordirs; Name: "{app}\atualizacao"
 
 [Code]
+function InstalacaoAnterior: Boolean;
+begin
+  Result := (CompareText(ExpandConstant('{app}'), ExpandConstant('{autopf}\Folga')) = 0) and
+            FileExists(ExpandConstant('{app}\Folga.exe'));
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Codigo: Integer;
 begin

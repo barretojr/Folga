@@ -11,12 +11,14 @@ public partial class App
     /// <summary>A primeira conferência espera um pouco: quem acabou de abrir não é recebido com um aviso.</summary>
     private DateTime _proximosAvisos = DateTime.Now.AddMinutes(5);
     private IPublicacoesDaNuvem? _publicacoes;
+    private DateTime _proximasPecas = DateTime.Now.AddMinutes(2), _proximaTelemetria = DateTime.Now.AddMinutes(3);
 
     /// <summary>null enquanto não há servidor configurado.</summary>
     public ServicoDeConta? Conta { get; private set; }
 
     private void LigarNuvem()
     {
+        Calculadora.CarregarDoCache();
         if (EnderecoDaNuvem.De(Config) is not { } endereco) return;
         var servidor = new ServidorDaNuvem(Atualizacao.Cliente(), endereco);
         _publicacoes = servidor;
@@ -61,6 +63,41 @@ public partial class App
             _bandeja?.Avisar("Folga", "Não consegui entrar: " + e.Message);
         }
         _janela?.MostrarConta();
+    }
+
+    /// <summary>O catálogo de peças publicado no servidor, uma vez por dia.</summary>
+    private async Task BuscarPecas()
+    {
+        if (_publicacoes == null || DateTime.Now < _proximasPecas || !Config.UsarInternet) return;
+        _proximasPecas = DateTime.Now.AddDays(1);
+        if (await _publicacoes.Pecas() is { } json && Calculadora.Usar(json)) Calculadora.Guardar(json);
+    }
+
+    internal static (Maquina, DadosDeUso) DadosDaTelemetria()
+    {
+        var m = Maquina.Ler();
+        var otimizador = new Otimizador();
+        return (m, new DadosDeUso(MeuPc.Processador(), Driver.Ler(m.Gpu)?.Versao ?? "", Instalado,
+            [.. Otimizador.Todas.Where(o => otimizador.Ligada(o)).Select(o => o.Id)],
+            HistoricoDeFps.Ler(), new HistoricoDeRede().Ler()));
+    }
+
+    /// <summary>Uma vez por dia, só de quem ligou, e nunca durante um jogo. Falhou, tenta daqui a uma hora.</summary>
+    private async Task EnviarTelemetria()
+    {
+        if (DateTime.Now < _proximaTelemetria || !Telemetria.Permitido(Config, out _)) return;
+        if (Config.TelemetriaUltimoEnvio is { } ultimo && (DateTime.Now - ultimo).Duration() < TimeSpan.FromDays(1)) return;
+        _proximaTelemetria = DateTime.Now.AddHours(1);
+        try
+        {
+            if (await Task.Run(JogandoAgora)) return;
+            var (maquina, uso) = await Task.Run(DadosDaTelemetria);
+            using var cliente = Atualizacao.Cliente();
+            if (!await Telemetria.EnviarSePermitido(cliente, Config, maquina, Versao, uso: uso)) return;
+            Config.TelemetriaUltimoEnvio = DateTime.Now;
+            Config.Salvar();
+        }
+        catch (Exception e) { Falhas.Registrar(e, "telemetria", Contexto()); }
     }
 
     /// <summary>Uma vez por dia, no máximo um aviso, em balão na bandeja. Nunca aplica nada sozinho.</summary>
