@@ -386,6 +386,8 @@
                                 <ComboBox x:Name="CmbProcura" Width="200" SelectionChanged="Procura_Mudou"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkTestes" Style="{StaticResource Interruptor}" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
+                            <CheckBox x:Name="ChkTelemetria" Style="{StaticResource Interruptor}" Content="Ajudar a melhorar o Folga" Click="Telemetria_Click" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TelemetriaTexto" Style="{StaticResource Apagado}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>
                             <Button x:Name="BtnAdmin" Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Reabrir como administrador" Click="Admin_Click"/>

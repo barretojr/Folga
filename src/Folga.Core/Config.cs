@@ -48,14 +48,19 @@ public sealed class Config
     /// ainda vai aparecer; true = feito ou pulado.
     /// </summary>
     public bool? ConfiguracaoInicialFeita { get; set; }
-    /// <summary>Mandar relatórios de erro e o modelo das peças para o servidor do projeto. Só liga se a pessoa pedir.</summary>
+    /// <summary>Mandar erros, peças e uso para o servidor do projeto (veja <see cref="Telemetria.Explicacao"/>). Só liga se a pessoa pedir.</summary>
     public bool EnviarTelemetria { get; set; }
-    /// <summary>Troca o servidor padrão (<see cref="Telemetria.ServidorPadrao"/>), para testes. Sem os dois, nada é enviado.</summary>
+    /// <summary>Troca o servidor padrão (<see cref="Telemetria.ServidorPadrao"/>), para testes.</summary>
     public string ServidorDeTelemetria { get; set; } = "";
     /// <summary>Número sorteado ao ligar o envio. Não vem de peça nem de conta: apagar daqui cria outro.</summary>
     public string IdDaInstalacao { get; set; } = "";
     /// <summary>Falhas até este instante já foram enviadas.</summary>
     public DateTime? TelemetriaEnviadaAte { get; set; }
+    public DateTime? TelemetriaPartidasAte { get; set; }
+    public DateTime? TelemetriaRedesAte { get; set; }
+    public DateTime? TelemetriaUltimoEnvio { get; set; }
+    /// <summary>Quantas vezes cada tela foi aberta desde o último envio.</summary>
+    public Dictionary<string, int> TelasAbertas { get; set; } = [];
 
     /// <summary>Troca o <see cref="EnderecoDaNuvem.Padrao"/>, para testes.</summary>
     public string ServidorDaNuvem { get; set; } = "";

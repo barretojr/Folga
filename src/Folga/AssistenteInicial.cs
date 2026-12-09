@@ -222,7 +222,7 @@ public sealed class AssistenteInicial : Window
             "Ao abrir um jogo pelo Folga, fecha antes os apps do seu grupo (você escolhe quais na aba Memória).",
             _escolhas.ModoJogo, v => _escolhas.ModoJogo = v, out _));
         tudo.Children.Add(Chave("Guardar o FPS médio das partidas",
-            "Nome do jogo, tempo, FPS e peças do PC ficam só neste computador, na pasta do Folga em AppData. Nada é enviado.",
+            "Nome do jogo, tempo, FPS e peças do PC ficam neste computador, na pasta do Folga em AppData. Só são enviados se você ligar \"Ajudar a melhorar o Folga\".",
             _escolhas.RegistrarFps, v => _escolhas.RegistrarFps = v, out _));
         tudo.Children.Add(Chave("Abrir o Folga quando o Windows ligar",
             $"Fica na bandeja, e é ele aberto que recebe as atualizações. Você abre o painel a qualquer hora com {_config.AtalhoPainel}.",
@@ -233,8 +233,8 @@ public sealed class AssistenteInicial : Window
     private UIElement Melhorar()
     {
         var tudo = new StackPanel();
-        tudo.Children.Add(Chave("Enviar relatórios de erro e o modelo das peças",
-            "Envia ao servidor do projeto os relatórios de erro (sem nome de usuário nem do computador), o modelo da placa de vídeo, memória, threads e resolução, a versão do Folga e do Windows e um número sorteado que não é conta nem identifica o PC. Não vão apps, jogos, FPS nem respostas da IA. Dá para desligar quando quiser.",
+        tudo.Children.Add(Chave("Enviar erros, peças e como o Folga é usado",
+            Telemetria.Explicacao,
             _escolhas.EnviarTelemetria, v => _escolhas.EnviarTelemetria = v, out _));
 
         var previa = new TextBox
@@ -259,8 +259,8 @@ public sealed class AssistenteInicial : Window
     {
         try
         {
-            var maquina = await Task.Run(Maquina.Ler);
-            return Telemetria.Previa(Telemetria.Montar(new Config(), maquina, App.Versao));
+            var (maquina, uso) = await Task.Run(App.DadosDaTelemetria);
+            return Telemetria.Previa(Telemetria.Montar(new Config(), maquina, App.Versao, uso: uso));
         }
         catch (Exception e) { return "Não consegui montar o exemplo: " + e.Message; }
     }
