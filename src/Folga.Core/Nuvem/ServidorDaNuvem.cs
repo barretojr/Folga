@@ -4,10 +4,16 @@ using System.Text.Json;
 
 namespace Folga.Core;
 
+/// <summary>O que o servidor do projeto diz sobre as versões.</summary>
+/// <param name="Versao">a liberada: nada acima dela é oferecido</param>
+/// <param name="Minima">abaixo dela a instalação foi desativada</param>
+/// <param name="Notas">o que mudou na liberada</param>
+public sealed record Liberacao(Version Versao, Version? Minima = null, string? Notas = null);
+
 public interface IPublicacoesDaNuvem
 {
     /// <returns>null quando o servidor não respondeu ou não liberou nada: aí vale o GitHub, para ninguém ficar sem correção</returns>
-    Task<Version?> VersaoLiberada(bool testes, CancellationToken ct = default);
+    Task<Liberacao?> VersaoLiberada(bool testes, CancellationToken ct = default);
 
     Task<List<Aviso>> Avisos(CancellationToken ct = default);
 
@@ -35,7 +41,7 @@ public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublica
     /// <summary>O servidor gratuito dorme e leva cerca de 1 minuto para acordar: desistir antes ignoraria a versão liberada.</summary>
     private static readonly TimeSpan Acordar = TimeSpan.FromSeconds(90);
 
-    public async Task<Version?> VersaoLiberada(bool testes, CancellationToken ct = default)
+    public async Task<Liberacao?> VersaoLiberada(bool testes, CancellationToken ct = default)
     {
         try
         {
@@ -43,8 +49,11 @@ public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublica
             using var resposta = await cliente.GetAsync(Rota("/v1/versao/" + (testes ? "teste" : "final")), limite.Token);
             if (resposta.StatusCode != HttpStatusCode.OK) return null;
             var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>(limite.Token);
-            return corpo.ValueKind == JsonValueKind.Object && corpo.TryGetProperty("versao", out var v) &&
-                   Version.TryParse(v.ToString(), out var versao) ? versao : null;
+            if (corpo.ValueKind != JsonValueKind.Object) return null;
+            string? Texto(string nome) => corpo.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            return Version.TryParse(Texto("versao"), out var versao)
+                ? new Liberacao(versao, Version.TryParse(Texto("minima"), out var minima) ? minima : null, Texto("notas"))
+                : null;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException) { return null; }
     }

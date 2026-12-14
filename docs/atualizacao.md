@@ -4,12 +4,13 @@
 | Momento | Comportamento |
 |---|---|
 | Ao abrir | Consulta as releases no GitHub. Havendo versão nova, baixa, confere e instala; reabre como estava. |
-| Já aberto | Confere de hora em hora (em Ajustes: 15 minutos, 1 hora ou 6 horas). Confere também ao abrir a janela, ao voltar da suspensão, ao desbloquear o PC e quando a rede volta, no máximo uma vez a cada 2 minutos. |
+| Já aberto | Confere a cada 15 minutos. Confere também ao abrir a janela, ao voltar da suspensão, ao desbloquear o PC e quando a rede volta, no máximo uma vez a cada 2 minutos. |
 | Achou versão nova | Avisa na bandeja (e lembra uma vez por dia), põe **Atualizar para…** no menu do ícone e mostra a faixa **Atualizar agora** no painel. |
 | Instalar sem atrapalhar | **Ligado de início**, junto com "consultar a internet", "atualizar ao abrir" e "abrir com o Windows" (esta última na primeira abertura): é o que garante que toda instalação receba correções. Instala sozinho só com a janela e o overlay fechados e sem jogo, gravação, teste de rede ou análise em andamento. |
 | Ajustes | **Procurar atualização** na hora; dá para desligar o "atualizar ao abrir". |
 | Sem internet ou GitHub fora | Segue funcionando e tenta depois. |
-| Falhou ao instalar sozinho | Não repete a mesma versão ao abrir: passa a só avisar. |
+| Falhou ao instalar sozinho | Só tenta a mesma versão de novo depois de um dia (uma hora, se a versão atual foi desativada). |
+| Versão desativada no painel | Abaixo da versão mínima: a rotina de fundo instala sozinho mesmo com "instalar sem atrapalhar" desligado (ela não instala com jogo aberto); com a janela aberta, ela trava até atualizar. Atalhos e o menu do ícone continuam valendo. Só trava se o servidor respondeu e a versão que substitui está publicada. Quem desligou "consultar a internet" não é alcançado. Vale da 3.1.0 em diante. |
 
 - **Instalada:** baixa o instalador para `Arquivos de Programas\Folga\atualizacao` (só administrador grava ali) e instala em silêncio.
 - **Portátil:** baixa ao lado do `.exe`, renomeia o antigo para `.antigo` e reabre. O nome do arquivo não muda.

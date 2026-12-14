@@ -94,14 +94,37 @@ public class AtualizacaoTests
         Assert.Equal([null, "\"abc\""], marcas);
     }
 
+    [Theory]
+    [InlineData("3.0.0", "3.1.0", "3.2.0", true)]
+    [InlineData("3.0.0", "3.1.0", "3.1.0", true)]
+    [InlineData("3.1.0", "3.1.0", "3.2.0", false)] // já cumpre a mínima
+    [InlineData("3.0.0", null, "3.2.0", false)]    // servidor não desativou nada
+    [InlineData("3.0.0", "3.1.0", null, false)]    // não há para onde ir: não trava
+    [InlineData("3.0.0", "9.0.0", "3.2.0", false)] // mínima que ninguém publicou
+    public void SoTravaVersaoDesativadaQueTemSubstituta(string atual, string? minima, string? disponivel, bool trava)
+    {
+        static Version? V(string? t) => t == null ? null : Version.Parse(t);
+        Assert.Equal(trava, Atualizacao.Obrigatoria(V(atual)!, V(minima), V(disponivel)));
+    }
+
+    [Fact]
+    public void InstalacaoQueFalhouETentadaDeNovoMaisTarde()
+    {
+        var agora = new DateTime(2026, 12, 1, 12, 0, 0);
+        var nova = new Version(3, 2, 0);
+        Assert.True(Atualizacao.PodeTentar("", null, nova, agora, obrigatoria: false));
+        Assert.False(Atualizacao.PodeTentar("3.2.0", agora.AddMinutes(-30), nova, agora, obrigatoria: true));
+        Assert.True(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-1), nova, agora, obrigatoria: true));
+        Assert.False(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-1), nova, agora, obrigatoria: false));
+        Assert.True(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-24), nova, agora, obrigatoria: false));
+    }
+
     [Fact]
     public void ProcuraQuandoPassaOIntervalo()
     {
         var agora = new DateTime(2026, 12, 1, 12, 0, 0);
         var hora = TimeSpan.FromHours(1);
 
-        Assert.Equal(60, new Config().MinutosEntreProcuras);
-        Assert.Contains(Atualizacao.Intervalos, i => i.Minutos == 60);
         Assert.True(Atualizacao.HoraDeProcurar(null, agora, hora));
         Assert.False(Atualizacao.HoraDeProcurar(agora.AddMinutes(-59), agora, hora));
         Assert.True(Atualizacao.HoraDeProcurar(agora.AddMinutes(-60), agora, hora));

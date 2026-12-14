@@ -30,8 +30,19 @@ public static class Atualizacao
     public static async Task<Novidade?> Procurar(HttpClient cliente, Version atual, bool testes = false, CancellationToken ct = default) =>
         Interpretar(await cliente.GetStringAsync(Releases, ct), atual, testes);
 
-    public static readonly (int Minutos, string Nome)[] Intervalos =
-        [(15, "A cada 15 minutos"), (60, "A cada hora"), (360, "A cada 6 horas")];
+    /// <summary>De quanto em quanto tempo o app aberto pergunta se há versão nova.</summary>
+    public static readonly TimeSpan Entre = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// O servidor desativou a versão <paramref name="atual"/>. Só vale se já há para onde ir: sem isso, um número errado
+    /// no painel travaria todo mundo sem saída.
+    /// </summary>
+    public static bool Obrigatoria(Version atual, Version? minima, Version? disponivel) =>
+        minima != null && atual < minima && disponivel >= minima;
+
+    /// <summary>Instalar sozinho a mesma versão de novo só depois de um tempo: nem laço, nem desistir para sempre.</summary>
+    public static bool PodeTentar(string tentada, DateTime? quando, Version versao, DateTime agora, bool obrigatoria) =>
+        tentada != versao.ToString() || HoraDeProcurar(quando, agora, TimeSpan.FromHours(obrigatoria ? 1 : 24));
 
     public static bool HoraDeProcurar(DateTime? ultima, DateTime agora, TimeSpan intervalo) =>
         ultima is not { } quando || agora - quando >= intervalo || agora < quando;

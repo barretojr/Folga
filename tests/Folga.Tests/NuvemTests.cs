@@ -64,11 +64,13 @@ public class NuvemTests
     [Fact]
     public async Task Servidor_fora_ou_sem_versao_liberada_nao_segura_a_atualizacao()
     {
-        Task<Version?> Perguntar(HttpClient c) => new ServidorDaNuvem(c, Servidor).VersaoLiberada(testes: false);
+        Task<Liberacao?> Perguntar(HttpClient c) => new ServidorDaNuvem(c, Servidor).VersaoLiberada(testes: false);
         Assert.Null(await Perguntar(Respondendo(HttpStatusCode.NoContent)));
         Assert.Null(await Perguntar(Respondendo(HttpStatusCode.BadGateway)));
         Assert.Null(await Perguntar(new HttpClient(new Falso(_ => throw new HttpRequestException()))));
-        Assert.Equal(new Version(2, 3, 0), await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0"}""")));
+        Assert.Equal(new Liberacao(new Version(2, 3, 0)), await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","minima":null}""")));
+        Assert.Equal(new Liberacao(new Version(2, 3, 0), new Version(2, 1, 0), "novo"),
+            await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","minima":"2.1.0","notas":"novo"}""")));
     }
 
     [Fact]

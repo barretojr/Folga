@@ -39,9 +39,9 @@ public sealed class Config
     public bool AtualizarAoAbrir { get; set; } = true;
     /// <summary>Ligado de fábrica: é o que garante que toda instalação consiga receber correção, sem a pessoa precisar agir.</summary>
     public bool AtualizarSemAtrapalhar { get; set; } = true;
-    public int MinutosEntreProcuras { get; set; } = 60;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";
+    public DateTime? TentouAtualizarEm { get; set; }
 
     /// <summary>
     /// null = a configuração é de antes do assistente (quem já usava não é interrompido); false = primeira abertura, o assistente
