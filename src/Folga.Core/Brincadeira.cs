@@ -8,7 +8,7 @@ namespace Folga.Core;
 /// </summary>
 public static class Brincadeira
 {
-    private const int PorSegundo = 22050, Teto = 16384; // metade do máximo: som gravado alto demais não estoura no ouvido
+    private const int PorSegundo = 22050, Teto = 9000; // o pico do assobio: som gravado alto demais não estoura no ouvido
     public const int MaiorArquivo = 512 * 1024;
 
     /// <summary>

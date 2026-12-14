@@ -162,7 +162,7 @@ public class AtualizacaoTests
 
         var alto = Brincadeira.Preparar(Wav(32000, 100))!;
         Assert.Equal(44 + 200, alto.Length); // sai só cabeçalho e amostras
-        Assert.Equal(16384, BitConverter.ToInt16(alto, 44));
+        Assert.Equal(9000, BitConverter.ToInt16(alto, 44));
         Assert.Equal(1000, BitConverter.ToInt16(Brincadeira.Preparar(Wav(1000, 100))!, 44));
         Assert.Null(Brincadeira.Preparar(Wav(1, 8000 * 6)));   // mais de 5 s
         Assert.Null(Brincadeira.Preparar(Wav(1, 100, bits: 8)));
