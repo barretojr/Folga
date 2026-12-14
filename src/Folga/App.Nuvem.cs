@@ -22,6 +22,7 @@ public partial class App
         if (EnderecoDaNuvem.De(Config) is not { } endereco) return;
         var servidor = new ServidorDaNuvem(Atualizacao.Cliente(), endereco);
         _publicacoes = servidor;
+        OuvirServidor(servidor);
         Conta = new ServicoDeConta(servidor, new LoginPeloNavegador(endereco, servidor, AbrirNoNavegador), new CofreDaConta(), new Otimizador());
         try { RegistrarLink(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { Falhas.Registrar(e, "link folga://", Contexto()); }

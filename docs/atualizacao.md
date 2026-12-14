@@ -4,11 +4,11 @@
 | Momento | Comportamento |
 |---|---|
 | Ao abrir | Consulta as releases no GitHub. Havendo versão nova, baixa, confere e instala; reabre como estava. |
-| Já aberto | Confere a cada 15 minutos. Confere também ao abrir a janela, ao voltar da suspensão, ao desbloquear o PC e quando a rede volta, no máximo uma vez a cada 2 minutos. |
+| Já aberto | Uma conexão aberta com o servidor do projeto traz versão nova, som e aviso na hora. De reserva, confere a cada 5 minutos. Confere também ao abrir a janela, ao voltar da suspensão, ao desbloquear o PC e quando a rede volta, no máximo uma vez a cada 2 minutos. |
 | Achou versão nova | Avisa na bandeja (e lembra uma vez por dia), põe **Atualizar para…** no menu do ícone e mostra a faixa **Atualizar agora** no painel. |
 | Instalar sem atrapalhar | **Ligado de início**, junto com "consultar a internet", "atualizar ao abrir" e "abrir com o Windows" (esta última na primeira abertura): é o que garante que toda instalação receba correções. Instala sozinho só com a janela e o overlay fechados e sem jogo, gravação, teste de rede ou análise em andamento. |
 | Ajustes | **Procurar atualização** na hora; dá para desligar o "atualizar ao abrir". |
-| Som de brincadeira | Botão no painel, com o assobio do app ou um WAV cadastrado lá (até 5 s). Vem ligada e a pessoa desliga em Ajustes. Toca no máximo uma vez por hora, e nunca com jogo, tela cheia, apresentação ou tela bloqueada. |
+| Som de brincadeira | Botão no painel, com o assobio do app ou um WAV cadastrado lá (até 5 s). Vem ligada e a pessoa desliga em Ajustes. Toca na hora, sem balão; um segundo som em menos de 10 s é ignorado e som velho não toca depois. Nunca toca com jogo, tela cheia, apresentação ou tela bloqueada. |
 | Sem internet ou GitHub fora | Segue funcionando e tenta depois. |
 | Falhou ao instalar sozinho | Só tenta a mesma versão de novo depois de um dia (uma hora, se a versão atual foi desativada). |
 | Versão desativada no painel | Abaixo da versão mínima: a rotina de fundo instala sozinho mesmo com "instalar sem atrapalhar" desligado (ela não instala com jogo aberto); com a janela aberta, ela trava até atualizar. Atalhos e o menu do ícone continuam valendo. Só trava se o servidor respondeu e a versão que substitui está publicada. Quem desligou "consultar a internet" não é alcançado. Vale da 3.1.0 em diante. |

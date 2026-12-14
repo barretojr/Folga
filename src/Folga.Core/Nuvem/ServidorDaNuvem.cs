@@ -23,6 +23,10 @@ public interface IPublicacoesDaNuvem
     /// <returns>o arquivo daquele hash; null quando não veio ou não é ele</returns>
     Task<byte[]?> Som(string hash, CancellationToken ct = default);
 
+    /// <summary>Fica ligado e entrega cada sinal, um de cada vez, até a conexão cair ou <paramref name="continuar"/> negar.</summary>
+    /// <returns>true quando chegou a ligar</returns>
+    Task<bool> Ouvir(Func<Sinal, Task> aoChegar, Func<bool> continuar, CancellationToken ct = default);
+
     /// <returns>o catálogo de peças publicado; null quando não há ou o servidor não respondeu</returns>
     Task<string?> Pecas(CancellationToken ct = default);
 }
@@ -84,6 +88,33 @@ public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublica
             return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(dados)) == hash ? dados : null;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException) { return null; }
+    }
+
+    public async Task<bool> Ouvir(Func<Sinal, Task> aoChegar, Func<bool> continuar, CancellationToken ct = default)
+    {
+        bool ligou = false;
+        // O servidor manda uma batida a cada 25 s: silêncio de 90 s é conexão morta (PC que dormiu, Wi-Fi que trocou).
+        var silencio = TimeSpan.FromSeconds(90);
+        using var vigia = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        try
+        {
+            vigia.CancelAfter(silencio);
+            using var resposta = await cliente.GetAsync(Rota("/v1/eventos"), HttpCompletionOption.ResponseHeadersRead, vigia.Token);
+            if (resposta.StatusCode != HttpStatusCode.OK) return false;
+            using var leitor = new StreamReader(await resposta.Content.ReadAsStreamAsync(vigia.Token));
+            ligou = true;
+            while (continuar() && await leitor.ReadLineAsync(vigia.Token) is { } linha)
+            {
+                if (Sinal.Ler(linha) is { } sinal)
+                {
+                    vigia.CancelAfter(Timeout.InfiniteTimeSpan); // o que o app faz com o sinal não conta como silêncio
+                    await aoChegar(sinal);
+                }
+                vigia.CancelAfter(silencio);
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException || (e is OperationCanceledException && !ct.IsCancellationRequested)) { }
+        return ligou;
     }
 
     public async Task<List<Aviso>> Avisos(CancellationToken ct = default)

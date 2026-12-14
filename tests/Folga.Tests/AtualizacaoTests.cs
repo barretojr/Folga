@@ -120,16 +120,17 @@ public class AtualizacaoTests
     }
 
     [Theory]
-    [InlineData(true, 200, 100, 5, 120, true)]
-    [InlineData(false, 200, 100, 5, 120, false)] // desligou
-    [InlineData(true, 100, 100, 5, 120, false)]  // já ouviu
+    [InlineData(true, 200, 100, 0, 120, true)]
+    [InlineData(false, 200, 100, 0, 120, false)] // desligou
+    [InlineData(true, 100, 100, 0, 120, false)]  // já ouviu
     [InlineData(true, 0, 0, 0, 120, false)]      // nunca apertaram
-    [InlineData(true, 200, 100, 31, 120, false)] // velho demais
-    [InlineData(true, 200, 100, 5, 30, false)]   // tocou há menos de uma hora
+    [InlineData(true, 200, 100, 61, 120, false)] // velho demais
+    [InlineData(true, 200, 100, 0, 9, false)]    // tocou há menos de 10 s
+    [InlineData(true, 200, 100, 0, 10, true)]
     public void SomNaoTocaParaQuemDesligouNemRepete(bool ligada, long toque, long ouvido, int idade, int desdeOUltimo, bool toca)
     {
         var agora = new DateTime(2026, 12, 1, 12, 0, 0);
-        Assert.Equal(toca, Brincadeira.DeveTocar(ligada, toque, ouvido, TimeSpan.FromMinutes(idade), agora.AddMinutes(-desdeOUltimo), agora));
+        Assert.Equal(toca, Brincadeira.DeveTocar(ligada, toque, ouvido, TimeSpan.FromSeconds(idade), agora.AddSeconds(-desdeOUltimo), agora));
         Assert.True(new Config().SomDeBrincadeira);
     }
 
