@@ -288,7 +288,7 @@
                         <Button x:Name="BtnCancelarEspaco" Style="{StaticResource Botao}" Content="Cancelar" Click="CancelarEspaco_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource Botao}" Content="Escolher pasta…" Click="EscolherPasta_Click" Margin="0,0,8,0"/>
                         <Button x:Name="BtnSubir" Style="{StaticResource Botao}" Content="Subir" Click="Subir_Click" IsEnabled="False" Margin="0,0,8,0"/>
-                        <CheckBox x:Name="SoMaiores" Content="100 maiores arquivos" Click="SoMaiores_Click" VerticalAlignment="Center"/>
+                        <local:Chave x:Name="SoMaiores" Content="100 maiores arquivos" Click="SoMaiores_Click" VerticalAlignment="Center"/>
                         <local:BotaoIa Foco="espaco" Margin="14,0,0,0"/>
                     </StackPanel>
                     <TextBlock x:Name="EspacoStatus" VerticalAlignment="Center" Text="Escolha uma unidade ou pasta para medir." TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
@@ -328,7 +328,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <DockPanel>
-                                <CheckBox DockPanel.Dock="Left" Width="52" IsChecked="{Binding Ativo, Mode=OneWay}" Click="Inicio_Click" VerticalAlignment="Center"/>
+                                <local:Chave DockPanel.Dock="Left" Width="52" IsChecked="{Binding Ativo, Mode=OneWay}" Click="Inicio_Click" VerticalAlignment="Center"/>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Titulo}" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Apagado}" ToolTip="{Binding Comando}"/>
@@ -377,14 +377,14 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Label}" Text="Geral"/>
-                            <CheckBox x:Name="ChkDeck" Style="{StaticResource Interruptor}" Content="Integração com o Ulanzi Deck" Click="Deck_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkAvisar" Style="{StaticResource Interruptor}" Content="Avisar quando a memória estiver quase cheia (90%)" Click="Avisar_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkIniciar" Style="{StaticResource Interruptor}" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
-                            <CheckBox x:Name="ChkInternet" Style="{StaticResource Interruptor}" Content="Consultar a internet sozinho (versão nova do Folga e do driver de vídeo)" Click="Internet_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkAtualizar" Style="{StaticResource Interruptor}" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkSemAtrapalhar" Style="{StaticResource Interruptor}" Content="Instalar versão nova sozinho com o Folga na bandeja e sem jogo aberto" Click="SemAtrapalhar_Click" Margin="0,0,0,8"/>
-                            <CheckBox x:Name="ChkTestes" Style="{StaticResource Interruptor}" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
-                            <CheckBox x:Name="ChkTelemetria" Style="{StaticResource Interruptor}" Content="Ajudar a melhorar o Folga" Click="Telemetria_Click" Margin="0,0,0,4"/>
+                            <local:Chave x:Name="ChkDeck" Style="{StaticResource Interruptor}" Content="Integração com o Ulanzi Deck" Click="Deck_Click" Margin="0,0,0,8"/>
+                            <local:Chave x:Name="ChkAvisar" Style="{StaticResource Interruptor}" Content="Avisar quando a memória estiver quase cheia (90%)" Click="Avisar_Click" Margin="0,0,0,8"/>
+                            <local:Chave x:Name="ChkIniciar" Style="{StaticResource Interruptor}" Content="Abrir o Folga quando o Windows ligar (na bandeja)" Click="Iniciar_Click" Margin="0,0,0,12"/>
+                            <local:Chave x:Name="ChkInternet" Style="{StaticResource Interruptor}" Content="Consultar a internet sozinho (versão nova do Folga e do driver de vídeo)" Click="Internet_Click" Margin="0,0,0,8"/>
+                            <local:Chave x:Name="ChkAtualizar" Style="{StaticResource Interruptor}" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,8"/>
+                            <local:Chave x:Name="ChkSemAtrapalhar" Style="{StaticResource Interruptor}" Content="Instalar versão nova sozinho com o Folga na bandeja e sem jogo aberto" Click="SemAtrapalhar_Click" Margin="0,0,0,8"/>
+                            <local:Chave x:Name="ChkTestes" Style="{StaticResource Interruptor}" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
+                            <local:Chave x:Name="ChkTelemetria" Style="{StaticResource Interruptor}" Content="Ajudar a melhorar o Folga" Click="Telemetria_Click" Margin="0,0,0,4"/>
                             <TextBlock x:Name="TelemetriaTexto" Style="{StaticResource Apagado}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource Botao}" HorizontalAlignment="Left" Content="Procurar atualização" Click="Procurar_Click" Margin="0,0,0,8"/>

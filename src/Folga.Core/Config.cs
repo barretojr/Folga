@@ -92,7 +92,13 @@ public sealed class Config
                 return lida;
             }
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
+        catch (JsonException)
+        {
+            // Guarda o arquivo estragado de lado: o próximo Salvar passaria por cima dele.
+            try { File.Copy(arquivo ?? ArquivoPadrao, (arquivo ?? ArquivoPadrao) + ".quebrado", overwrite: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return new Config();
     }
 
@@ -100,8 +106,18 @@ public sealed class Config
     {
         string f = arquivo ?? ArquivoPadrao;
         Directory.CreateDirectory(Path.GetDirectoryName(f)!);
-        if (!PodeGravar(f)) return;
-        File.WriteAllText(f, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        Gravar(f, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    /// <summary>Grava ao lado e troca de uma vez: queda de energia no meio não deixa o arquivo pela metade.</summary>
+    /// <returns>false quando não é seguro gravar ali</returns>
+    public static bool Gravar(string arquivo, string texto)
+    {
+        string novo = arquivo + ".novo";
+        if (!PodeGravar(arquivo) || !PodeGravar(novo)) return false;
+        File.WriteAllText(novo, texto);
+        File.Move(novo, arquivo, overwrite: true);
+        return true;
     }
 }
 

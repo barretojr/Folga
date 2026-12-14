@@ -141,7 +141,7 @@ public sealed class PaginaRede : System.Windows.Controls.UserControl
         }
         foreach (var ajuste in presentes)
         {
-            var chave = new CheckBox
+            var chave = new Chave
             {
                 Style = Pecas.Estilo("Interruptor"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
                 IsChecked = _placa.Estado(ajuste, propriedades) == EstadoDoAjuste.Aplicado, IsEnabled = Environment.IsPrivilegedProcess && !_ocupado,

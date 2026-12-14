@@ -71,7 +71,7 @@ public sealed class CartaoPartidas : System.Windows.Controls.UserControl
             coluna.Children.Add(new TextBlock { Text = grupo.Key, Style = Pecas.Estilo("Label") });
             foreach (var item in grupo)
             {
-                var chave = new CheckBox
+                var chave = new Chave
                 {
                     Content = new TextBlock { Text = item.Nome, TextWrapping = TextWrapping.Wrap },
                     IsChecked = app.Config.ItensDoOverlay.Contains(item.Id), Style = Pecas.Estilo("Interruptor"),

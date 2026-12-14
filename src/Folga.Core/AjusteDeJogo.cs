@@ -225,8 +225,7 @@ public sealed class AjusteDeJogo
         var originais = Originais();
         foreach (var o in mudam) originais.TryAdd($"{o.Secao}|{o.Chave}", o.Atual);
         Directory.CreateDirectory(Path.GetDirectoryName(_copia)!);
-        if (!Config.PodeGravar(_copia)) throw new UnauthorizedAccessException("A pasta de cópias é um link.");
-        File.WriteAllText(_copia, JsonSerializer.Serialize(originais));
+        if (!Config.Gravar(_copia, JsonSerializer.Serialize(originais))) throw new UnauthorizedAccessException("A pasta de cópias é um link.");
 
         Gravar(mudam.ToDictionary(o => (o.Secao, o.Chave), o => o.Novo));
         return mudam.Count;

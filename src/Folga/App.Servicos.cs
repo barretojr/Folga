@@ -29,6 +29,10 @@ public partial class App
         _api?.Dispose();
         _api = null;
         if (!Config.UlanziAtivo) return "Integração desligada.";
+        // Só abre a porta local em quem tem o programa do Ulanzi.
+        string dados = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (!Directory.Exists(Path.Combine(dados, "Ulanzi")) && !Directory.Exists(Path.Combine(dados, "UlanziDeck")))
+            return "Ulanzi Deck não encontrado neste PC.";
         try { _api = new ApiLocal(Atender); return "Integração com o Ulanzi ligada."; }
         catch (Exception e) when (e is System.Net.Sockets.SocketException or System.IO.IOException or UnauthorizedAccessException)
         {

@@ -171,8 +171,7 @@ public sealed class Otimizador(string? arquivoDeCopia = null) : IOtimizador
     private void GravarCopias(Dictionary<string, string?> copias)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_copias)!);
-        if (!Config.PodeGravar(_copias)) throw new IOException("Não é seguro gravar a cópia dos valores originais.");
-        File.WriteAllText(_copias, JsonSerializer.Serialize(copias));
+        if (!Config.Gravar(_copias, JsonSerializer.Serialize(copias))) throw new IOException("Não é seguro gravar a cópia dos valores originais.");
     }
 
     private static RegistryKey Raiz(Valor v) => v.Maquina ? Registry.LocalMachine : Registry.CurrentUser;

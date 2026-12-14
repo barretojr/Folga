@@ -131,6 +131,7 @@ public sealed record GastoDeIa(int Hoje, int NoMes, int TokensHoje, int TokensNo
 public sealed class HistoricoDeIa(string? arquivo = null)
 {
     private const int Guardadas = 50;
+    private static readonly object Trava = new();
 
     public string Arquivo { get; } = arquivo ?? Path.Combine(Config.Pasta, "ia.jsonl");
 
@@ -145,8 +146,10 @@ public sealed class HistoricoDeIa(string? arquivo = null)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Arquivo)!);
-            if (!Config.PodeGravar(Arquivo)) return;
-            File.WriteAllLines(Arquivo, Ler().Append(resposta).TakeLast(Guardadas).Select(r => JsonSerializer.Serialize(r)).ToList());
+            // Ler e regravar sem trava perde a resposta de quem terminou junto.
+            lock (Trava)
+                Config.Gravar(Arquivo, string.Concat(Ler().Append(resposta).TakeLast(Guardadas)
+                    .Select(r => JsonSerializer.Serialize(r) + Environment.NewLine)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
