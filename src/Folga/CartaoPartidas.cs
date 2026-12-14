@@ -115,7 +115,8 @@ public sealed class CartaoPartidas : System.Windows.Controls.UserControl
     private void Listar(App app)
     {
         _lista.Children.Clear();
-        foreach (var p in app.Partidas.Ler().Take(8))
+        var todas = app.Partidas.Ler();
+        foreach (var p in todas.Take(8))
         {
             var botoes = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var abrir = new Button { Content = "Ver os dados", Style = Pecas.Estilo("Link") };
@@ -136,6 +137,8 @@ public sealed class CartaoPartidas : System.Windows.Controls.UserControl
 
             string uso = (p.Cpu is { } c ? $" · CPU {c:0}%" : "") + (p.Gpu is { } g ? $" · GPU {g:0}%" : "") + $" · RAM {p.Ram:0}%";
             string detalhe = $"{p.FpsMedio:0} FPS (pior 1%: {p.FpsPior1:0}) · {p.Segundos / 60} min {p.Segundos % 60} s{uso}\n" +
+                             (p.PiorQuadroMs > 0 ? $"Engasgos: {p.Engasgos} · pior quadro {p.PiorQuadroMs:0} ms\n" : "") +
+                             (Partidas.Comparar(p, todas) is { Length: > 0 } mudou ? mudou + "\n" : "") +
                              string.Join(" ", p.Conclusoes.Select(t => t + ".")) + "\n" + string.Join(" ", p.Sugestoes);
             _lista.Children.Add(Pecas.Linha($"{p.Jogo} · {p.Inicio:dd/MM HH:mm}", detalhe, botoes));
         }

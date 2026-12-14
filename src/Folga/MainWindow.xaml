@@ -76,6 +76,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Grupo}" Text="Acompanhar"/>
                     <RadioButton x:Name="AbaPainel" GroupName="Abas" Style="{StaticResource Lateral}" Content="Painel" Tag="&#xE80F;" Checked="Aba_Checked" IsChecked="True"/>
+                    <RadioButton x:Name="AbaDiagnostico" GroupName="Abas" Style="{StaticResource Lateral}" Content="Diagnóstico" Tag="&#xE9D2;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaAssistente" GroupName="Abas" Style="{StaticResource Lateral}" Content="Assistente IA" Tag="&#xE99A;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaMeuPc" GroupName="Abas" Style="{StaticResource Lateral}" Content="Meu PC" Tag="&#xE7F4;" Checked="Aba_Checked"/>
                     <RadioButton x:Name="AbaMemoria" GroupName="Abas" Style="{StaticResource Lateral}" Content="Memória" Tag="&#xE950;" Checked="Aba_Checked"/>
@@ -129,6 +130,7 @@
 
             <!-- ===== Memória ===== -->
             <local:PaginaPainel x:Name="PagPainel"/>
+            <local:PaginaDiagnostico x:Name="PagDiagnostico" Visibility="Collapsed"/>
             <DockPanel x:Name="PagMemoria" Visibility="Collapsed">
                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                     <TextBlock Style="{StaticResource Titulo}" Text="Memória"/>

@@ -175,6 +175,8 @@ public static class Reparos
             $"{S("Dism.exe")} /Online /Cleanup-Image /RestoreHealth & {S("sfc.exe")} /scannow", true),
         new("Só verificar arquivos do sistema (SFC)", "Procura e corrige arquivos corrompidos do Windows.", $"{S("sfc.exe")} /scannow", true),
         new("Verificar a imagem do Windows (DISM)", "Só diagnostica, sem mudar nada.", $"{S("Dism.exe")} /Online /Cleanup-Image /ScanHealth", true),
+        new("Limpar componentes antigos do Windows", "Apaga versões substituídas por atualizações. Libera espaço, pode demorar, e elas deixam de poder ser desinstaladas.",
+            $"{S("Dism.exe")} /Online /Cleanup-Image /StartComponentCleanup", true),
         new("Verificar o disco C: (CHKDSK)", "Verificação com o Windows ligado.", $"{S("chkdsk.exe")} C: /scan", true),
         new("Limpar cache de DNS", "Resolve sites que não abrem depois de trocar de rede ou DNS.", $"{S("ipconfig.exe")} /flushdns", false),
     ];

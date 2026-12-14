@@ -39,10 +39,14 @@ Criado por [barretojr](https://github.com/barretojr)
 - **Sua tela inicial:** anéis, gráficos e números em tempo real. Escolha as medidas, a cor e o tamanho, e arraste para organizar.
 - **Atalhos:** todos num lugar só, em Ajustes, para trocar ou desligar.
 
+### 🩺 Diagnóstico
+- **O que olhar neste PC:** pouco espaço, memória, monitor, temperatura, driver, inicialização e mais, cada item com o que fazer e um botão para a aba certa. Também mostra o que já está certo e o que o Folga mudou e dá para desfazer. Só lê.
+- **Peças mal ligadas:** memória abaixo da velocidade do pente, monitor na saída da placa-mãe, placa NVIDIA com menos linhas PCIe ou sem Resizable BAR, e BIOS antiga (inclusive a anterior à correção da Intel de 13ª e 14ª geração).
+
 ### 🎮 Para jogar
 - **O que limita o jogo:** joga 3 minutos e o Folga diz quem está segurando o desempenho.
 - **Overlay** (`Ctrl+Alt+F11`): 21 medidas por cima do jogo (FPS agora, médio, mínimo, máximo, 1% low, CPU, GPU, VRAM, RAM e mais), sem injetar nada nele. Você escolhe cada uma, o canto, o tamanho e o fundo.
-- **Gravar partida** (`Ctrl+Alt+F8`): guarda o desempenho segundo a segundo e sugere o que mudar.
+- **Gravar partida** (`Ctrl+Alt+F8`): guarda o desempenho segundo a segundo, conta os engasgos, compara com a gravação anterior do mesmo jogo e sugere o que mudar.
 - **Histórico de FPS:** a média de cada jogo, guardada só no seu PC, se você marcar.
 - **Opções gráficas:** ajusta os jogos compatíveis ao seu hardware e desfaz quando você quiser.
 - **Processador e placa por jogo:** núcleos usados, prioridade e placa de vídeo dedicada, sem mexer nos arquivos do jogo.

@@ -133,6 +133,13 @@ public sealed class Otimizador(string? arquivoDeCopia = null) : IOtimizador
     }
 
     /// <summary>Volta ao que era. Sem cópia (já estava assim antes do Folga), não mexe e devolve falso.</summary>
+    /// <summary>Os ajustes com cópia do valor original: os que o Folga mudou e ainda dá para desfazer.</summary>
+    public List<Otimizacao> Guardadas()
+    {
+        var copias = LerCopias();
+        return Todas.Where(o => o.Id == Energia ? copias.ContainsKey(Energia) : o.Valores.Any(v => copias.ContainsKey($"{o.Id}|{v.Nome}"))).ToList();
+    }
+
     public bool Desfazer(Otimizacao o)
     {
         var copias = LerCopias();
