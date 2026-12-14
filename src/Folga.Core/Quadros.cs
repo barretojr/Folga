@@ -32,6 +32,21 @@ public static class ContaDeQuadros
         double lento = emOrdem[Math.Min(emOrdem.Length - 1, (int)Math.Ceiling(emOrdem.Length * 0.99) - 1)];
         return (fps, lento > 0 ? 1000 / lento : 0, fps > 0 ? 1000 / fps : 0, duracoes);
     }
+
+    /// <summary>
+    /// No último segundo: o quadro mais demorado e quantos travaram, ou seja, levaram mais que o dobro do quadro
+    /// do meio e mais de 25 ms. A média por segundo esconde esses.
+    /// </summary>
+    public static (double PiorMs, int Engasgos) Tropecos(IReadOnlyList<double> duracoes)
+    {
+        var ultimos = new List<double>();
+        double soma = 0;
+        for (int i = duracoes.Count - 1; i >= 0 && soma < 1000; i--) { ultimos.Add(duracoes[i]); soma += duracoes[i]; }
+        if (ultimos.Count == 0) return (0, 0);
+        ultimos.Sort();
+        double meio = ultimos[ultimos.Count / 2];
+        return (ultimos[^1], ultimos.Count(d => d > 25 && d > meio * 2));
+    }
 }
 
 /// <summary>Quadros do programa que está na frente. Exige administrador.</summary>

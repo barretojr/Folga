@@ -75,7 +75,9 @@ public static class Inicializacao
 
     private static ItemInicializacao Novo(string nome, string comando, string origem, RegistryHive colmeia, string marcas, string nomeDaMarca)
     {
-        string empresa = Empresa(Executavel(Environment.ExpandEnvironmentVariables(comando)));
+        string programa = Executavel(Environment.ExpandEnvironmentVariables(comando));
+        string empresa = Empresa(programa);
+        if (Sobrou(programa)) origem = "o programa não está mais no disco · " + origem;
         return new ItemInicializacao
         {
             Nome = nome,
@@ -87,6 +89,11 @@ public static class Inicializacao
             NomeDaMarca = nomeDaMarca,
         };
     }
+
+    /// <summary>Caminho completo para um arquivo que não existe: em geral sobra de programa desinstalado.</summary>
+    public static bool Sobrou(string programa) =>
+        programa.Length > 3 && programa[1] == ':' && Path.GetPathRoot(programa) is { } raiz && Directory.Exists(raiz) &&
+        !File.Exists(programa) && !File.Exists(programa + ".exe");
 
     private static string Empresa(string arquivo)
     {
