@@ -134,7 +134,7 @@ public partial class App
 
     private static string Curto(string texto) => texto.Length > 200 ? texto[..200] + "…" : texto;
 
-    /// <summary>A brincadeira do botão do painel: só para quem ligou, e nunca por cima de jogo, apresentação ou "não incomodar".</summary>
+    /// <summary>A brincadeira do botão do painel: só para quem ligou, e nunca por cima de jogo, tela cheia ou apresentação.</summary>
     private async Task TocarSeMandaram(Liberacao liberada)
     {
         if (!Brincadeira.DeveTocar(Config.SomDeBrincadeira, liberada.Toque, Config.UltimoToque, liberada.IdadeDoToque, Config.TocouEm, DateTime.Now))
@@ -144,13 +144,18 @@ public partial class App
             if (!await Task.Run(PodeFazerBarulho)) return;
             (Config.UltimoToque, Config.TocouEm) = (liberada.Toque, DateTime.Now);
             Config.Salvar();
-            TocarBrincadeira();
+            _ = TocarBrincadeira();
             _bandeja?.Avisar("Foi o dono do Folga 😄", "Para não ouvir mais, desligue a brincadeira em Ajustes.");
         }
         catch (Exception e) { Falhas.Registrar(e, "brincadeira", Contexto()); }
     }
 
-    public static void TocarBrincadeira() => new System.Media.SoundPlayer(new MemoryStream(Brincadeira.Som())).Play();
+    // PlaySync fora da tela: com Play, o Windows leria um pedaço de memória que o coletor de lixo pode mudar de lugar.
+    public static Task TocarBrincadeira() => Task.Run(() =>
+    {
+        using var tocador = new System.Media.SoundPlayer(new MemoryStream(Brincadeira.Som()));
+        tocador.PlaySync();
+    });
 
     private bool PodeTentar(Novidade nova) =>
         Atualizacao.PodeTentar(Config.TentouAtualizarPara, Config.TentouAtualizarEm, nova.Versao, DateTime.Now, Obrigatoria);

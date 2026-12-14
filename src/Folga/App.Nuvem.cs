@@ -101,6 +101,8 @@ public partial class App
     }
 
     /// <summary>Uma vez por dia, no máximo um aviso, em balão na bandeja. Nunca aplica nada sozinho.</summary>
+    private Maquina? _pecas;
+
     private async Task MostrarAvisos()
     {
         if (_publicacoes == null || DateTime.Now < _proximosAvisos || !Config.UsarInternet) return;
@@ -112,7 +114,7 @@ public partial class App
             if (avisos.All(a => Config.AvisosVistos.Contains(a.Id))) return;
             var aviso = await Task.Run(() =>
             {
-                var m = Maquina.Ler();
+                var m = _pecas ??= Maquina.Ler(); // as peças não mudam com o app aberto
                 var otimizador = new Otimizador();
                 return EscolhaDeAviso.Escolher(avisos, Config.AvisosVistos, m.Gpu, (int)Math.Round(m.RamBytes / 1073741824.0),
                                                id => otimizador.Ligada(Otimizador.Todas.Single(o => o.Id == id)));

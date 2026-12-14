@@ -55,7 +55,7 @@ public partial class App
         finally { TestandoRede = false; }
     }
 
-    /// <summary>5 = o Windows está aceitando notificações (fora de tela cheia, apresentação e horário de silêncio).</summary>
+    /// <summary>5 = sem tela cheia, apresentação nem tela bloqueada. O "Não perturbe" do Windows não aparece aqui.</summary>
     private static bool PodeFazerBarulho() => SHQueryUserNotificationState(out int estado) == 0 && estado == 5 && !JogandoAgora();
 
     private static bool JogandoAgora() =>
