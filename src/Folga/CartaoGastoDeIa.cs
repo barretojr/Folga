@@ -47,7 +47,7 @@ public sealed class CartaoGastoDeIa : System.Windows.Controls.UserControl
 
     private void Interruptor(string texto, bool ligado, Action<bool> mudar, bool redesenhar = false)
     {
-        var chave = new CheckBox { Content = texto, IsChecked = ligado, Style = Pecas.Estilo("Interruptor"), Margin = new Thickness(0, 10, 0, 0) };
+        var chave = new Chave { Content = texto, IsChecked = ligado, Style = Pecas.Estilo("Interruptor"), Margin = new Thickness(0, 10, 0, 0) };
         chave.Click += (_, _) =>
         {
             if (_app == null) return;

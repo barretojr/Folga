@@ -42,6 +42,15 @@ public class DiversosTests
 
         File.WriteAllText(arquivo, "{ quebrado");
         Assert.Equal("Ctrl+Alt+F9", Config.Carregar(arquivo).AtalhoPainel);
+
+        // Opção que o app deixou de ter continua no arquivo de quem atualiza: não pode zerar o resto.
+        File.WriteAllText(arquivo, """{"MinutosEntreProcuras":60,"ReceberTestes":true}""");
+        Assert.True(Config.Carregar(arquivo).ReceberTestes);
+
+        // Arquivo pela metade: começa do zero, mas o que havia fica guardado.
+        File.WriteAllText(arquivo, "{\"Receber");
+        Assert.False(Config.Carregar(arquivo).ReceberTestes);
+        Assert.Equal("{\"Receber", File.ReadAllText(arquivo + ".quebrado"));
     }
 
     [Theory]

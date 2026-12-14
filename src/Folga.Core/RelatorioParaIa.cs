@@ -144,7 +144,7 @@ public static class RelatorioParaIa
     [
         r.Jogos.Count > 0 ? "- Instalados: " + string.Join(", ", r.Jogos) : "- Nenhum jogo encontrado nas lojas.",
         .. r.Fps.Select(f => $"- {f.Jogo}: média {f.FpsMedio:0} FPS, 1% baixo {f.Baixo1:0}, {f.Partidas} partida(s)"),
-        .. r.Partidas.Select(p => $"- Gravada {p.Inicio:dd/MM HH:mm} {p.Jogo}: {p.FpsMedio:0} FPS (pior 1% {p.FpsPior1:0}), CPU {p.Cpu:0}%, GPU {p.Gpu:0}%, RAM {p.Ram:0}%. {string.Join("; ", p.Conclusoes)}"),
+        .. r.Partidas.Select(p => $"- Gravada {p.Inicio:dd/MM HH:mm} {p.Jogo}: {p.FpsMedio:0} FPS (pior 1% {p.FpsPior1:0}{(p.PiorQuadroMs > 0 ? $", {p.Engasgos} engasgo(s), pior quadro {p.PiorQuadroMs:0} ms" : "")}), CPU {p.Cpu:0}%, GPU {p.Gpu:0}%, RAM {p.Ram:0}%. {string.Join("; ", p.Conclusoes)}"),
     ]);
 
     private static string Rede(RetratoDoPc r) => Linhas(

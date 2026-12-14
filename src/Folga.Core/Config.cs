@@ -39,9 +39,13 @@ public sealed class Config
     public bool AtualizarAoAbrir { get; set; } = true;
     /// <summary>Ligado de fábrica: é o que garante que toda instalação consiga receber correção, sem a pessoa precisar agir.</summary>
     public bool AtualizarSemAtrapalhar { get; set; } = true;
-    public int MinutosEntreProcuras { get; set; } = 60;
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";
+    public DateTime? TentouAtualizarEm { get; set; }
+    /// <summary>Ligada de fábrica; a pessoa desliga em Ajustes.</summary>
+    public bool SomDeBrincadeira { get; set; } = true;
+    public long UltimoToque { get; set; }
+    public DateTime? TocouEm { get; set; }
 
     /// <summary>
     /// null = a configuração é de antes do assistente (quem já usava não é interrompido); false = primeira abertura, o assistente
@@ -92,7 +96,13 @@ public sealed class Config
                 return lida;
             }
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
+        catch (JsonException)
+        {
+            // Guarda o arquivo estragado de lado: o próximo Salvar passaria por cima dele.
+            try { File.Copy(arquivo ?? ArquivoPadrao, (arquivo ?? ArquivoPadrao) + ".quebrado", overwrite: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return new Config();
     }
 
@@ -100,8 +110,18 @@ public sealed class Config
     {
         string f = arquivo ?? ArquivoPadrao;
         Directory.CreateDirectory(Path.GetDirectoryName(f)!);
-        if (!PodeGravar(f)) return;
-        File.WriteAllText(f, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        Gravar(f, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    /// <summary>Grava ao lado e troca de uma vez: queda de energia no meio não deixa o arquivo pela metade.</summary>
+    /// <returns>false quando não é seguro gravar ali</returns>
+    public static bool Gravar(string arquivo, string texto)
+    {
+        string novo = arquivo + ".novo";
+        if (!PodeGravar(arquivo) || !PodeGravar(novo)) return false;
+        File.WriteAllText(novo, texto);
+        File.Move(novo, arquivo, overwrite: true);
+        return true;
     }
 }
 

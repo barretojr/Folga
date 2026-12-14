@@ -25,7 +25,7 @@ internal static class CartaoProcesso
         var tudo = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         void Opcao(string titulo, string detalhe, bool marcada, bool pode, Action<bool> mudar)
         {
-            var caixa = new CheckBox { IsChecked = marcada && pode, IsEnabled = pode, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var caixa = new Chave { IsChecked = marcada && pode, IsEnabled = pode, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             caixa.Click += (_, _) => { mudar(caixa.IsChecked == true); Guardar(); };
             tudo.Children.Add(Pecas.Linha(titulo, detalhe, new Border(), caixa));
         }
@@ -40,7 +40,7 @@ internal static class CartaoProcesso
               opcoes.PrioridadeAlta, true, v => opcoes.PrioridadeAlta = v);
 
         string? exe = opcoes.Executavel.Length > 0 ? opcoes.Executavel : ProcessoDoJogo.ExecutavelProvavel(jogo);
-        var dedicada = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), IsEnabled = exe != null };
+        var dedicada = new Chave { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), IsEnabled = exe != null };
         dedicada.IsChecked = exe != null && ProcessoDoJogo.UsaPlacaDedicada(exe);
         var onde = Pecas.Texto(exe ?? "Não achei o programa do jogo. Escolha o .exe.");
         dedicada.Click += (_, _) => { if (exe != null) ProcessoDoJogo.UsarPlacaDedicada(exe, dedicada.IsChecked == true); };

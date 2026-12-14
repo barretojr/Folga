@@ -76,6 +76,10 @@ public partial class MainWindow
             await Task.Delay(3000);
             Foto("18-meu-pc");
 
+            AbaDiagnostico.IsChecked = true;
+            await Task.Delay(20000);
+            Foto("21-diagnostico");
+
             AbaApps.IsChecked = true;
             await Task.Delay(500);
             Foto("9-apps");

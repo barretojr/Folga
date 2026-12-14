@@ -101,23 +101,26 @@ public partial class App
     }
 
     /// <summary>Uma vez por dia, no máximo um aviso, em balão na bandeja. Nunca aplica nada sozinho.</summary>
+    private Maquina? _pecas;
+
     private async Task MostrarAvisos()
     {
         if (_publicacoes == null || DateTime.Now < _proximosAvisos || !Config.UsarInternet) return;
-        _proximosAvisos = DateTime.Now.AddDays(1);
+        _proximosAvisos = DateTime.Now.AddMinutes(15);
         try
         {
             if (await Task.Run(JogandoAgora)) { _proximosAvisos = DateTime.Now.AddMinutes(30); return; }
             var avisos = await _publicacoes.Avisos();
-            if (avisos.Count == 0) return;
+            if (avisos.All(a => Config.AvisosVistos.Contains(a.Id))) return;
             var aviso = await Task.Run(() =>
             {
-                var m = Maquina.Ler();
+                var m = _pecas ??= Maquina.Ler(); // as peças não mudam com o app aberto
                 var otimizador = new Otimizador();
                 return EscolhaDeAviso.Escolher(avisos, Config.AvisosVistos, m.Gpu, (int)Math.Round(m.RamBytes / 1073741824.0),
                                                id => otimizador.Ligada(Otimizador.Todas.Single(o => o.Id == id)));
             });
             if (aviso == null) return;
+            _proximosAvisos = DateTime.Now.AddDays(1); // no máximo um balão por dia
             _bandeja?.Avisar(aviso.Titulo, aviso.Texto);
             Config.AvisosVistos = [.. Config.AvisosVistos.Append(aviso.Id).TakeLast(100)];
             Config.Salvar();
