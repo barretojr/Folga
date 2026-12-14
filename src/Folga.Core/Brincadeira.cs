@@ -75,8 +75,8 @@ public static class Brincadeira
     /// <param name="toque">hora do botão, em ms desde 1970; zero quando nunca foi apertado</param>
     /// <param name="idade">há quanto tempo, pelo relógio do servidor</param>
     public static bool DeveTocar(bool ligada, long toque, long ultimoOuvido, TimeSpan idade, DateTime? tocouEm, DateTime agora) =>
-        ligada && toque > ultimoOuvido && idade < TimeSpan.FromMinutes(30) &&
-        Atualizacao.HoraDeProcurar(tocouEm, agora, TimeSpan.FromHours(1)); // botão apertado sem parar não vira tormento
+        ligada && toque > ultimoOuvido && idade < TimeSpan.FromSeconds(60) && // som velho não toca depois
+        Atualizacao.HoraDeProcurar(tocouEm, agora, TimeSpan.FromSeconds(10)); // botão apertado sem parar não vira metralhadora
 
     /// <summary>Assobio de desenho animado: sobe, desce e treme. WAV de 16 bits, um canal.</summary>
     public static byte[] Som()

@@ -73,6 +73,7 @@ public partial class App
     private void PararDeProcurar()
     {
         _procura?.Stop();
+        _fimDoCanal.Cancel();
         SystemEvents.PowerModeChanged -= AoMudarEnergia;
         SystemEvents.SessionSwitch -= AoMudarSessao;
         NetworkChange.NetworkAvailabilityChanged -= AoMudarRede;
@@ -135,22 +136,25 @@ public partial class App
     private static string Curto(string texto) => texto.Length > 200 ? texto[..200] + "…" : texto;
 
     /// <summary>A brincadeira do botão do painel: para quem não desligou, e nunca por cima de jogo, tela cheia ou apresentação.</summary>
-    private async Task TocarSeMandaram(Liberacao liberada)
+    private async Task TocarSeMandaram(long toque, TimeSpan idade, string? som)
     {
-        if (!Brincadeira.DeveTocar(Config.SomDeBrincadeira, liberada.Toque, Config.UltimoToque, liberada.IdadeDoToque, Config.TocouEm, DateTime.Now))
-            return;
+        long anterior = Config.UltimoToque;
+        if (toque <= anterior) return;
+        // Visto uma vez: tocando ou não (jogo, intervalo, falha), não volta depois.
+        Config.UltimoToque = toque;
         try
         {
+            Config.Salvar();
+            if (!Brincadeira.DeveTocar(Config.SomDeBrincadeira, toque, anterior, idade, Config.TocouEm, DateTime.Now)) return;
             if (!await Task.Run(PodeFazerBarulho)) return;
             byte[]? wav = null;
-            if (liberada.Som != null)
+            if (som != null)
             {
-                if (await _publicacoes!.Som(liberada.Som) is not { } baixado || (wav = Brincadeira.Preparar(baixado)) == null) return;
+                if (await _publicacoes!.Som(som) is not { } baixado || (wav = Brincadeira.Preparar(baixado)) == null) return;
             }
-            (Config.UltimoToque, Config.TocouEm) = (liberada.Toque, DateTime.Now);
+            Config.TocouEm = DateTime.Now;
             Config.Salvar();
-            _ = TocarBrincadeira(wav);
-            _bandeja?.Avisar("Foi o dono do Folga 😄", "Para não ouvir mais, desligue a brincadeira em Ajustes.");
+            _ = TocarBrincadeira(wav); // sem balão: a graça é não saber de onde veio
         }
         catch (Exception e) { Falhas.Registrar(e, "brincadeira", Contexto()); }
     }
@@ -197,7 +201,7 @@ public partial class App
             var atual = Version.Parse(Versao);
             var liberada = _publicacoes != null ? await _publicacoes.VersaoLiberada(Config.ReceberTestes) : null;
             if (liberada != null) _liberacao = liberada;
-            if (liberada != null) await TocarSeMandaram(liberada);
+            if (liberada != null) await TocarSeMandaram(liberada.Toque, liberada.IdadeDoToque, liberada.Som);
             Novidade = liberada != null && liberada.Versao <= atual ? null
                 : await _consulta.Procurar(cliente, atual, Config.ReceberTestes, teto: liberada?.Versao);
         }
