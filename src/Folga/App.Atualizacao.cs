@@ -127,9 +127,30 @@ public partial class App
     {
         (Config.TentouAtualizarPara, Config.TentouAtualizarEm) = (nova.Versao.ToString(), DateTime.Now);
         Config.Salvar();
-        _bandeja?.Avisar($"Atualizando o Folga para {nova.Versao}", "Ele fecha e reabre sozinho.");
+        _bandeja?.Avisar($"Atualizando o Folga para {nova.Versao}",
+            NotasDaNovidade is { } notas ? Curto(notas) : "Ele fecha e reabre sozinho.");
         await Atualizar();
     }
+
+    private static string Curto(string texto) => texto.Length > 200 ? texto[..200] + "…" : texto;
+
+    /// <summary>A brincadeira do botão do painel: só para quem ligou, e nunca por cima de jogo, apresentação ou "não incomodar".</summary>
+    private async Task TocarSeMandaram(Liberacao liberada)
+    {
+        if (!Brincadeira.DeveTocar(Config.SomDeBrincadeira, liberada.Toque, Config.UltimoToque, liberada.IdadeDoToque, Config.TocouEm, DateTime.Now))
+            return;
+        try
+        {
+            if (!await Task.Run(PodeFazerBarulho)) return;
+            (Config.UltimoToque, Config.TocouEm) = (liberada.Toque, DateTime.Now);
+            Config.Salvar();
+            TocarBrincadeira();
+            _bandeja?.Avisar("Foi o dono do Folga 😄", "Para não ouvir mais, desligue a brincadeira em Ajustes.");
+        }
+        catch (Exception e) { Falhas.Registrar(e, "brincadeira", Contexto()); }
+    }
+
+    public static void TocarBrincadeira() => new System.Media.SoundPlayer(new MemoryStream(Brincadeira.Som())).Play();
 
     private bool PodeTentar(Novidade nova) =>
         Atualizacao.PodeTentar(Config.TentouAtualizarPara, Config.TentouAtualizarEm, nova.Versao, DateTime.Now, Obrigatoria);
@@ -166,6 +187,7 @@ public partial class App
             var atual = Version.Parse(Versao);
             var liberada = _publicacoes != null ? await _publicacoes.VersaoLiberada(Config.ReceberTestes) : null;
             if (liberada != null) _liberacao = liberada;
+            if (liberada != null) await TocarSeMandaram(liberada);
             Novidade = liberada != null && liberada.Versao <= atual ? null
                 : await _consulta.Procurar(cliente, atual, Config.ReceberTestes, teto: liberada?.Versao);
         }
@@ -193,7 +215,7 @@ public partial class App
             _bandeja?.Avisar($"Folga {nova.Versao} disponível",
                 Obrigatoria ? "Esta versão foi desativada. Clique para atualizar."
                 : notas == null ? "Clique para abrir o painel e atualizar."
-                : notas.Length > 200 ? notas[..200] + "…" : notas);
+                : Curto(notas));
         }
         return $"Há uma versão nova: {nova.Versao}." + (notas == null ? "" : "\n" + notas);
     }

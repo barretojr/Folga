@@ -8,7 +8,9 @@ namespace Folga.Core;
 /// <param name="Versao">a liberada: nada acima dela é oferecido</param>
 /// <param name="Minima">abaixo dela a instalação foi desativada</param>
 /// <param name="Notas">o que mudou na liberada</param>
-public sealed record Liberacao(Version Versao, Version? Minima = null, string? Notas = null);
+/// <param name="Toque">quando o dono apertou o botão do som, em ms desde 1970</param>
+/// <param name="IdadeDoToque">há quanto tempo, pelo relógio do servidor: o do PC pode estar errado</param>
+public sealed record Liberacao(Version Versao, Version? Minima = null, string? Notas = null, long Toque = 0, TimeSpan IdadeDoToque = default);
 
 public interface IPublicacoesDaNuvem
 {
@@ -51,8 +53,11 @@ public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublica
             var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>(limite.Token);
             if (corpo.ValueKind != JsonValueKind.Object) return null;
             string? Texto(string nome) => corpo.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            long toque = corpo.TryGetProperty("toque", out var h) && h.ValueKind == JsonValueKind.Number && h.TryGetInt64(out long ms) &&
+                         ms is > 0 and < 253402300799999 ? ms : 0;
+            var idade = toque == 0 ? default : (resposta.Headers.Date ?? DateTimeOffset.UtcNow) - DateTimeOffset.FromUnixTimeMilliseconds(toque);
             return Version.TryParse(Texto("versao"), out var versao)
-                ? new Liberacao(versao, Version.TryParse(Texto("minima"), out var minima) ? minima : null, Texto("notas"))
+                ? new Liberacao(versao, Version.TryParse(Texto("minima"), out var minima) ? minima : null, Texto("notas"), toque, idade)
                 : null;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException) { return null; }

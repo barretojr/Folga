@@ -71,6 +71,9 @@ public class NuvemTests
         Assert.Equal(new Liberacao(new Version(2, 3, 0)), await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","minima":null}""")));
         Assert.Equal(new Liberacao(new Version(2, 3, 0), new Version(2, 1, 0), "novo"),
             await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","minima":"2.1.0","notas":"novo"}""")));
+        var comToque = await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","toque":1765000000000}"""));
+        Assert.Equal(1765000000000, comToque!.Toque);
+        Assert.True(comToque.IdadeDoToque > TimeSpan.FromMinutes(30)); // um toque antigo não toca
     }
 
     [Fact]

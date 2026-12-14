@@ -119,6 +119,30 @@ public class AtualizacaoTests
         Assert.True(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-24), nova, agora, obrigatoria: false));
     }
 
+    [Theory]
+    [InlineData(true, 200, 100, 5, 120, true)]
+    [InlineData(false, 200, 100, 5, 120, false)] // não ligou
+    [InlineData(true, 100, 100, 5, 120, false)]  // já ouviu
+    [InlineData(true, 0, 0, 0, 120, false)]      // nunca apertaram
+    [InlineData(true, 200, 100, 31, 120, false)] // velho demais
+    [InlineData(true, 200, 100, 5, 30, false)]   // tocou há menos de uma hora
+    public void SomSoTocaParaQuemLigouESemRepetir(bool ligada, long toque, long ouvido, int idade, int desdeOUltimo, bool toca)
+    {
+        var agora = new DateTime(2026, 12, 1, 12, 0, 0);
+        Assert.Equal(toca, Brincadeira.DeveTocar(ligada, toque, ouvido, TimeSpan.FromMinutes(idade), agora.AddMinutes(-desdeOUltimo), agora));
+        Assert.False(new Config().SomDeBrincadeira);
+    }
+
+    [Fact]
+    public void SomEUmWavInteiroECurto()
+    {
+        var wav = Brincadeira.Som();
+        Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(wav, 0, 4));
+        Assert.Equal(wav.Length - 8, BitConverter.ToInt32(wav, 4));
+        Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
+        Assert.True((wav.Length - 44) / (22050 * 2.0) < 2);
+    }
+
     [Fact]
     public void ProcuraQuandoPassaOIntervalo()
     {

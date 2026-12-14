@@ -37,6 +37,7 @@ public partial class MainWindow
         ChkTestes.IsChecked = _app.Config.ReceberTestes;
         ChkInternet.IsChecked = _app.Config.UsarInternet;
         ChkTelemetria.IsChecked = _app.Config.EnviarTelemetria;
+        ChkSom.IsChecked = _app.Config.SomDeBrincadeira;
         TelemetriaTexto.Text = Core.Telemetria.Explicacao;
 
         bool admin = Environment.IsPrivilegedProcess;
@@ -130,6 +131,14 @@ public partial class MainWindow
     {
         _app.Config.AtualizarSemAtrapalhar = ChkSemAtrapalhar.IsChecked == true;
         _app.Config.Salvar();
+    }
+
+    private void Som_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.SomDeBrincadeira = ChkSom.IsChecked == true;
+        _app.Config.Salvar();
+        // Ao ligar, toca uma vez: a pessoa sabe o que aceitou.
+        if (_app.Config.SomDeBrincadeira) App.TocarBrincadeira();
     }
 
     private async void Procurar_Click(object sender, RoutedEventArgs e)

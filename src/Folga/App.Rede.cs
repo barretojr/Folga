@@ -55,6 +55,9 @@ public partial class App
         finally { TestandoRede = false; }
     }
 
+    /// <summary>5 = o Windows está aceitando notificações (fora de tela cheia, apresentação e horário de silêncio).</summary>
+    private static bool PodeFazerBarulho() => SHQueryUserNotificationState(out int estado) == 0 && estado == 5 && !JogandoAgora();
+
     private static bool JogandoAgora() =>
         (SHQueryUserNotificationState(out int estado) == 0 && estado is 2 or 3 or 4) ||
         JogoDoProcesso(Core.HistoricoDeFps.ProcessoNaFrente()) != null;

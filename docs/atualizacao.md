@@ -8,6 +8,7 @@
 | Achou versão nova | Avisa na bandeja (e lembra uma vez por dia), põe **Atualizar para…** no menu do ícone e mostra a faixa **Atualizar agora** no painel. |
 | Instalar sem atrapalhar | **Ligado de início**, junto com "consultar a internet", "atualizar ao abrir" e "abrir com o Windows" (esta última na primeira abertura): é o que garante que toda instalação receba correções. Instala sozinho só com a janela e o overlay fechados e sem jogo, gravação, teste de rede ou análise em andamento. |
 | Ajustes | **Procurar atualização** na hora; dá para desligar o "atualizar ao abrir". |
+| Som de brincadeira | Botão no painel. Toca só em quem ligou a opção em Ajustes (desligada de fábrica), no máximo uma vez por hora, e nunca com jogo, tela cheia, apresentação ou horário de silêncio. |
 | Sem internet ou GitHub fora | Segue funcionando e tenta depois. |
 | Falhou ao instalar sozinho | Só tenta a mesma versão de novo depois de um dia (uma hora, se a versão atual foi desativada). |
 | Versão desativada no painel | Abaixo da versão mínima: a rotina de fundo instala sozinho mesmo com "instalar sem atrapalhar" desligado (ela não instala com jogo aberto); com a janela aberta, ela trava até atualizar. Atalhos e o menu do ícone continuam valendo. Só trava se o servidor respondeu e a versão que substitui está publicada. Quem desligou "consultar a internet" não é alcançado. Vale da 3.1.0 em diante. |

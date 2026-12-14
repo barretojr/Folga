@@ -384,6 +384,7 @@
                             <local:Chave x:Name="ChkAtualizar" Style="{StaticResource Interruptor}" Content="Atualizar sozinho quando o Folga abrir" Click="AtualizarAoAbrir_Click" Margin="0,0,0,8"/>
                             <local:Chave x:Name="ChkSemAtrapalhar" Style="{StaticResource Interruptor}" Content="Instalar versão nova sozinho com o Folga na bandeja e sem jogo aberto" Click="SemAtrapalhar_Click" Margin="0,0,0,8"/>
                             <local:Chave x:Name="ChkTestes" Style="{StaticResource Interruptor}" Content="Receber versões de teste (podem ter defeitos)" Click="Testes_Click" Margin="0,0,0,12"/>
+                            <local:Chave x:Name="ChkSom" Style="{StaticResource Interruptor}" Content="Brincadeira: tocar um som quando o dono do projeto apertar o botão" Click="Som_Click" Margin="0,0,0,8"/>
                             <local:Chave x:Name="ChkTelemetria" Style="{StaticResource Interruptor}" Content="Ajudar a melhorar o Folga" Click="Telemetria_Click" Margin="0,0,0,4"/>
                             <TextBlock x:Name="TelemetriaTexto" Style="{StaticResource Apagado}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock x:Name="ModoTexto" Style="{StaticResource Apagado}" Margin="0,0,0,8"/>

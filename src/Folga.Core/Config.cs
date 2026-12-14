@@ -42,6 +42,10 @@ public sealed class Config
     /// <summary>Última versão que se tentou instalar sozinho, para não repetir se falhar.</summary>
     public string TentouAtualizarPara { get; set; } = "";
     public DateTime? TentouAtualizarEm { get; set; }
+    /// <summary>Desligada de fábrica: ninguém ouve som que não pediu.</summary>
+    public bool SomDeBrincadeira { get; set; }
+    public long UltimoToque { get; set; }
+    public DateTime? TocouEm { get; set; }
 
     /// <summary>
     /// null = a configuração é de antes do assistente (quem já usava não é interrompido); false = primeira abertura, o assistente
