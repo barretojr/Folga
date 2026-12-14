@@ -22,6 +22,20 @@ public partial class App
     /// <summary>Versão mais nova encontrada, se houver.</summary>
     public Novidade? Novidade { get; private set; }
 
+    /// <summary>Última resposta do servidor nesta abertura: se ele cair, vale a anterior; ao abrir sem ele, nada é travado.</summary>
+    private Liberacao? _liberacao;
+
+    /// <summary>Esta versão foi desativada pelo servidor e há outra para pôr no lugar.</summary>
+    public bool Obrigatoria =>
+#if DEBUG
+        false; // quem desenvolve roda versões sem número e não pode ficar trancado
+#else
+        Atualizacao.Obrigatoria(Version.Parse(Versao), _liberacao?.Minima, Novidade?.Versao);
+#endif
+
+    /// <summary>O que mudou na versão encontrada, quando o dono do projeto escreveu.</summary>
+    public string? NotasDaNovidade => Novidade != null && _liberacao?.Versao == Novidade.Versao ? _liberacao.Notas : null;
+
     /// <summary>Muda quando há novidade ou o andamento da atualização anda.</summary>
     public event Action? AtualizacaoMudou;
 
@@ -43,9 +57,11 @@ public partial class App
         _procura = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _procura.Tick += async (_, _) =>
         {
-            await ProcurarSePassou(TimeSpan.FromMinutes(Math.Max(15, Config.MinutosEntreProcuras)));
+            await ProcurarSePassou(Atualizacao.Entre);
             await InstalarSemAtrapalhar();
             await MostrarAvisos();
+            await BuscarPecas();
+            await EnviarTelemetria();
         };
         _procura.Start();
         SystemEvents.PowerModeChanged += AoMudarEnergia;
@@ -91,9 +107,10 @@ public partial class App
 
     private async Task InstalarSemAtrapalhar()
     {
-        if (!Config.AtualizarSemAtrapalhar || !Config.UsarInternet || !SabeSeAtualizar || Novidade is not { } nova) return;
+        // Versão desativada atualiza mesmo com "instalar sozinho" desligado; jogo e tarefa em andamento continuam valendo.
+        if ((!Config.AtualizarSemAtrapalhar && !Obrigatoria) || !Config.UsarInternet || Novidade is not { } nova || !DaParaTrocar(nova)) return;
         if (_atualizando || _janela != null || _sobreposicao != null || _fechandoGrupo || MedindoGargalo || TestandoRede || IaPensando != null) return;
-        if (Config.TentouAtualizarPara == nova.Versao.ToString()) return;
+        if (!PodeTentar(nova)) return;
         try
         {
             if (await Task.Run(JogandoAgora)) return;
@@ -108,11 +125,49 @@ public partial class App
 
     private async Task InstalarSozinho(Novidade nova)
     {
-        Config.TentouAtualizarPara = nova.Versao.ToString();
+        (Config.TentouAtualizarPara, Config.TentouAtualizarEm) = (nova.Versao.ToString(), DateTime.Now);
         Config.Salvar();
-        _bandeja?.Avisar($"Atualizando o Folga para {nova.Versao}", "Ele fecha e reabre sozinho.");
+        _bandeja?.Avisar($"Atualizando o Folga para {nova.Versao}",
+            NotasDaNovidade is { } notas ? Curto(notas) : "Ele fecha e reabre sozinho.");
         await Atualizar();
     }
+
+    private static string Curto(string texto) => texto.Length > 200 ? texto[..200] + "…" : texto;
+
+    /// <summary>A brincadeira do botão do painel: para quem não desligou, e nunca por cima de jogo, tela cheia ou apresentação.</summary>
+    private async Task TocarSeMandaram(Liberacao liberada)
+    {
+        if (!Brincadeira.DeveTocar(Config.SomDeBrincadeira, liberada.Toque, Config.UltimoToque, liberada.IdadeDoToque, Config.TocouEm, DateTime.Now))
+            return;
+        try
+        {
+            if (!await Task.Run(PodeFazerBarulho)) return;
+            byte[]? wav = null;
+            if (liberada.Som != null)
+            {
+                if (await _publicacoes!.Som(liberada.Som) is not { } baixado || (wav = Brincadeira.Preparar(baixado)) == null) return;
+            }
+            (Config.UltimoToque, Config.TocouEm) = (liberada.Toque, DateTime.Now);
+            Config.Salvar();
+            _ = TocarBrincadeira(wav);
+            _bandeja?.Avisar("Foi o dono do Folga 😄", "Para não ouvir mais, desligue a brincadeira em Ajustes.");
+        }
+        catch (Exception e) { Falhas.Registrar(e, "brincadeira", Contexto()); }
+    }
+
+    // PlaySync fora da tela: com Play, o Windows leria um pedaço de memória que o coletor de lixo pode mudar de lugar.
+    public static Task TocarBrincadeira(byte[]? wav = null) => Task.Run(() =>
+    {
+        using var tocador = new System.Media.SoundPlayer(new MemoryStream(wav ?? Brincadeira.Som()));
+        tocador.PlaySync();
+    });
+
+    private bool PodeTentar(Novidade nova) =>
+        Atualizacao.PodeTentar(Config.TentouAtualizarPara, Config.TentouAtualizarEm, nova.Versao, DateTime.Now, Obrigatoria);
+
+    /// <summary>Sem isto, "atualizar" só abre a página da versão: não é coisa para fazer sozinho.</summary>
+    private static bool DaParaTrocar(Novidade nova) =>
+        SabeSeAtualizar && (Instalado ? nova.Instalador : nova.Portatil) != null && nova.Somas != null;
 
     private static void ApagarSobras()
     {
@@ -141,8 +196,10 @@ public partial class App
             cliente.Timeout = TimeSpan.FromSeconds(30);
             var atual = Version.Parse(Versao);
             var liberada = _publicacoes != null ? await _publicacoes.VersaoLiberada(Config.ReceberTestes) : null;
-            Novidade = liberada != null && liberada <= atual ? null
-                : await _consulta.Procurar(cliente, atual, Config.ReceberTestes, teto: liberada);
+            if (liberada != null) _liberacao = liberada;
+            if (liberada != null) await TocarSeMandaram(liberada);
+            Novidade = liberada != null && liberada.Versao <= atual ? null
+                : await _consulta.Procurar(cliente, atual, Config.ReceberTestes, teto: liberada?.Versao);
         }
         catch (HttpRequestException e) when (e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
         {
@@ -159,21 +216,24 @@ public partial class App
         if (Novidade is not { } nova) return $"Você já está na versão mais nova ({Versao}).";
 
         // Se já tentou esta versão ao abrir e continua na antiga, só avisa: nada de ficar em laço.
-        if (aoAbrir && Config.AtualizarAoAbrir && SabeSeAtualizar && Config.TentouAtualizarPara != nova.Versao.ToString())
+        string? notas = NotasDaNovidade;
+        if (aoAbrir && Config.AtualizarAoAbrir && DaParaTrocar(nova) && PodeTentar(nova))
             await InstalarSozinho(nova);
         else if (_avisada != nova.Versao || Atualizacao.HoraDeProcurar(_avisadaEm, DateTime.Now, TimeSpan.FromHours(24)))
         {
             (_avisada, _avisadaEm) = (nova.Versao, DateTime.Now);
-            _bandeja?.Avisar($"Folga {nova.Versao} disponível", "Clique para abrir o painel e atualizar.");
+            _bandeja?.Avisar($"Folga {nova.Versao} disponível",
+                Obrigatoria ? "Esta versão foi desativada. Clique para atualizar."
+                : notas == null ? "Clique para abrir o painel e atualizar."
+                : Curto(notas));
         }
-        return $"Há uma versão nova: {nova.Versao}.";
+        return $"Há uma versão nova: {nova.Versao}." + (notas == null ? "" : "\n" + notas);
     }
 
     public async Task Atualizar()
     {
         if (_atualizando || _fechandoGrupo || Novidade is not { } nova) return;
-        string? url = Instalado ? nova.Instalador : nova.Portatil;
-        if (!SabeSeAtualizar || url == null || nova.Somas == null)
+        if (!DaParaTrocar(nova))
         {
             // Sem como trocar com segurança: abre a página da versão, pelo Explorer (sem administrador).
             string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
@@ -181,6 +241,7 @@ public partial class App
             return;
         }
 
+        string url = (Instalado ? nova.Instalador : nova.Portatil)!;
         _atualizando = true;
         try
         {
@@ -191,7 +252,7 @@ public partial class App
                 // Dentro de Arquivos de Programas: um programa comum não consegue trocar o instalador baixado.
                 Directory.CreateDirectory(PastaDeBaixados);
                 string instalador = Path.Combine(PastaDeBaixados, $"Folga-{nova.Versao}-instalador.exe");
-                await Atualizacao.Baixar(cliente, url, nova.Somas, instalador);
+                await Atualizacao.Baixar(cliente, url, nova.Somas!, instalador);
                 Andar("Instalando…");
                 string reabrir = _janela == null ? "/REABRIRNABANDEJA" : "/REABRIR";
                 Reiniciar(instalador, $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART {reabrir}");
@@ -199,7 +260,7 @@ public partial class App
             else
             {
                 string exe = Environment.ProcessPath!;
-                await Atualizacao.Baixar(cliente, url, nova.Somas, exe + ".novo");
+                await Atualizacao.Baixar(cliente, url, nova.Somas!, exe + ".novo");
                 Atualizacao.Trocar(exe, exe + ".novo");
                 Reiniciar(exe, _janela == null ? "--tray" : "");
             }

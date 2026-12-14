@@ -34,11 +34,11 @@ public partial class MainWindow
         ChkDeck.IsChecked = _app.Config.UlanziAtivo;
         ChkAtualizar.IsChecked = _app.Config.AtualizarAoAbrir;
         ChkSemAtrapalhar.IsChecked = _app.Config.AtualizarSemAtrapalhar;
-        int procura = Math.Max(0, Array.FindIndex(Atualizacao.Intervalos, i => i.Minutos == _app.Config.MinutosEntreProcuras));
-        CmbProcura.ItemsSource = Atualizacao.Intervalos.Select(i => i.Nome).ToList();
-        CmbProcura.SelectedIndex = procura;
         ChkTestes.IsChecked = _app.Config.ReceberTestes;
         ChkInternet.IsChecked = _app.Config.UsarInternet;
+        ChkTelemetria.IsChecked = _app.Config.EnviarTelemetria;
+        ChkSom.IsChecked = _app.Config.SomDeBrincadeira;
+        TelemetriaTexto.Text = Core.Telemetria.Explicacao;
 
         bool admin = Environment.IsPrivilegedProcess;
         BtnAdmin.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
@@ -109,6 +109,12 @@ public partial class MainWindow
         _app.Config.Salvar();
     }
 
+    private void Telemetria_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.EnviarTelemetria = ChkTelemetria.IsChecked == true;
+        _app.Config.Salvar();
+    }
+
     private void Testes_Click(object sender, RoutedEventArgs e)
     {
         _app.Config.ReceberTestes = ChkTestes.IsChecked == true;
@@ -127,11 +133,12 @@ public partial class MainWindow
         _app.Config.Salvar();
     }
 
-    private void Procura_Mudou(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    private void Som_Click(object sender, RoutedEventArgs e)
     {
-        if (CmbProcura.SelectedIndex < 0 || Atualizacao.Intervalos[CmbProcura.SelectedIndex].Minutos == _app.Config.MinutosEntreProcuras) return;
-        _app.Config.MinutosEntreProcuras = Atualizacao.Intervalos[CmbProcura.SelectedIndex].Minutos;
+        _app.Config.SomDeBrincadeira = ChkSom.IsChecked == true;
         _app.Config.Salvar();
+        // Ao ligar, toca uma vez: a pessoa ouve o que é.
+        if (_app.Config.SomDeBrincadeira) _ = App.TocarBrincadeira();
     }
 
     private async void Procurar_Click(object sender, RoutedEventArgs e)
@@ -142,11 +149,21 @@ public partial class MainWindow
 
     private void MostrarNovidade()
     {
+        // Versão desativada: o resto da janela para de responder, inclusive pelo teclado.
+        if (_app.Obrigatoria != (Bloqueio.Visibility == Visibility.Visible))
+        {
+            foreach (UIElement parte in Corpo.Children) parte.IsEnabled = parte == Bloqueio || !_app.Obrigatoria;
+            Bloqueio.Visibility = _app.Obrigatoria ? Visibility.Visible : Visibility.Collapsed;
+        }
         if (_app.Novidade is not { } nova) { FaixaNovidade.Visibility = Visibility.Collapsed; return; }
         FaixaNovidade.Visibility = Visibility.Visible;
         string andamento = _app.AndamentoDaAtualizacao;
         NovidadeTexto.Text = andamento.Length > 0 ? andamento : $"Folga {nova.Versao} disponível (você tem a {App.Versao}).";
         BtnAtualizar.IsEnabled = andamento.Length == 0 || andamento.StartsWith("Não consegui", StringComparison.Ordinal);
+        NovidadeTexto.ToolTip = _app.NotasDaNovidade;
+        BtnAtualizarTravado.IsEnabled = BtnAtualizar.IsEnabled;
+        BloqueioTexto.Text = andamento.Length > 0 ? andamento : $"Atualize para a {nova.Versao} para continuar usando o Folga.";
+        BloqueioNotas.Text = _app.NotasDaNovidade ?? "";
     }
 
     private async void Atualizar_Click(object sender, RoutedEventArgs e) => await _app.Atualizar();

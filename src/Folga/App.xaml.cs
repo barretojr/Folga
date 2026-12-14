@@ -277,6 +277,7 @@ public partial class App : System.Windows.Application
         _sobreposicao?.Close();
         _relogio?.Stop();
         PararDeProcurar();
+        if (Config.EnviarTelemetria) Config.Salvar(); // as telas abertas ainda não enviadas
         DesligarServicos();
         _atalhos?.Dispose();
         _bandeja?.Dispose();

@@ -5,11 +5,14 @@ using Microsoft.Win32;
 
 namespace Folga.Core;
 
-public sealed record Pente(string Posicao, string Fabricante, string Modelo, long Bytes, int Mhz);
+/// <param name="Mhz">velocidade configurada</param>
+/// <param name="MhzMaximo">a que o firmware diz que o pente aguenta (0 quando não informa)</param>
+public sealed record Pente(string Posicao, string Fabricante, string Modelo, long Bytes, int Mhz, int MhzMaximo = 0);
 
 public sealed record Disco(string Nome, string Tipo, long Bytes);
 
-public sealed record Tela(string Nome, int Largura, int Altura, int Hertz, int HertzMaximo, bool Principal);
+/// <param name="Placa">a placa de vídeo em que a tela está ligada</param>
+public sealed record Tela(string Nome, int Largura, int Altura, int Hertz, int HertzMaximo, bool Principal, string Placa = "");
 
 /// <summary>O que este computador tem. Só lê: registro, firmware (SMBIOS) e o próprio Windows. Não pede administrador.</summary>
 public static class MeuPc
@@ -37,6 +40,13 @@ public static class MeuPc
         return $"{Registro(chave, "BaseBoardManufacturer")} {Registro(chave, "BaseBoardProduct")}".Trim() +
                (bios.Length > 0 ? $" · BIOS {bios}" : "");
     }
+
+    public static DateTime? DataDaBios() =>
+        DateTime.TryParseExact(Registro(@"HARDWARE\DESCRIPTION\System\BIOS", "BIOSReleaseDate"), "MM/dd/yyyy",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var data) ? data : null;
+
+    /// <summary>Tem bateria: notebook (ou PC com nobreak ligado por USB, que o Windows conta igual).</summary>
+    public static bool Notebook() => GetSystemPowerStatus(out var energia) && (energia.BatteryFlag & 128) == 0 && energia.BatteryFlag != 255;
 
     // ----- memória (tabela SMBIOS do firmware, estrutura 17) -----
 
@@ -88,7 +98,7 @@ public static class MeuPc
             int mhz = Palavra(parte, 0x20) is > 0 and var configurada ? configurada : Palavra(parte, 0x15);
             // Algumas placas repetem o nome do encaixe nos dois canais: o "banco" desempata.
             string posicao = string.Join(" · ", new[] { Texto(parte, 0x10), Texto(parte, 0x11) }.Where(t => t.Length > 0));
-            pentes.Add(new Pente(posicao, Texto(parte, 0x17), Texto(parte, 0x1A), bytes, mhz));
+            pentes.Add(new Pente(posicao, Texto(parte, 0x17), Texto(parte, 0x1A), bytes, mhz, Palavra(parte, 0x15)));
         }
         return pentes;
     }
@@ -136,7 +146,7 @@ public static class MeuPc
                 if (modo.dmPelsWidth == atual.dmPelsWidth && modo.dmPelsHeight == atual.dmPelsHeight)
                     maximo = Math.Max(maximo, modo.dmDisplayFrequency);
             telas.Add(new Tela(nomes.GetValueOrDefault(adaptador.DeviceName, "Monitor"), (int)atual.dmPelsWidth, (int)atual.dmPelsHeight,
-                               (int)atual.dmDisplayFrequency, (int)maximo, (adaptador.StateFlags & 4) != 0));
+                               (int)atual.dmDisplayFrequency, (int)maximo, (adaptador.StateFlags & 4) != 0, adaptador.DeviceString));
         }
         return telas.OrderByDescending(t => t.Principal).ToList();
     }
@@ -197,6 +207,10 @@ public static class MeuPc
         [FieldOffset(184)] public uint dmDisplayFrequency;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Energia { public byte Tomada, BatteryFlag, Percentual, Reserva; public int Resta, Total; }
+
+    [DllImport("kernel32.dll")] private static extern bool GetSystemPowerStatus(out Energia energia);
     [DllImport("kernel32.dll")] private static extern uint GetSystemFirmwareTable(uint provedor, uint tabela, byte[]? saida, uint tamanho);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplayDevices(string? dispositivo, uint i, ref DisplayDevice d, uint opcoes);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplaySettings(string dispositivo, int modo, ref DEVMODE d);

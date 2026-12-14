@@ -77,7 +77,9 @@ public partial class MainWindow : Window
     private void Aba_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsInitialized || PagAjustes == null) return;
+        Core.Telemetria.Contar(_app.Config, ((FrameworkElement)sender).Name["Aba".Length..]);
         PagPainel.Visibility = Ver(AbaPainel);
+        PagDiagnostico.Visibility = Ver(AbaDiagnostico);
         PagMemoria.Visibility = Ver(AbaMemoria);
         PagLimpeza.Visibility = Ver(AbaLimpeza);
         PagEspaco.Visibility = Ver(AbaEspaco);
@@ -94,6 +96,7 @@ public partial class MainWindow : Window
         PagFerramentas.Visibility = Ver(AbaFerramentas);
 
         if (sender == AbaPainel) PagPainel.Mostrar(_app);
+        if (sender == AbaDiagnostico) PagDiagnostico.Mostrar(_app, IrPara);
         if (sender == AbaFerramentas) PagFerramentas.Mostrar();
         if (sender == AbaApps) PagApps.Mostrar();
         if (sender == AbaMeuPc) PagMeuPc.Mostrar();
@@ -112,6 +115,11 @@ public partial class MainWindow : Window
 
         static Visibility Ver(System.Windows.Controls.RadioButton aba) =>
             aba.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void IrPara(string aba)
+    {
+        if (FindName("Aba" + aba) is System.Windows.Controls.RadioButton botao) botao.IsChecked = true;
     }
 
     internal void PerguntarIa(string foco, string extra, string? titulo)

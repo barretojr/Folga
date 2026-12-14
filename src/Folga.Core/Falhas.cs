@@ -5,7 +5,7 @@ namespace Folga.Core;
 
 /// <summary>
 /// Relatórios de erro do próprio Folga. Ficam só neste PC, sem nome de usuário nem do computador, e só saem daqui
-/// se a pessoa copiar e enviar.
+/// se a pessoa copiar e enviar, ou ligar o envio (veja Telemetria).
 /// </summary>
 public static class Falhas
 {

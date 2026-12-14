@@ -21,7 +21,7 @@ public class PartidasTests
         Assert.Contains("Desempenho", Assert.Single(lida.Sugestoes));
         var linhas = File.ReadAllLines(partidas.CaminhoDe(guardada));
         Assert.Equal(101, linhas.Length);
-        Assert.Equal("1,80,40,60,60,4500,99,70,1900,0.5,0.5", linhas[1]);
+        Assert.Equal("1,80,40,60,60,4500,99,70,1900,0.5,0.5,0,0", linhas[1]);
 
         partidas.Apagar(guardada);
         Assert.Empty(partidas.Ler());

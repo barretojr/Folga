@@ -64,11 +64,23 @@ public class NuvemTests
     [Fact]
     public async Task Servidor_fora_ou_sem_versao_liberada_nao_segura_a_atualizacao()
     {
-        Task<Version?> Perguntar(HttpClient c) => new ServidorDaNuvem(c, Servidor).VersaoLiberada(testes: false);
+        Task<Liberacao?> Perguntar(HttpClient c) => new ServidorDaNuvem(c, Servidor).VersaoLiberada(testes: false);
         Assert.Null(await Perguntar(Respondendo(HttpStatusCode.NoContent)));
         Assert.Null(await Perguntar(Respondendo(HttpStatusCode.BadGateway)));
         Assert.Null(await Perguntar(new HttpClient(new Falso(_ => throw new HttpRequestException()))));
-        Assert.Equal(new Version(2, 3, 0), await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0"}""")));
+        Assert.Equal(new Liberacao(new Version(2, 3, 0)), await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","minima":null}""")));
+        Assert.Equal(new Liberacao(new Version(2, 3, 0), new Version(2, 1, 0), "novo"),
+            await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","minima":"2.1.0","notas":"novo"}""")));
+        var comToque = await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","toque":1765000000000}"""));
+        Assert.Equal(1765000000000, comToque!.Toque);
+        Assert.True(comToque.IdadeDoToque > TimeSpan.FromMinutes(30)); // um toque antigo não toca
+
+        // O som só vale se for o do hash pedido.
+        string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("som"u8));
+        Task<byte[]?> Baixar(string corpo, string pedido) => new ServidorDaNuvem(Respondendo(HttpStatusCode.OK, corpo), Servidor).Som(pedido);
+        Assert.Equal("som"u8.ToArray(), await Baixar("som", hash));
+        Assert.Null(await Baixar("outro", hash));
+        Assert.Null(await Baixar("som", "../v1/pecas"));
     }
 
     [Fact]

@@ -121,7 +121,7 @@ public sealed class PaginaApps : System.Windows.Controls.UserControl
             var grade = new WrapPanel();
             foreach (var app in grupo)
             {
-                var caixa = new CheckBox { Content = app.Nome, Width = 210, Margin = new Thickness(0, 0, 0, 8), ToolTip = app.Id };
+                var caixa = new Chave { Content = app.Nome, Width = 210, Margin = new Thickness(0, 0, 0, 8), ToolTip = app.Id };
                 _marcas.Add((app, caixa));
                 grade.Children.Add(caixa);
             }

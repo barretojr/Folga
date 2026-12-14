@@ -4,6 +4,7 @@ name: Publicar
 #   branch main: versão final, com o número digitado (grande . pequena . correção, ex.: 1.1.0).
 #   branch pre-release: versão de teste, que soma 1 no último número.
 # Pull request para a main só testa e gera os pacotes.
+# Antes de publicar, a execução espera a aprovação (botão "Review deployments" na página da execução).
 on:
   pull_request:
     branches: [main]
@@ -23,7 +24,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Quem aprova é definido em Settings > Environments > publicacao. Se o ambiente for apagado, o GitHub o recria sem trava.
+  confirmar:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: publicacao
+    steps:
+      - run: echo "Publicação aprovada."
+
   publicar:
+    needs: confirmar
+    # Em pull request a confirmação é pulada; recusada ou cancelada, nada é gerado.
+    if: ${{ !cancelled() && (needs.confirmar.result == 'success' || needs.confirmar.result == 'skipped') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7

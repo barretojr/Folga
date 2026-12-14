@@ -17,6 +17,9 @@ public sealed record RetratoDoPc
     public IReadOnlyList<Pente> Pentes { get; init; } = [];
     public IReadOnlyList<Tela> Telas { get; init; } = [];
     public IReadOnlyList<Disco> Discos { get; init; } = [];
+    public PlacaNvidia? Nvidia { get; init; }
+    public DateTime? Bios { get; init; }
+    public bool Notebook { get; init; }
     public DriverInstalado? Driver { get; init; }
     public Memoria Memoria { get; init; } = new(0, 0, 0, 0);
     public IReadOnlyList<AppPesado> Apps { get; init; } = [];
@@ -33,7 +36,10 @@ public sealed record RetratoDoPc
     public IReadOnlyList<ResultadoDeRede> Testes { get; init; } = [];
     public IReadOnlyList<string> Falhas { get; init; } = [];
 
-    public static RetratoDoPc Ler()
+    public static RetratoDoPc Ler() => Ler(null);
+
+    /// <param name="sensores">o app aberto passa os dele; sem isso, lê pelo app aberto ou direto</param>
+    public static RetratoDoPc Ler(Func<Resumo>? sensores)
     {
         var falhas = new List<string>();
         T Tentar<T>(string oque, Func<T> ler, T reserva)
@@ -66,11 +72,14 @@ public sealed record RetratoDoPc
             Pentes = Tentar("memória instalada", MeuPc.Pentes, []),
             Telas = Tentar("monitores", MeuPc.Monitores, []),
             Discos = Tentar("discos", MeuPc.Discos, []),
+            Nvidia = Tentar("placa NVIDIA", PlacaNvidia.Ler, null),
+            Bios = Tentar("BIOS", MeuPc.DataDaBios, null),
+            Notebook = Tentar("bateria", MeuPc.Notebook, false),
             Driver = Tentar("driver de vídeo", () => maquina == null ? null : Core.Driver.Ler(maquina.Gpu), null),
             Memoria = Tentar("memória", Core.Memoria.Ler, vazio.Memoria),
             Apps = Tentar<IReadOnlyList<AppPesado>>("apps", () => Agrupador.Agrupar().Apps.GroupBy(a => a.Nome)
                 .Select(g => new AppPesado(g.Key, g.Sum(a => a.Privada))).OrderByDescending(a => a.Bytes).Take(8).ToList(), []),
-            Sensores = Tentar("sensores", () => DoAppAberto() ?? DiretoDosSensores(), vazio.Sensores),
+            Sensores = Tentar("sensores", () => sensores?.Invoke() ?? DoAppAberto() ?? DiretoDosSensores(), vazio.Sensores),
             Unidades = Tentar<IReadOnlyList<Unidade>>("unidades", () => DriveInfo.GetDrives()
                 .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
                 .Select(d => new Unidade(d.Name.TrimEnd('\\'), d.TotalFreeSpace, d.TotalSize)).ToList(), []),

@@ -82,7 +82,7 @@ public sealed class PaginaOtimizar : System.Windows.Controls.UserControl
             foreach (var o in grupo)
             {
                 bool pode = !o.PrecisaAdmin || Environment.IsPrivilegedProcess;
-                var chave = new CheckBox { VerticalAlignment = VerticalAlignment.Center, IsEnabled = pode, Margin = new Thickness(0, 0, 8, 0) };
+                var chave = new Chave { VerticalAlignment = VerticalAlignment.Center, IsEnabled = pode, Margin = new Thickness(0, 0, 8, 0) };
                 try { chave.IsChecked = _otimizador.Ligada(o); }
                 catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException) { chave.IsEnabled = false; }
                 chave.Click += (_, _) => Alternar(o, chave);
@@ -116,7 +116,7 @@ public sealed class PaginaOtimizar : System.Windows.Controls.UserControl
         var marcas = new List<(AppDeFabrica App, CheckBox Caixa)>();
         foreach (var a in instalados)
         {
-            var caixa = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var caixa = new Chave { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             marcas.Add((a, caixa));
             _apps.Children.Add(Pecas.Linha(a.Nome, a.Pacote, new Border(), caixa));
         }

@@ -90,7 +90,7 @@ public sealed class PaginaMeuPc : System.Windows.Controls.UserControl
             ($"{Formato.Bytes(memoria.Total)} utilizáveis", pentes.Count == 0 ? "" : $"{pentes.Count} pente(s) instalado(s)"),
         };
         ram.AddRange(pentes.Select(p => ($"{p.Fabricante} {p.Modelo}".Trim(),
-                                         $"{Formato.Bytes(p.Bytes)} · {p.Mhz} MT/s · {p.Posicao}")));
+                                         $"{Formato.Bytes(p.Bytes)} · {p.Mhz} MT/s{(p.MhzMaximo > p.Mhz ? $" (aguenta {p.MhzMaximo})" : "")} · {p.Posicao}")));
 
         List<(string, List<(string, string)>)> partes =
         [

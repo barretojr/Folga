@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -25,10 +26,54 @@ public static class Calculadora
 
     public static Catalogo Catalogo => _catalogo ??= Ler();
 
+    private static readonly JsonSerializerOptions Opcoes = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>O catálogo que veio dentro do app: vale sem internet e enquanto o servidor não publicar um.</summary>
     private static Catalogo Ler()
     {
         using var arquivo = typeof(Calculadora).Assembly.GetManifestResourceStream("pecas.json")!;
-        return JsonSerializer.Deserialize<Catalogo>(arquivo, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        return JsonSerializer.Deserialize<Catalogo>(arquivo, Opcoes)!;
+    }
+
+    /// <summary>A cópia do último catálogo baixado do servidor.</summary>
+    public static string Cache => Path.Combine(Config.Pasta, "pecas.json");
+
+    public static void CarregarDoCache(string? arquivo = null)
+    {
+        try
+        {
+            if (File.Exists(arquivo ?? Cache)) Usar(File.ReadAllText(arquivo ?? Cache));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <returns>false quando o catálogo está incompleto ou é mais velho que o do app (depois de uma atualização, vale o do app)</returns>
+    public static bool Usar(string json)
+    {
+        Catalogo? novo;
+        try { novo = JsonSerializer.Deserialize<Catalogo>(json, Opcoes); }
+        catch (JsonException) { return false; }
+        // AcharProcessador conta com a família antes do modelo ("Ryzen 5 5600").
+        if (novo is not { Processadores.Count: > 0, Placas.Count: > 0 } ||
+            !novo.Processadores.All(p => p is { Indice: > 0, Nome: not null } && p.Nome.Contains(' ')) ||
+            !novo.Placas.All(p => p is { Indice: > 0, Nome.Length: > 0 }) || Mes(novo) < Mes(Ler()))
+            return false;
+        _catalogo = novo;
+        return true;
+
+        static DateTime Mes(Catalogo c) =>
+            DateTime.TryParseExact(c.Atualizado, "MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var mes) ? mes : default;
+    }
+
+    public static void Guardar(string json, string? arquivo = null)
+    {
+        string destino = arquivo ?? Cache;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+            if (Config.PodeGravar(destino)) File.WriteAllText(destino, json);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     public static Peca? AcharProcessador(string nome)

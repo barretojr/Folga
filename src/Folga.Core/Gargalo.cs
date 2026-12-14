@@ -2,7 +2,7 @@ namespace Folga.Core;
 
 public sealed record Amostra(
     string Jogo, double Fps, float? CpuUso, float? CpuNucleo, float? CpuTemp, float? CpuMhz,
-    float? GpuUso, float? GpuTemp, float? GpuMhz, double Ram, double? Vram);
+    float? GpuUso, float? GpuTemp, float? GpuMhz, double Ram, double? Vram, double PiorQuadroMs = 0, int Engasgos = 0);
 
 public enum Limite
 {
@@ -40,12 +40,14 @@ public static class Gargalo
             placa == null ? null : tudo.FirstOrDefault(l => l.Hardware == placa.Hardware && l.Tipo == tipo && l.Nome == nome)?.Valor;
         float? usada = DaPlaca("SmallData", "GPU Memory Used"), total = DaPlaca("SmallData", "GPU Memory Total");
 
+        var (pior, engasgos) = ContaDeQuadros.Tropecos(fps.Tempos);
+
         return new Amostra(
             fps.Processo, fps.Atual, resumo.CpuUso, nucleos.Count > 0 ? nucleos.Max(l => l.Valor) : null,
             resumo.CpuTemp, resumo.CpuMhz,
             placa?.Valor ?? resumo.GpuUso, DaPlaca("Temperature", "GPU Core") ?? resumo.GpuTemp,
             DaPlaca("Clock", "GPU Core") ?? resumo.GpuMhz,
-            ram, usada is { } u && total is > 0 ? u / total.Value : null);
+            ram, usada is { } u && total is > 0 ? u / total.Value : null, pior, engasgos);
     }
 
     public static Diagnostico? Avaliar(IReadOnlyList<Amostra> amostras, int hertz)

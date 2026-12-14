@@ -94,14 +94,88 @@ public class AtualizacaoTests
         Assert.Equal([null, "\"abc\""], marcas);
     }
 
+    [Theory]
+    [InlineData("3.0.0", "3.1.0", "3.2.0", true)]
+    [InlineData("3.0.0", "3.1.0", "3.1.0", true)]
+    [InlineData("3.1.0", "3.1.0", "3.2.0", false)] // já cumpre a mínima
+    [InlineData("3.0.0", null, "3.2.0", false)]    // servidor não desativou nada
+    [InlineData("3.0.0", "3.1.0", null, false)]    // não há para onde ir: não trava
+    [InlineData("3.0.0", "9.0.0", "3.2.0", false)] // mínima que ninguém publicou
+    public void SoTravaVersaoDesativadaQueTemSubstituta(string atual, string? minima, string? disponivel, bool trava)
+    {
+        static Version? V(string? t) => t == null ? null : Version.Parse(t);
+        Assert.Equal(trava, Atualizacao.Obrigatoria(V(atual)!, V(minima), V(disponivel)));
+    }
+
+    [Fact]
+    public void InstalacaoQueFalhouETentadaDeNovoMaisTarde()
+    {
+        var agora = new DateTime(2026, 12, 1, 12, 0, 0);
+        var nova = new Version(3, 2, 0);
+        Assert.True(Atualizacao.PodeTentar("", null, nova, agora, obrigatoria: false));
+        Assert.False(Atualizacao.PodeTentar("3.2.0", agora.AddMinutes(-30), nova, agora, obrigatoria: true));
+        Assert.True(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-1), nova, agora, obrigatoria: true));
+        Assert.False(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-1), nova, agora, obrigatoria: false));
+        Assert.True(Atualizacao.PodeTentar("3.2.0", agora.AddHours(-24), nova, agora, obrigatoria: false));
+    }
+
+    [Theory]
+    [InlineData(true, 200, 100, 5, 120, true)]
+    [InlineData(false, 200, 100, 5, 120, false)] // desligou
+    [InlineData(true, 100, 100, 5, 120, false)]  // já ouviu
+    [InlineData(true, 0, 0, 0, 120, false)]      // nunca apertaram
+    [InlineData(true, 200, 100, 31, 120, false)] // velho demais
+    [InlineData(true, 200, 100, 5, 30, false)]   // tocou há menos de uma hora
+    public void SomNaoTocaParaQuemDesligouNemRepete(bool ligada, long toque, long ouvido, int idade, int desdeOUltimo, bool toca)
+    {
+        var agora = new DateTime(2026, 12, 1, 12, 0, 0);
+        Assert.Equal(toca, Brincadeira.DeveTocar(ligada, toque, ouvido, TimeSpan.FromMinutes(idade), agora.AddMinutes(-desdeOUltimo), agora));
+        Assert.True(new Config().SomDeBrincadeira);
+    }
+
+    [Fact]
+    public void SomEUmWavInteiroECurto()
+    {
+        var wav = Brincadeira.Som();
+        Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(wav, 0, 4));
+        Assert.Equal(wav.Length - 8, BitConverter.ToInt32(wav, 4));
+        Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
+        Assert.True((wav.Length - 44) / (22050 * 2.0) < 2);
+    }
+
+    [Fact]
+    public void SomDeForaEConferidoEAbaixado()
+    {
+        static byte[] Wav(short amostra, int quantas, short bits = 16)
+        {
+            using var m = new MemoryStream();
+            using (var w = new BinaryWriter(m))
+            {
+                w.Write("RIFF"u8); w.Write(48 + quantas * 2); w.Write("WAVE"u8);
+                w.Write("LIST"u8); w.Write(4); w.Write("INFO"u8); // bloco extra, comum em arquivo de verdade
+                w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(8000); w.Write(16000); w.Write((short)2); w.Write(bits);
+                w.Write("data"u8); w.Write(quantas * 2);
+                for (int i = 0; i < quantas; i++) w.Write(amostra);
+            }
+            return m.ToArray();
+        }
+
+        var alto = Brincadeira.Preparar(Wav(32000, 100))!;
+        Assert.Equal(44 + 200, alto.Length); // sai só cabeçalho e amostras
+        Assert.Equal(9000, BitConverter.ToInt16(alto, 44));
+        Assert.Equal(1000, BitConverter.ToInt16(Brincadeira.Preparar(Wav(1000, 100))!, 44));
+        Assert.Null(Brincadeira.Preparar(Wav(1, 8000 * 6)));   // mais de 5 s
+        Assert.Null(Brincadeira.Preparar(Wav(1, 100, bits: 8)));
+        Assert.Null(Brincadeira.Preparar(Wav(1, 100)[..60]));  // cortado
+        Assert.Null(Brincadeira.Preparar(new byte[100]));
+    }
+
     [Fact]
     public void ProcuraQuandoPassaOIntervalo()
     {
         var agora = new DateTime(2026, 12, 1, 12, 0, 0);
         var hora = TimeSpan.FromHours(1);
 
-        Assert.Equal(60, new Config().MinutosEntreProcuras);
-        Assert.Contains(Atualizacao.Intervalos, i => i.Minutos == 60);
         Assert.True(Atualizacao.HoraDeProcurar(null, agora, hora));
         Assert.False(Atualizacao.HoraDeProcurar(agora.AddMinutes(-59), agora, hora));
         Assert.True(Atualizacao.HoraDeProcurar(agora.AddMinutes(-60), agora, hora));

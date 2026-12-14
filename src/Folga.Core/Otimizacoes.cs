@@ -133,6 +133,13 @@ public sealed class Otimizador(string? arquivoDeCopia = null) : IOtimizador
     }
 
     /// <summary>Volta ao que era. Sem cópia (já estava assim antes do Folga), não mexe e devolve falso.</summary>
+    /// <summary>Os ajustes com cópia do valor original: os que o Folga mudou e ainda dá para desfazer.</summary>
+    public List<Otimizacao> Guardadas()
+    {
+        var copias = LerCopias();
+        return Todas.Where(o => o.Id == Energia ? copias.ContainsKey(Energia) : o.Valores.Any(v => copias.ContainsKey($"{o.Id}|{v.Nome}"))).ToList();
+    }
+
     public bool Desfazer(Otimizacao o)
     {
         var copias = LerCopias();
@@ -164,8 +171,7 @@ public sealed class Otimizador(string? arquivoDeCopia = null) : IOtimizador
     private void GravarCopias(Dictionary<string, string?> copias)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_copias)!);
-        if (!Config.PodeGravar(_copias)) throw new IOException("Não é seguro gravar a cópia dos valores originais.");
-        File.WriteAllText(_copias, JsonSerializer.Serialize(copias));
+        if (!Config.Gravar(_copias, JsonSerializer.Serialize(copias))) throw new IOException("Não é seguro gravar a cópia dos valores originais.");
     }
 
     private static RegistryKey Raiz(Valor v) => v.Maquina ? Registry.LocalMachine : Registry.CurrentUser;
