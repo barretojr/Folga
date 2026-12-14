@@ -84,6 +84,21 @@ public class NuvemTests
     }
 
     [Fact]
+    public async Task Sinais_ao_vivo_chegam_na_ordem_e_o_resto_e_ignorado()
+    {
+        const string fluxo = ": oi\n\ndata: som 123\n\n: vivo\n\ndata: som 124 abc\n\ndata: apagar tudo\n\ndata: som x\n\ndata: versao\n\ndata: aviso\n\n";
+        var chegaram = new List<Sinal>();
+        var servidor = new ServidorDaNuvem(Respondendo(HttpStatusCode.OK, fluxo), Servidor);
+        Assert.True(await servidor.Ouvir(s => { chegaram.Add(s); return Task.CompletedTask; }, () => true));
+        Assert.Equal([new("som", 123), new("som", 124, "abc"), new("versao"), new("aviso")], chegaram);
+
+        Assert.False(await new ServidorDaNuvem(Respondendo(HttpStatusCode.NotFound), Servidor).Ouvir(_ => Task.CompletedTask, () => true));
+        Assert.Equal(TimeSpan.FromSeconds(5), Sinal.Espera(1, 0));
+        Assert.Equal(TimeSpan.FromSeconds(20), Sinal.Espera(3, 0));
+        Assert.Equal(TimeSpan.FromSeconds(450), Sinal.Espera(99, 1));
+    }
+
+    [Fact]
     public void Nada_acima_da_versao_liberada_e_oferecido()
     {
         const string releases = """[{"tag_name":"v2.4.0","assets":[]},{"tag_name":"v2.3.0","assets":[]}]""";

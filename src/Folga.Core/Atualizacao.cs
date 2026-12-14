@@ -31,7 +31,7 @@ public static class Atualizacao
         Interpretar(await cliente.GetStringAsync(Releases, ct), atual, testes);
 
     /// <summary>De quanto em quanto tempo o app aberto pergunta se há versão nova.</summary>
-    public static readonly TimeSpan Entre = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan Entre = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// O servidor desativou a versão <paramref name="atual"/>. Só vale se já há para onde ir: sem isso, um número errado
