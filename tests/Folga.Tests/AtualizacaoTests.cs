@@ -121,16 +121,16 @@ public class AtualizacaoTests
 
     [Theory]
     [InlineData(true, 200, 100, 5, 120, true)]
-    [InlineData(false, 200, 100, 5, 120, false)] // não ligou
+    [InlineData(false, 200, 100, 5, 120, false)] // desligou
     [InlineData(true, 100, 100, 5, 120, false)]  // já ouviu
     [InlineData(true, 0, 0, 0, 120, false)]      // nunca apertaram
     [InlineData(true, 200, 100, 31, 120, false)] // velho demais
     [InlineData(true, 200, 100, 5, 30, false)]   // tocou há menos de uma hora
-    public void SomSoTocaParaQuemLigouESemRepetir(bool ligada, long toque, long ouvido, int idade, int desdeOUltimo, bool toca)
+    public void SomNaoTocaParaQuemDesligouNemRepete(bool ligada, long toque, long ouvido, int idade, int desdeOUltimo, bool toca)
     {
         var agora = new DateTime(2026, 12, 1, 12, 0, 0);
         Assert.Equal(toca, Brincadeira.DeveTocar(ligada, toque, ouvido, TimeSpan.FromMinutes(idade), agora.AddMinutes(-desdeOUltimo), agora));
-        Assert.False(new Config().SomDeBrincadeira);
+        Assert.True(new Config().SomDeBrincadeira);
     }
 
     [Fact]
@@ -141,6 +141,33 @@ public class AtualizacaoTests
         Assert.Equal(wav.Length - 8, BitConverter.ToInt32(wav, 4));
         Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
         Assert.True((wav.Length - 44) / (22050 * 2.0) < 2);
+    }
+
+    [Fact]
+    public void SomDeForaEConferidoEAbaixado()
+    {
+        static byte[] Wav(short amostra, int quantas, short bits = 16)
+        {
+            using var m = new MemoryStream();
+            using (var w = new BinaryWriter(m))
+            {
+                w.Write("RIFF"u8); w.Write(48 + quantas * 2); w.Write("WAVE"u8);
+                w.Write("LIST"u8); w.Write(4); w.Write("INFO"u8); // bloco extra, comum em arquivo de verdade
+                w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(8000); w.Write(16000); w.Write((short)2); w.Write(bits);
+                w.Write("data"u8); w.Write(quantas * 2);
+                for (int i = 0; i < quantas; i++) w.Write(amostra);
+            }
+            return m.ToArray();
+        }
+
+        var alto = Brincadeira.Preparar(Wav(32000, 100))!;
+        Assert.Equal(44 + 200, alto.Length); // sai só cabeçalho e amostras
+        Assert.Equal(16384, BitConverter.ToInt16(alto, 44));
+        Assert.Equal(1000, BitConverter.ToInt16(Brincadeira.Preparar(Wav(1000, 100))!, 44));
+        Assert.Null(Brincadeira.Preparar(Wav(1, 8000 * 6)));   // mais de 5 s
+        Assert.Null(Brincadeira.Preparar(Wav(1, 100, bits: 8)));
+        Assert.Null(Brincadeira.Preparar(Wav(1, 100)[..60]));  // cortado
+        Assert.Null(Brincadeira.Preparar(new byte[100]));
     }
 
     [Fact]

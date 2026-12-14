@@ -134,7 +134,7 @@ public partial class App
 
     private static string Curto(string texto) => texto.Length > 200 ? texto[..200] + "…" : texto;
 
-    /// <summary>A brincadeira do botão do painel: só para quem ligou, e nunca por cima de jogo, tela cheia ou apresentação.</summary>
+    /// <summary>A brincadeira do botão do painel: para quem não desligou, e nunca por cima de jogo, tela cheia ou apresentação.</summary>
     private async Task TocarSeMandaram(Liberacao liberada)
     {
         if (!Brincadeira.DeveTocar(Config.SomDeBrincadeira, liberada.Toque, Config.UltimoToque, liberada.IdadeDoToque, Config.TocouEm, DateTime.Now))
@@ -142,18 +142,23 @@ public partial class App
         try
         {
             if (!await Task.Run(PodeFazerBarulho)) return;
+            byte[]? wav = null;
+            if (liberada.Som != null)
+            {
+                if (await _publicacoes!.Som(liberada.Som) is not { } baixado || (wav = Brincadeira.Preparar(baixado)) == null) return;
+            }
             (Config.UltimoToque, Config.TocouEm) = (liberada.Toque, DateTime.Now);
             Config.Salvar();
-            _ = TocarBrincadeira();
+            _ = TocarBrincadeira(wav);
             _bandeja?.Avisar("Foi o dono do Folga 😄", "Para não ouvir mais, desligue a brincadeira em Ajustes.");
         }
         catch (Exception e) { Falhas.Registrar(e, "brincadeira", Contexto()); }
     }
 
     // PlaySync fora da tela: com Play, o Windows leria um pedaço de memória que o coletor de lixo pode mudar de lugar.
-    public static Task TocarBrincadeira() => Task.Run(() =>
+    public static Task TocarBrincadeira(byte[]? wav = null) => Task.Run(() =>
     {
-        using var tocador = new System.Media.SoundPlayer(new MemoryStream(Brincadeira.Som()));
+        using var tocador = new System.Media.SoundPlayer(new MemoryStream(wav ?? Brincadeira.Som()));
         tocador.PlaySync();
     });
 

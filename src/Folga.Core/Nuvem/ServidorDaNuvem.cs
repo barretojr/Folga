@@ -10,7 +10,8 @@ namespace Folga.Core;
 /// <param name="Notas">o que mudou na liberada</param>
 /// <param name="Toque">quando o dono apertou o botão do som, em ms desde 1970</param>
 /// <param name="IdadeDoToque">há quanto tempo, pelo relógio do servidor: o do PC pode estar errado</param>
-public sealed record Liberacao(Version Versao, Version? Minima = null, string? Notas = null, long Toque = 0, TimeSpan IdadeDoToque = default);
+/// <param name="Som">hash do som a tocar; nulo é o assobio do app</param>
+public sealed record Liberacao(Version Versao, Version? Minima = null, string? Notas = null, long Toque = 0, TimeSpan IdadeDoToque = default, string? Som = null);
 
 public interface IPublicacoesDaNuvem
 {
@@ -18,6 +19,9 @@ public interface IPublicacoesDaNuvem
     Task<Liberacao?> VersaoLiberada(bool testes, CancellationToken ct = default);
 
     Task<List<Aviso>> Avisos(CancellationToken ct = default);
+
+    /// <returns>o arquivo daquele hash; null quando não veio ou não é ele</returns>
+    Task<byte[]?> Som(string hash, CancellationToken ct = default);
 
     /// <returns>o catálogo de peças publicado; null quando não há ou o servidor não respondeu</returns>
     Task<string?> Pecas(CancellationToken ct = default);
@@ -57,10 +61,29 @@ public sealed class ServidorDaNuvem(HttpClient cliente, Uri endereco) : IPublica
                          ms is > 0 and < 253402300799999 ? ms : 0;
             var idade = toque == 0 ? default : (resposta.Headers.Date ?? DateTimeOffset.UtcNow) - DateTimeOffset.FromUnixTimeMilliseconds(toque);
             return Version.TryParse(Texto("versao"), out var versao)
-                ? new Liberacao(versao, Version.TryParse(Texto("minima"), out var minima) ? minima : null, Texto("notas"), toque, idade)
+                ? new Liberacao(versao, Version.TryParse(Texto("minima"), out var minima) ? minima : null, Texto("notas"), toque, idade, Texto("som"))
                 : null;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException) { return null; }
+    }
+
+    public async Task<byte[]?> Som(string hash, CancellationToken ct = default)
+    {
+        // Só o hash vem do servidor: o endereço é sempre este, e o conteúdo tem de bater com ele.
+        if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitLower)) return null;
+        try
+        {
+            using var limite = ComPrazo(ct);
+            using var resposta = await cliente.GetAsync(Rota("/v1/sons/" + hash), HttpCompletionOption.ResponseHeadersRead, limite.Token);
+            if (resposta.StatusCode != HttpStatusCode.OK) return null;
+            await using var corpo = await resposta.Content.ReadAsStreamAsync(limite.Token);
+            var buffer = new byte[Brincadeira.MaiorArquivo + 1];
+            int lidos = await corpo.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, limite.Token);
+            if (lidos > Brincadeira.MaiorArquivo) return null;
+            var dados = buffer[..lidos];
+            return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(dados)) == hash ? dados : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException) { return null; }
     }
 
     public async Task<List<Aviso>> Avisos(CancellationToken ct = default)

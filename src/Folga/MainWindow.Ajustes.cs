@@ -137,7 +137,7 @@ public partial class MainWindow
     {
         _app.Config.SomDeBrincadeira = ChkSom.IsChecked == true;
         _app.Config.Salvar();
-        // Ao ligar, toca uma vez: a pessoa sabe o que aceitou.
+        // Ao ligar, toca uma vez: a pessoa ouve o que é.
         if (_app.Config.SomDeBrincadeira) _ = App.TocarBrincadeira();
     }
 

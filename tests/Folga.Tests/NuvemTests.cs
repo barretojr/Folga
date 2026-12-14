@@ -74,6 +74,13 @@ public class NuvemTests
         var comToque = await Perguntar(Respondendo(HttpStatusCode.OK, """{"versao":"2.3.0","toque":1765000000000}"""));
         Assert.Equal(1765000000000, comToque!.Toque);
         Assert.True(comToque.IdadeDoToque > TimeSpan.FromMinutes(30)); // um toque antigo não toca
+
+        // O som só vale se for o do hash pedido.
+        string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("som"u8));
+        Task<byte[]?> Baixar(string corpo, string pedido) => new ServidorDaNuvem(Respondendo(HttpStatusCode.OK, corpo), Servidor).Som(pedido);
+        Assert.Equal("som"u8.ToArray(), await Baixar("som", hash));
+        Assert.Null(await Baixar("outro", hash));
+        Assert.Null(await Baixar("som", "../v1/pecas"));
     }
 
     [Fact]
