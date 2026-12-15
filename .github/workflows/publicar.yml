@@ -3,11 +3,8 @@ name: Publicar
 # Release só pelo botão (Actions > Publicar > Run workflow). Nenhum envio, merge ou pull request publica.
 #   branch main: versão final, com o número digitado (grande . pequena . correção, ex.: 1.1.0).
 #   branch pre-release: versão de teste, que soma 1 no último número.
-# Pull request para a main só testa e gera os pacotes.
 # Antes de publicar, a execução espera a aprovação (botão "Review deployments" na página da execução).
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       versao:
@@ -20,13 +17,12 @@ permissions:
 
 # Uma release por vez, para duas não escolherem o mesmo número.
 concurrency:
-  group: publicar-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  group: publicar
   cancel-in-progress: false
 
 jobs:
   # Quem aprova é definido em Settings > Environments > publicacao. Se o ambiente for apagado, o GitHub o recria sem trava.
   confirmar:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: publicacao
     steps:
@@ -34,8 +30,6 @@ jobs:
 
   publicar:
     needs: confirmar
-    # Em pull request a confirmação é pulada; recusada ou cancelada, nada é gerado.
-    if: ${{ !cancelled() && (needs.confirmar.result == 'success' || needs.confirmar.result == 'skipped') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,7 +52,7 @@ jobs:
         run: |
           $ultima = git tag -l 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
                     ForEach-Object { [version]$_.Substring(1) } | Sort-Object | Select-Object -Last 1
-          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -ne 'refs/heads/pre-release') {
+          if ($env:GITHUB_REF -ne 'refs/heads/pre-release') {
             if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Publique pela branch main (final) ou pre-release (teste).' }
             $texto = $env:PEDIDA.Trim().TrimStart('v')
             if ($texto -notmatch '^\d+\.\d+\.\d+$') { throw "Versão inválida: '$env:PEDIDA'. Use três números, como 1.1.0." }
@@ -77,7 +71,7 @@ jobs:
         run: ./publicar.ps1 -Versao '${{ steps.versao.outputs.numero }}' -FiltroDeTestes 'Categoria!=Janela'
 
       - name: Criar a release
-        if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pre-release')
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pre-release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,9 +100,3 @@ jobs:
             --title "Folga $TAG" \
             --notes-file notas.md \
             ${flags[@]+"${flags[@]}"}
-      - name: Guardar os pacotes
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: pacotes
-          path: release/

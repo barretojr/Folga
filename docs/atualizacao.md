@@ -33,8 +33,8 @@ Os três números da versão:
 | Segundo | atualização pequena | 1.1.0 → 1.2.0 |
 | Terceiro | correção | 1.1.0 → 1.1.1 |
 
-1. O que for ficando pronto vai para a branch `pre-release`, de preferência por pull request: ele roda os testes
-   e guarda o instalador para baixar, sem publicar nada. Para publicar uma **versão de teste** (soma 1 no terceiro
+1. O que for ficando pronto vai para a branch `pre-release`, de preferência por pull request: ele roda os testes,
+   sem publicar nada. Para publicar uma **versão de teste** (soma 1 no terceiro
    número), use **Actions > Publicar > Run workflow** na `pre-release`, com o campo vazio. Ela só chega a quem
    ligou **Ajustes > Receber versões de teste**.
 2. Aprovado, abra um pull request de `pre-release` para a `main` e faça **merge commit**. O merge não publica nada.

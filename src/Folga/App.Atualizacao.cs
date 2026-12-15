@@ -159,12 +159,16 @@ public partial class App
         catch (Exception e) { Falhas.Registrar(e, "brincadeira", Contexto()); }
     }
 
-    // PlaySync fora da tela: com Play, o Windows leria um pedaço de memória que o coletor de lixo pode mudar de lugar.
+    // Pela sessão de sons do sistema o Folga não entra no misturador de volume do Windows (com SoundPlayer, ficava lá até fechar).
     public static Task TocarBrincadeira(byte[]? wav = null) => Task.Run(() =>
     {
-        using var tocador = new System.Media.SoundPlayer(new MemoryStream(wav ?? Brincadeira.Som()));
-        tocador.PlaySync();
+        PlaySound(wav ?? Brincadeira.Som(), 0, SomNaMemoria | SomSemPadrao | SomDoSistema); // só volta quando acaba
     });
+
+    private const uint SomSemPadrao = 0x2, SomNaMemoria = 0x4, SomDoSistema = 0x00200000;
+
+    [System.Runtime.InteropServices.DllImport("winmm.dll", EntryPoint = "PlaySoundW")]
+    private static extern bool PlaySound(byte[] wav, nint modulo, uint opcoes);
 
     private bool PodeTentar(Novidade nova) =>
         Atualizacao.PodeTentar(Config.TentouAtualizarPara, Config.TentouAtualizarEm, nova.Versao, DateTime.Now, Obrigatoria);
