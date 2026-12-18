@@ -132,4 +132,64 @@ public partial class MainWindow
     {
         if (ItemDe<LinhaEspaco>(sender) is { } l) AbrirNoExplorer(l.Caminho);
     }
+
+    private static bool DoSistema(string caminho)
+    {
+        caminho = caminho.TrimEnd('\\');
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return caminho.Length <= 3 || caminho.Equals(windows, StringComparison.OrdinalIgnoreCase) ||
+               caminho.StartsWith(windows + "\\", StringComparison.OrdinalIgnoreCase) ||
+               caminho.EndsWith("System Volume Information", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ApagarEspaco_Click(object sender, RoutedEventArgs e)
+    {
+        if (ItemDe<LinhaEspaco>(sender) is { } l) ApagarItens([l], l.Nome, l.Tamanho);
+    }
+
+    private void ApagarSelecionados_Click(object sender, RoutedEventArgs e)
+    {
+        var sel = ListaEspaco.SelectedItems.Cast<LinhaEspaco>().ToList();
+        if (sel.Count == 0) { EspacoStatus.Text = "Selecione itens na lista (Ctrl ou Shift para vários)."; return; }
+        ApagarItens(sel, sel.Count == 1 ? sel[0].Nome : $"{sel.Count} itens", sel.Count == 1 ? sel[0].Tamanho : "");
+    }
+
+    private void EsvaziarPasta_Click(object sender, RoutedEventArgs e)
+    {
+        if (_atual == null || DoSistema(_atual.Caminho)) { EspacoStatus.Text = "Entre numa pasta (não a raiz do disco nem do sistema) para esvaziar."; return; }
+        // lê do disco, não da lista: ela mostra só os 500 maiores
+        var itens = Directory.EnumerateFileSystemEntries(_atual.Caminho)
+            .Select(c => new LinhaEspaco("", Path.GetFileName(c), c, "", 0, Directory.Exists(c) ? _atual : null)).ToList();
+        if (itens.Count == 0) { EspacoStatus.Text = "A pasta já está vazia."; return; }
+        ApagarItens(itens, "tudo dentro de " + Path.GetFileName(_atual.Caminho.TrimEnd('\\')), Formato.Bytes(_atual.Tamanho), esvaziar: true);
+    }
+
+    private void ApagarItens(List<LinhaEspaco> itens, string o_que, string tamanho, bool esvaziar = false)
+    {
+        var alvos = itens.Where(i => !DoSistema(i.Caminho)).ToList();
+        if (alvos.Count == 0) { EspacoStatus.Text = "Isso é do sistema: o Folga não apaga."; return; }
+        string lista = string.Join("\n", alvos.Take(8).Select(i => "• " + i.Caminho)) + (alvos.Count > 8 ? $"\n• e mais {alvos.Count - 8}" : "");
+        if (!Confirmar($"Apagar {o_que}?",
+                       $"{lista}\n\n{tamanho}\nVai para a Lixeira. Se for grande demais para ela, o Windows pergunta se apaga de vez.", "Apagar")) return;
+
+        const Microsoft.VisualBasic.FileIO.UIOption ui = Microsoft.VisualBasic.FileIO.UIOption.AllDialogs;
+        const Microsoft.VisualBasic.FileIO.RecycleOption lixeira = Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin;
+        var feitos = new List<LinhaEspaco>();
+        string? erro = null;
+        foreach (var i in alvos)
+        {
+            try
+            {
+                if (i.No != null || Directory.Exists(i.Caminho)) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(i.Caminho, ui, lixeira);
+                else Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(i.Caminho, ui, lixeira);
+                feitos.Add(i);
+            }
+            catch (OperationCanceledException) { break; }
+            catch (Exception ex) { erro = $"{i.Nome}: {ex.Message}"; }
+        }
+        var restam = ((IEnumerable<LinhaEspaco>?)ListaEspaco.ItemsSource ?? []).Where(x => !feitos.Any(f => f.Caminho == x.Caminho)).ToList();
+        ListaEspaco.ItemsSource = esvaziar ? restam.Where(x => x.No == null && File.Exists(x.Caminho) || x.No != null && Directory.Exists(x.Caminho)).ToList() : restam;
+        EspacoStatus.Text = (feitos.Count > 0 ? $"Apagado: {feitos.Count} item(ns). Os totais só atualizam ao medir de novo." : "Nada foi apagado.") +
+                            (erro != null ? "  Falhou: " + erro : "");
+    }
 }

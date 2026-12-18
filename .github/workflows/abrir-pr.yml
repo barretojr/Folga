@@ -1,0 +1,30 @@
+name: Abrir PR para a main
+
+# Tudo que entra na pre-release vira (ou atualiza) um pull request para a main. Não faz merge nem publica.
+on:
+  push:
+    branches: [pre-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: abrir-pr
+
+jobs:
+  abrir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Criar o pull request, se ainda não houver um aberto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          novos=$(gh api "repos/$GH_REPO/compare/main...pre-release" --jq .ahead_by)
+          if [ "$novos" = 0 ]; then echo "Nada novo em relação à main."; exit 0; fi
+          aberto=$(gh pr list --base main --head pre-release --state open --json number --jq '.[0].number')
+          if [ -n "$aberto" ]; then echo "O PR #$aberto já está aberto e recebe os commits novos."; exit 0; fi
+          gh pr create --base main --head pre-release --title "Pre release" \
+            --body "Aberto sozinho: a pre-release tem mudanças que ainda não estão na main."
