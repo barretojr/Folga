@@ -287,14 +287,16 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button x:Name="BtnCancelarEspaco" Style="{StaticResource Botao}" Content="Cancelar" Click="CancelarEspaco_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource Botao}" Content="Escolher pasta…" Click="EscolherPasta_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Botao}" Content="Esvaziar pasta" Click="EsvaziarPasta_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Botao}" Content="Apagar selecionados" Click="ApagarSelecionados_Click" Margin="0,0,8,0"/>
                         <Button x:Name="BtnSubir" Style="{StaticResource Botao}" Content="Subir" Click="Subir_Click" IsEnabled="False" Margin="0,0,8,0"/>
                         <local:Chave x:Name="SoMaiores" Content="100 maiores arquivos" Click="SoMaiores_Click" VerticalAlignment="Center"/>
                         <local:BotaoIa Foco="espaco" Margin="14,0,0,0"/>
                     </StackPanel>
                     <TextBlock x:Name="EspacoStatus" VerticalAlignment="Center" Text="Escolha uma unidade ou pasta para medir." TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
                 </DockPanel>
-                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Apagado}" Margin="0,8,0,0" Text="Aqui nada é apagado: abra no Explorer e decida lá. Duplo clique entra na pasta."/>
-                <ListBox x:Name="ListaEspaco" ItemContainerStyle="{StaticResource Linha}" MouseDoubleClick="ListaEspaco_DuploClique">
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Apagado}" Margin="0,8,0,0" Text="Duplo clique entra na pasta; Ctrl/Shift seleciona vários. Apagar manda para a Lixeira depois de você confirmar."/>
+                <ListBox x:Name="ListaEspaco" SelectionMode="Extended" ItemContainerStyle="{StaticResource Linha}" MouseDoubleClick="ListaEspaco_DuploClique">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -303,6 +305,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="110"/>
                                     <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="84"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Icone}" FontFamily="{StaticResource Icons}" FontSize="16" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="1" Margin="0,0,16,0">
@@ -311,6 +314,7 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{Binding Tamanho}" FontFamily="{StaticResource Mono}" TextAlignment="Right" VerticalAlignment="Center"/>
                                 <Button Grid.Column="3" Style="{StaticResource Botao}" Content="Abrir" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AbrirNoExplorer_Click"/>
+                                <Button Grid.Column="4" Style="{StaticResource Botao}" Content="Apagar" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ApagarEspaco_Click"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
