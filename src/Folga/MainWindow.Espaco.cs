@@ -19,6 +19,7 @@ public partial class MainWindow
     private NoPasta? _atual;
     private CancellationTokenSource? _ctsEspaco;
     private List<ProgramaInstalado> _programas = [];
+    private readonly Dictionary<string, (Analise Analise, DateTime Quando)> _medidas = new(StringComparer.OrdinalIgnoreCase);
 
     private void MostrarUnidades()
     {
@@ -45,7 +46,7 @@ public partial class MainWindow
                 {
                     Style = (Style)FindResource("Botao"), Content = corpo, Margin = new Thickness(0, 0, 10, 0), Tag = d.Name,
                 };
-                botao.Click += async (s, _) => await MedirAsync((string)((FrameworkElement)s).Tag);
+                botao.Click += async (s, _) => await AbrirUnidadeAsync((string)((FrameworkElement)s).Tag);
                 PainelUnidades.Children.Add(botao);
             }
             catch (IOException) { /* unidade saiu no meio da leitura */ }
@@ -58,6 +59,16 @@ public partial class MainWindow
         if (d.ShowDialog(this) == true) await MedirAsync(d.FolderName);
     }
 
+    /// <summary>Disco já medido volta na hora; clicar nele de novo mede outra vez.</summary>
+    private async Task AbrirUnidadeAsync(string unidade)
+    {
+        if (!_medidas.TryGetValue(unidade, out var m) || m.Analise == _analise) { await MedirAsync(unidade); return; }
+        _ctsEspaco?.Cancel();
+        _analise = m.Analise;
+        await EntrarAsync(m.Analise.Raiz);
+        EspacoStatus.Text += $"  ·  medido às {m.Quando:HH:mm}, clique no disco para medir de novo";
+    }
+
     private void CancelarEspaco_Click(object sender, RoutedEventArgs e) => _ctsEspaco?.Cancel();
 
     private async Task MedirAsync(string pasta)
@@ -67,7 +78,7 @@ public partial class MainWindow
         BtnCancelarEspaco.Visibility = Visibility.Visible;
         (_analise, _atual) = (null, null);
         ListaEspaco.ItemsSource = null;
-        BtnSubir.IsEnabled = false;
+        BtnSubir.Visibility = Visibility.Collapsed;
         MostrarTrilha(null);
         EspacoStatus.Text = $"Medindo {pasta}…";
         var andamento = new Progress<long>(b =>
@@ -80,6 +91,7 @@ public partial class MainWindow
             var analise = await Task.Run(() => Espaco.Analisar(pasta, cts.Token, andamento), cts.Token);
             if (cts != _ctsEspaco) return;
             _analise = analise;
+            _medidas[pasta] = (analise, DateTime.Now);
             await EntrarAsync(analise.Raiz);
         }
         catch (OperationCanceledException) { if (cts == _ctsEspaco) EspacoStatus.Text = "Medição cancelada."; }
@@ -109,7 +121,7 @@ public partial class MainWindow
 
         EspacoStatus.Text = $"{caminho}  ·  {Formato.Bytes(no.Tamanho)}  ·  {no.Arquivos:N0} arquivos" +
                             NaoMedido(no) + (_analise?.Ilegiveis > 0 ? $"  ·  {_analise.Ilegiveis} pastas sem permissão ficaram de fora" : "");
-        BtnSubir.IsEnabled = no.Pai != null;
+        BtnSubir.Visibility = no.Pai != null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static LinhaEspaco DeArquivo(ArquivoGrande a, string nome, long total) =>
@@ -125,16 +137,24 @@ public partial class MainWindow
         if (_analise == null) { SoMaiores.IsChecked = false; return; }
         if (SoMaiores.IsChecked == true)
         {
-            long total = Math.Max(1, _analise.Maiores.FirstOrDefault()?.Tamanho ?? 1);
-            ListaEspaco.ItemsSource = _analise.Maiores.Select(a => ComPrograma(DeArquivo(a, a.Caminho, total))).ToList();
-            MostrarTrilha(null);
-            BtnSubir.IsEnabled = false;
+            MostrarMaiores();
         }
         else if (_atual != null) await EntrarAsync(_atual);
     }
 
+    private void MostrarMaiores()
+    {
+        long total = Math.Max(1, _analise!.Maiores.FirstOrDefault()?.Tamanho ?? 1);
+        ListaEspaco.ItemsSource = _analise.Maiores.Select(a => ComPrograma(DeArquivo(a, a.Caminho, total))).ToList();
+        MostrarTrilha(null);
+        BtnSubir.Visibility = Visibility.Collapsed;
+    }
+
     private async void ListaEspaco_DuploClique(object sender, MouseButtonEventArgs e)
     {
+        // Dois cliques rápidos num botão ou na caixa não entram na pasta.
+        for (var v = e.OriginalSource as DependencyObject; v is System.Windows.Media.Visual; v = System.Windows.Media.VisualTreeHelper.GetParent(v))
+            if (v is System.Windows.Controls.Primitives.ButtonBase) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is LinhaEspaco { No: { } no }) await EntrarAsync(no);
     }
 
@@ -216,7 +236,7 @@ public partial class MainWindow
     private void ApagarSelecionados_Click(object sender, RoutedEventArgs e)
     {
         var sel = ListaEspaco.SelectedItems.Cast<LinhaEspaco>().ToList();
-        if (sel.Count == 0) { EspacoStatus.Text = "Selecione itens na lista (Ctrl ou Shift para vários)."; return; }
+        if (sel.Count == 0) { EspacoStatus.Text = "Marque as caixas dos itens que quer apagar."; return; }
         ApagarItens(sel, sel.Count == 1 ? sel[0].Nome : $"{sel.Count} itens", sel.Count == 1 ? sel[0].Tamanho : "");
     }
 
@@ -237,7 +257,7 @@ public partial class MainWindow
         ApagarItens(itens, "tudo dentro de " + Path.GetFileName(_atual.Caminho.TrimEnd('\\')), Formato.Bytes(_atual.Tamanho), esvaziar: true);
     }
 
-    private void ApagarItens(List<LinhaEspaco> itens, string o_que, string tamanho, bool esvaziar = false)
+    private async void ApagarItens(List<LinhaEspaco> itens, string o_que, string tamanho, bool esvaziar = false)
     {
         var alvos = itens.Where(i => !DoSistema(i.Caminho)).ToList();
         if (alvos.Count == 0) { EspacoStatus.Text = "Isso é do sistema ou uma pasta sua principal: o Folga não apaga."; return; }
@@ -268,9 +288,20 @@ public partial class MainWindow
             catch (OperationCanceledException) { break; }
             catch (Exception ex) { erro = $"{i.Nome}: {ex.Message}"; }
         }
-        var restam = ((IEnumerable<LinhaEspaco>?)ListaEspaco.ItemsSource ?? []).Where(x => !feitos.Any(f => f.Caminho == x.Caminho)).ToList();
-        ListaEspaco.ItemsSource = esvaziar ? restam.Where(x => x.No == null && File.Exists(x.Caminho) || x.No != null && Directory.Exists(x.Caminho)).ToList() : restam;
-        EspacoStatus.Text = (feitos.Count > 0 ? $"Apagado: {feitos.Count} item(ns). Os totais só atualizam ao medir de novo." : "Nada foi apagado.") +
-                            (erro != null ? "  Falhou: " + erro : "");
+        string aviso = (feitos.Count > 0 ? $"Apagado: {feitos.Count} item(ns). O espaço do disco volta quando a Lixeira for esvaziada." : "Nada foi apagado.") +
+                       (erro != null ? "  Falhou: " + erro : "");
+        if (_analise is { } analise)
+        {
+            ListaEspaco.IsEnabled = false;
+            await Task.Run(() => Espaco.Atualizar(analise, alvos.Select(a => a.Caminho)));
+            ListaEspaco.IsEnabled = true;
+            // Outra medição guardada pode conter o que saiu.
+            foreach (var chave in _medidas.Where(m => m.Value.Analise != analise).Select(m => m.Key).ToList()) _medidas.Remove(chave);
+            if (analise != _analise) return;
+            if (SoMaiores.IsChecked == true) MostrarMaiores();
+            else if (_atual != null) await EntrarAsync(_atual);
+        }
+        MostrarUnidades();
+        EspacoStatus.Text = aviso;
     }
 }
