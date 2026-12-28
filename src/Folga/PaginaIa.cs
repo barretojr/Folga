@@ -10,6 +10,8 @@ public sealed class PaginaIa : System.Windows.Controls.UserControl
 {
     private readonly StackPanel _tudo = new() { Margin = new Thickness(0, 0, 12, 0) };
     private App? _app;
+    private Action<string> _irPara = _ => { };
+    private (string Nome, string Aba)[] _abas = [];
     private int _escolhida = -1;
     private bool _ligando;
     private string _recado = "";
@@ -20,8 +22,9 @@ public sealed class PaginaIa : System.Windows.Controls.UserControl
         Unloaded += (_, _) => { if (_app != null) _app.IaMudou -= Redesenhar; };
     }
 
-    public void Mostrar(App app)
+    public void Mostrar(App app, Action<string> irPara, IEnumerable<(string Nome, string Aba)> abas)
     {
+        (_irPara, _abas) = (irPara, abas.ToArray());
         if (_app != null) _app.IaMudou -= Redesenhar;
         _app = app;
         app.IaMudou += Redesenhar;
@@ -93,6 +96,17 @@ public sealed class PaginaIa : System.Windows.Controls.UserControl
             ? $"{resposta.Modelo} · {resposta.Entrada + resposta.Saida:N0} tokens · US$ {resposta.Dolares:0.000} a preço de tabela. A IA pode errar: confira antes de mudar algo."
             : "Confira se o Claude Code abre normalmente e se a conta está conectada.");
         rodape.Margin = new Thickness(0, 12, 0, 0);
+        if (resposta.Ok)
+        {
+            var atalhos = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+            foreach (var (nome, aba) in AbasCitadas.De(resposta.Texto, _abas))
+            {
+                var ir = Pecas.Botao("Ir para " + nome, () => _irPara(aba));
+                ir.Margin = new Thickness(0, 0, 8, 8);
+                atalhos.Children.Add(ir);
+            }
+            corpo.Children.Add(atalhos);
+        }
         corpo.Children.Add(rodape);
         if (resposta.Ok)
         {

@@ -105,7 +105,7 @@ public partial class MainWindow : Window
         if (sender == AbaJogos) PagJogos.Mostrar(_app);
         if (sender == AbaOtimizar) PagOtimizar.Mostrar(_app);
         if (sender == AbaRede) PagRede.Mostrar(_app);
-        if (sender == AbaAssistente) PagIa.Mostrar(_app);
+        if (sender == AbaAssistente) PagIa.Mostrar(_app, IrPara, Abas());
 
         if (sender == AbaLimpeza) MostrarHistorico();
         if (sender == AbaEspaco) MostrarUnidades();
@@ -116,6 +116,11 @@ public partial class MainWindow : Window
         static Visibility Ver(System.Windows.Controls.RadioButton aba) =>
             aba.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>Nome na barra lateral e o sufixo do botão (Aba…), para a resposta da IA virar atalho.</summary>
+    private IEnumerable<(string Nome, string Aba)> Abas() =>
+        new[] { AbaPainel, AbaDiagnostico, AbaMeuPc, AbaMemoria, AbaSensores, AbaJogos, AbaLimpeza, AbaEspaco, AbaOtimizar, AbaRede, AbaApps, AbaFerramentas, AbaInicio, AbaAjustes }
+            .Select(b => ((string)b.Content, b.Name["Aba".Length..]));
 
     private void IrPara(string aba)
     {
