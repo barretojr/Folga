@@ -5,7 +5,12 @@ using Folga.Core;
 
 namespace Folga;
 
-public sealed record LinhaEspaco(string Icone, string Nome, string Caminho, string Tamanho, double Fracao, NoPasta? No);
+public sealed record LinhaEspaco(string Icone, string Nome, string Caminho, string Tamanho, double Fracao, NoPasta? No)
+{
+    public ProgramaInstalado? Programa { get; init; }
+    public Visibility VerDesinstalar => Programa == null ? Visibility.Hidden : Visibility.Visible;
+    public string Dica => Programa == null ? Caminho : $"{Caminho}\nPrograma instalado: {Programa.Nome}";
+}
 
 public partial class MainWindow
 {
@@ -13,6 +18,7 @@ public partial class MainWindow
     private Analise? _analise;
     private NoPasta? _atual;
     private CancellationTokenSource? _ctsEspaco;
+    private List<ProgramaInstalado> _programas = [];
 
     private void MostrarUnidades()
     {
@@ -62,6 +68,7 @@ public partial class MainWindow
         (_analise, _atual) = (null, null);
         ListaEspaco.ItemsSource = null;
         BtnSubir.IsEnabled = false;
+        MostrarTrilha(null);
         EspacoStatus.Text = $"Medindo {pasta}…";
         var andamento = new Progress<long>(b =>
         {
@@ -69,6 +76,7 @@ public partial class MainWindow
         });
         try
         {
+            _programas = await Task.Run(Programas.Listar);
             var analise = await Task.Run(() => Espaco.Analisar(pasta, cts.Token, andamento), cts.Token);
             if (cts != _ctsEspaco) return;
             _analise = analise;
@@ -96,10 +104,11 @@ public partial class MainWindow
             .Select(p => (p.Tamanho, Linha: new LinhaEspaco(IconePasta, p.Nome, p.Caminho,
                                                               Formato.Bytes(p.Tamanho), (double)p.Tamanho / total, p)))
             .Concat(arquivos.Select(a => (a.Tamanho, Linha: DeArquivo(a, Path.GetFileName(a.Caminho), total))))
-            .OrderByDescending(x => x.Tamanho).Take(500).Select(x => x.Linha).ToList();
+            .OrderByDescending(x => x.Tamanho).Take(500).Select(x => ComPrograma(x.Linha)).ToList();
+        MostrarTrilha(no);
 
         EspacoStatus.Text = $"{caminho}  ·  {Formato.Bytes(no.Tamanho)}  ·  {no.Arquivos:N0} arquivos" +
-                            (_analise?.Ilegiveis > 0 ? $"  ·  {_analise.Ilegiveis} pastas sem permissão ficaram de fora" : "");
+                            NaoMedido(no) + (_analise?.Ilegiveis > 0 ? $"  ·  {_analise.Ilegiveis} pastas sem permissão ficaram de fora" : "");
         BtnSubir.IsEnabled = no.Pai != null;
     }
 
@@ -117,7 +126,8 @@ public partial class MainWindow
         if (SoMaiores.IsChecked == true)
         {
             long total = Math.Max(1, _analise.Maiores.FirstOrDefault()?.Tamanho ?? 1);
-            ListaEspaco.ItemsSource = _analise.Maiores.Select(a => DeArquivo(a, a.Caminho, total)).ToList();
+            ListaEspaco.ItemsSource = _analise.Maiores.Select(a => ComPrograma(DeArquivo(a, a.Caminho, total))).ToList();
+            MostrarTrilha(null);
             BtnSubir.IsEnabled = false;
         }
         else if (_atual != null) await EntrarAsync(_atual);
@@ -133,13 +143,69 @@ public partial class MainWindow
         if (ItemDe<LinhaEspaco>(sender) is { } l) AbrirNoExplorer(l.Caminho);
     }
 
-    private static bool DoSistema(string caminho)
+    private static readonly Pastas PastasDoUsuario = Pastas.Atuais();
+
+    private static bool DoSistema(string caminho) =>
+        ProtecaoDaTela.Protegido(caminho, PastasDoUsuario, AppContext.BaseDirectory, Config.Pasta);
+
+    private LinhaEspaco ComPrograma(LinhaEspaco l) => l with { Programa = Programas.Dono(l.Caminho, _programas, PastasDoUsuario) };
+
+    /// <summary>Só na raiz do disco: o que o Windows diz estar usado e a medição não alcançou.</summary>
+    private static string NaoMedido(NoPasta no)
     {
-        caminho = caminho.TrimEnd('\\');
-        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        return caminho.Length <= 3 || caminho.Equals(windows, StringComparison.OrdinalIgnoreCase) ||
-               caminho.StartsWith(windows + "\\", StringComparison.OrdinalIgnoreCase) ||
-               caminho.EndsWith("System Volume Information", StringComparison.OrdinalIgnoreCase);
+        if (no.Pai != null || Path.GetPathRoot(no.Nome) != no.Nome) return "";
+        try
+        {
+            var d = new DriveInfo(no.Nome);
+            long fora = d.TotalSize - d.TotalFreeSpace - no.Tamanho;
+            return fora > 1L << 30 ? $"  ·  {Formato.Bytes(fora)} do sistema não medidos" : "";
+        }
+        catch (Exception e) when (e is IOException or ArgumentException) { return ""; }
+    }
+
+    private void MostrarTrilha(NoPasta? no)
+    {
+        TrilhaEspaco.Children.Clear();
+        BtnProgramas.Visibility = no != null && ProtecaoDaTela.EmProgramFiles(no.Caminho) ? Visibility.Visible : Visibility.Collapsed;
+        for (var n = no; n != null; n = n.Pai)
+        {
+            var alvo = n;
+            var botao = new System.Windows.Controls.Button { Style = (Style)FindResource("Link"), Content = n.Nome, VerticalAlignment = VerticalAlignment.Center };
+            botao.Click += async (_, _) => await EntrarAsync(alvo);
+            TrilhaEspaco.Children.Insert(0, botao);
+            if (n.Pai != null) TrilhaEspaco.Children.Insert(0, new TextBlock { Text = "  ›  ", VerticalAlignment = VerticalAlignment.Center });
+        }
+    }
+
+    private static void AbrirProgramas()
+    {
+        string control = Path.Combine(Environment.SystemDirectory, "control.exe");
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(control, "appwiz.cpl") { UseShellExecute = false })?.Dispose();
+    }
+
+    private void Programas_Click(object sender, RoutedEventArgs e) => AbrirProgramas();
+
+    private void Desinstalar_Click(object sender, RoutedEventArgs e)
+    {
+        if (ItemDe<LinhaEspaco>(sender) is { Programa: { } p }) Desinstalar(p);
+    }
+
+    private void Desinstalar(ProgramaInstalado p)
+    {
+        // Registro só do usuário pode ser escrito por qualquer programa: nesse caso quem desinstala é o Windows.
+        var comando = p.DaMaquina ? Programas.Comando(p.Desinstalar, Environment.SystemDirectory) : null;
+        if (comando is { } c && File.Exists(c.Programa))
+        {
+            if (!Confirmar($"Desinstalar {p.Nome}?", "Abre o desinstalador do próprio programa. Depois, meça de novo.", "Desinstalar")) return;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(c.Programa, c.Argumentos) { UseShellExecute = true })?.Dispose();
+                return;
+            }
+            catch (System.ComponentModel.Win32Exception ex) { EspacoStatus.Text = "Não consegui abrir o desinstalador: " + ex.Message; }
+        }
+        else if (!Confirmar($"Desinstalar {p.Nome}?", $"Abre a lista de programas do Windows. Procure por “{p.Nome}”.", "Abrir a lista")) return;
+        AbrirProgramas();
     }
 
     private void ApagarEspaco_Click(object sender, RoutedEventArgs e)
@@ -156,10 +222,17 @@ public partial class MainWindow
 
     private void EsvaziarPasta_Click(object sender, RoutedEventArgs e)
     {
-        if (_atual == null || DoSistema(_atual.Caminho)) { EspacoStatus.Text = "Entre numa pasta (não a raiz do disco nem do sistema) para esvaziar."; return; }
+        // Downloads não se apaga, mas pode ser esvaziada.
+        if (_atual == null || (DoSistema(_atual.Caminho) && !_atual.Caminho.Equals(PastasDoUsuario.Downloads, StringComparison.OrdinalIgnoreCase))) { EspacoStatus.Text = "Entre numa pasta (não a raiz do disco nem do sistema) para esvaziar."; return; }
         // lê do disco, não da lista: ela mostra só os 500 maiores
-        var itens = Directory.EnumerateFileSystemEntries(_atual.Caminho)
-            .Select(c => new LinhaEspaco("", Path.GetFileName(c), c, "", 0, Directory.Exists(c) ? _atual : null)).ToList();
+        List<LinhaEspaco> itens;
+        try
+        {
+            itens = new DirectoryInfo(_atual.Caminho).EnumerateFileSystemInfos()
+                .Where(f => (f.Attributes & FileAttributes.ReparsePoint) == 0)
+                .Select(f => new LinhaEspaco("", f.Name, f.FullName, "", 0, f is DirectoryInfo ? _atual : null)).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { EspacoStatus.Text = "Não consegui ler a pasta: " + ex.Message; return; }
         if (itens.Count == 0) { EspacoStatus.Text = "A pasta já está vazia."; return; }
         ApagarItens(itens, "tudo dentro de " + Path.GetFileName(_atual.Caminho.TrimEnd('\\')), Formato.Bytes(_atual.Tamanho), esvaziar: true);
     }
@@ -167,7 +240,15 @@ public partial class MainWindow
     private void ApagarItens(List<LinhaEspaco> itens, string o_que, string tamanho, bool esvaziar = false)
     {
         var alvos = itens.Where(i => !DoSistema(i.Caminho)).ToList();
-        if (alvos.Count == 0) { EspacoStatus.Text = "Isso é do sistema: o Folga não apaga."; return; }
+        if (alvos.Count == 0) { EspacoStatus.Text = "Isso é do sistema ou uma pasta sua principal: o Folga não apaga."; return; }
+        // Pasta de programa instalado se desinstala; apagar na mão deixa o Windows achando que ele existe.
+        if (alvos.Count == 1 && Programas.Dono(alvos[0].Caminho, _programas, PastasDoUsuario) is { } dono &&
+            dono.Pasta.Equals(Pastas.Normalizar(alvos[0].Caminho), StringComparison.OrdinalIgnoreCase)) { Desinstalar(dono); return; }
+        if (alvos.Any(a => ProtecaoDaTela.EmProgramFiles(a.Caminho)))
+        {
+            if (Confirmar("É de um programa instalado", "Apagar arquivos em Program Files quebra o programa. Desinstale pela lista do Windows.", "Abrir a lista")) AbrirProgramas();
+            return;
+        }
         string lista = string.Join("\n", alvos.Take(8).Select(i => "• " + i.Caminho)) + (alvos.Count > 8 ? $"\n• e mais {alvos.Count - 8}" : "");
         if (!Confirmar($"Apagar {o_que}?",
                        $"{lista}\n\n{tamanho}\nVai para a Lixeira. Se for grande demais para ela, o Windows pergunta se apaga de vez.", "Apagar")) return;
