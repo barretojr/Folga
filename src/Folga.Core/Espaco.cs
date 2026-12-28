@@ -24,10 +24,18 @@ public static class Espaco
     {
         public readonly PriorityQueue<string, long> Maiores = new();
         public int Ilegiveis;
-        public void Considerar(string caminho, long tamanho)
+        public long Somado;
+        private long _piso = -1;
+        public void Considerar(FileInfo f, long tamanho)
         {
-            if (Maiores.Count < QuantosMaiores) Maiores.Enqueue(caminho, tamanho);
-            else if (Maiores.TryPeek(out _, out long menor) && tamanho > menor) Maiores.EnqueueDequeue(caminho, tamanho);
+            // Sem trava e sem montar o caminho para quem não entra na lista.
+            if (tamanho <= Interlocked.Read(ref _piso)) return;
+            lock (Maiores)
+            {
+                if (Maiores.Count < QuantosMaiores) Maiores.Enqueue(f.FullName, tamanho);
+                else Maiores.EnqueueDequeue(f.FullName, tamanho);
+                if (Maiores.Count == QuantosMaiores && Maiores.TryPeek(out _, out long menor)) Interlocked.Exchange(ref _piso, menor);
+            }
         }
     }
 
@@ -35,29 +43,7 @@ public static class Espaco
     {
         var raiz = new NoPasta(Path.GetFullPath(pasta), null);
         var total = new Contagem();
-        long somado = 0;
-        var subpastas = LerPasta(raiz, new DirectoryInfo(raiz.Nome), total);
-
-        var trava = new object();
-        Parallel.ForEach(subpastas, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct },
-            () => new Contagem(),
-            (item, _, local) =>
-            {
-                Descer(item.No, item.Info, local, ct);
-                progresso?.Report(Interlocked.Add(ref somado, item.No.Tamanho));
-                return local;
-            },
-            local =>
-            {
-                lock (trava)
-                {
-                    total.Ilegiveis += local.Ilegiveis;
-                    foreach (var (c, t) in local.Maiores.UnorderedItems) total.Considerar(c, t);
-                }
-            });
-
-        foreach (var (no, _) in subpastas) { raiz.Tamanho += no.Tamanho; raiz.Arquivos += no.Arquivos; }
-        Array.Sort(raiz.Pastas, (a, b) => b.Tamanho.CompareTo(a.Tamanho));
+        Descer(raiz, new DirectoryInfo(raiz.Nome), total, 0, ct, progresso);
         var maiores = total.Maiores.UnorderedItems.Select(i => new ArquivoGrande(i.Element, i.Priority))
                                                   .OrderByDescending(a => a.Tamanho).ToList();
         return new Analise(raiz, maiores, total.Ilegiveis);
@@ -80,21 +66,29 @@ public static class Espaco
                     if ((f.Attributes & FileAttributes.ReparsePoint) != 0 || Protecao.SoNaNuvem(f.Attributes)) continue;
                     no.Tamanho += f.Length;
                     no.Arquivos++;
-                    c.Considerar(f.FullName, f.Length);
+                    c.Considerar(f, f.Length);
                 }
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { c.Ilegiveis++; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Interlocked.Increment(ref c.Ilegiveis); }
         no.Pastas = filhas.Select(f => f.Item1).ToArray();
         return filhas;
     }
 
-    private static void Descer(NoPasta no, DirectoryInfo info, Contagem c, CancellationToken ct)
+    private const int NiveisEmParalelo = 3;
+
+    private static void Descer(NoPasta no, DirectoryInfo info, Contagem c, int nivel, CancellationToken ct, IProgress<long>? progresso)
     {
         ct.ThrowIfCancellationRequested();
-        foreach (var (filho, i) in LerPasta(no, info, c))
+        var filhas = LerPasta(no, info, c);
+        progresso?.Report(Interlocked.Add(ref c.Somado, no.Tamanho));
+        if (nivel < NiveisEmParalelo && filhas.Count > 1)
+            Parallel.ForEach(filhas, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct },
+                f => Descer(f.No, f.Info, c, nivel + 1, ct, progresso));
+        else
+            foreach (var (filho, i) in filhas) Descer(filho, i, c, nivel + 1, ct, progresso);
+        foreach (var (filho, _) in filhas)
         {
-            Descer(filho, i, c, ct);
             no.Tamanho += filho.Tamanho;
             no.Arquivos += filho.Arquivos;
         }
