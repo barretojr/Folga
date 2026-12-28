@@ -83,6 +83,38 @@ public class EspacoDaTelaTests
     }
 
     [Fact]
+    public void AtualizaDepoisDeApagarSemMedirTudo()
+    {
+        var raiz = Directory.CreateTempSubdirectory("folga-apagar");
+        try
+        {
+            string Arquivo(string rel, int bytes)
+            {
+                string c = Path.Combine(raiz.FullName, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(c)!);
+                File.WriteAllBytes(c, new byte[bytes]);
+                return c;
+            }
+            var solto = Arquivo(@"a\solto.bin", 100);
+            Arquivo(@"a\b\x.bin", 200);
+            var meio = Arquivo(@"a\c\y.bin", 400);
+            Arquivo(@"a\c\z.bin", 800);
+            var r = Espaco.Analisar(raiz.FullName);
+
+            File.Delete(solto);
+            File.Delete(meio);
+            Directory.Delete(Path.Combine(raiz.FullName, "a", "b"), true);
+            Espaco.Atualizar(r, [solto, Path.Combine(raiz.FullName, "a", "c"), Path.Combine(raiz.FullName, "a", "b")]);
+
+            var a = Assert.Single(r.Raiz.Pastas);
+            Assert.Equal((800L, 1L), (r.Raiz.Tamanho, r.Raiz.Arquivos));
+            Assert.Equal("c", Assert.Single(a.Pastas).Nome);
+            Assert.Equal(800, Assert.Single(r.Maiores).Tamanho);
+        }
+        finally { raiz.Delete(true); }
+    }
+
+    [Fact]
     public void AchaAsAbasCitadas()
     {
         (string, string)[] abas = [("Espaço", "Espaco"), ("Limpeza", "Limpeza"), ("Rede", "Rede")];
