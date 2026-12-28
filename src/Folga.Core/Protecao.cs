@@ -15,6 +15,8 @@ public sealed record Pastas(string Home, string Temp, string LocalAppData, strin
         PastaBase.Temp => Temp,
         PastaBase.Downloads => Downloads,
         PastaBase.Windows => Windows,
+        PastaBase.Usuario => Home,
+        PastaBase.Disco => Path.GetDirectoryName(Windows) ?? "",
         _ => throw new ArgumentOutOfRangeException(nameof(pasta)),
     };
 
@@ -82,6 +84,8 @@ public static class Protecao
 
         string[] amplas = [pastas.Home, pastas.LocalAppData, pastas.RoamingAppData, pastas.ProgramData];
         if (amplas.Any(a => Dentro(a, alvo))) return false;
+        // Fora do AppData, só as pastas de modelos de IA, e nada acima delas.
+        if (LeitorDeRegras.ModelosDeIa.Any(m => pastas.Home.Length > 0 && Dentro(alvo, Path.Combine([pastas.Home, .. m.Split('/')])))) return true;
 
         if (regraId == LeitorDeRegras.DownloadsParciais && Igual(alvo, pastas.Downloads)) return true;
         if (Dentro(alvo, pastas.Downloads) || Dentro(pastas.Downloads, alvo)) return false;

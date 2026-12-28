@@ -47,7 +47,7 @@ public partial class MainWindow
                        : $"Versão {App.Versao}, sem permissão de administrador.";
         AvisoModo.Text = admin
             ? "Como administrador: os itens do sistema entram na análise."
-            : "Itens do sistema (temporários do Windows, despejos, relatórios de erro) só aparecem como administrador.";
+            : "Itens do sistema (temporários do Windows, Windows Update, instaladores de driver, despejos, relatórios de erro) só aparecem como administrador.";
     }
 
     private async void MostrarAjustes()

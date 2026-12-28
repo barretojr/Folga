@@ -24,6 +24,9 @@ public class EspacoDaTelaTests
     [InlineData(@"C:\Windows\System32\a.dll")]
     [InlineData(@"D:\Program Files")]
     [InlineData(@"D:\$RECYCLE.BIN")]
+    [InlineData(@"D:\Recovery\WindowsRE\a.wim")]
+    [InlineData(@"D:\WindowsApps\app\a.exe")]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows\x.dat")]
     [InlineData(@"C:\pagefile.sys")]
     [InlineData(@"C:\Users\ana\.ssh\id")]
     public void NaoApaga(string caminho) => Assert.True(ProtecaoDaTela.Protegido(caminho, P));
@@ -80,6 +83,46 @@ public class EspacoDaTelaTests
             Assert.Equal(tudo.Select(f => f.Length).OrderByDescending(x => x).Take(100), r.Maiores.Select(m => m.Tamanho));
         }
         finally { raiz.Delete(true); }
+    }
+
+    [Fact]
+    public void AtualizaDepoisDeApagarSemMedirTudo()
+    {
+        var raiz = Directory.CreateTempSubdirectory("folga-apagar");
+        try
+        {
+            string Arquivo(string rel, int bytes)
+            {
+                string c = Path.Combine(raiz.FullName, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(c)!);
+                File.WriteAllBytes(c, new byte[bytes]);
+                return c;
+            }
+            var solto = Arquivo(@"a\solto.bin", 100);
+            Arquivo(@"a\b\x.bin", 200);
+            var meio = Arquivo(@"a\c\y.bin", 400);
+            Arquivo(@"a\c\z.bin", 800);
+            var r = Espaco.Analisar(raiz.FullName);
+
+            File.Delete(solto);
+            File.Delete(meio);
+            Directory.Delete(Path.Combine(raiz.FullName, "a", "b"), true);
+            Espaco.Atualizar(r, [solto, Path.Combine(raiz.FullName, "a", "c"), Path.Combine(raiz.FullName, "a", "b")]);
+
+            var a = Assert.Single(r.Raiz.Pastas);
+            Assert.Equal((800L, 1L), (r.Raiz.Tamanho, r.Raiz.Arquivos));
+            Assert.Equal("c", Assert.Single(a.Pastas).Nome);
+            Assert.Equal(800, Assert.Single(r.Maiores).Tamanho);
+        }
+        finally { raiz.Delete(true); }
+    }
+
+    [Fact]
+    public void LimpezaSoEntraNasPastasDeModeloDeIa()
+    {
+        Assert.True(Protecao.RaizPermitida(@"C:\Users\ana\.ollama\models", "ia.ollama", P));
+        Assert.False(Protecao.RaizPermitida(@"C:\Users\ana\.ollama", "ia.ollama", P));
+        Assert.False(Protecao.RaizPermitida(@"C:\Users\ana\projetos", "ia.ollama", P));
     }
 
     [Fact]

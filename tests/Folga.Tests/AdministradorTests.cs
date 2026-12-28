@@ -34,7 +34,7 @@ public class AdministradorTests
         var p = c.Pastas;
         var regras = RegrasDoSistema.Todas();
 
-        Assert.Equal(4, regras.Count);
+        Assert.Equal(8, regras.Count);
         Assert.All(regras, r => Assert.All(RegrasDoSistema.Raizes(r.Id, p),
                                            raiz => Assert.True(Protecao.RaizPermitida(raiz, r.Id, p), raiz)));
         Assert.False(Protecao.RaizPermitida(p.Windows, "admin.temp-do-windows", p));

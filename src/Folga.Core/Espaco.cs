@@ -25,6 +25,7 @@ public static class Espaco
         public readonly PriorityQueue<string, long> Maiores = new();
         public int Ilegiveis;
         public long Somado;
+        public int Niveis;
         private long _piso = -1;
         public void Considerar(FileInfo f, long tamanho)
         {
@@ -42,7 +43,7 @@ public static class Espaco
     public static Analise Analisar(string pasta, CancellationToken ct = default, IProgress<long>? progresso = null)
     {
         var raiz = new NoPasta(Path.GetFullPath(pasta), null);
-        var total = new Contagem();
+        var total = new Contagem { Niveis = TipoDeDisco.EhSsd(raiz.Nome) ? 3 : 1 };
         Descer(raiz, new DirectoryInfo(raiz.Nome), total, 0, ct, progresso);
         var maiores = total.Maiores.UnorderedItems.Select(i => new ArquivoGrande(i.Element, i.Priority))
                                                   .OrderByDescending(a => a.Tamanho).ToList();
@@ -75,14 +76,12 @@ public static class Espaco
         return filhas;
     }
 
-    private const int NiveisEmParalelo = 3;
-
     private static void Descer(NoPasta no, DirectoryInfo info, Contagem c, int nivel, CancellationToken ct, IProgress<long>? progresso)
     {
         ct.ThrowIfCancellationRequested();
         var filhas = LerPasta(no, info, c);
         progresso?.Report(Interlocked.Add(ref c.Somado, no.Tamanho));
-        if (nivel < NiveisEmParalelo && filhas.Count > 1)
+        if (nivel < c.Niveis && filhas.Count > 1)
             Parallel.ForEach(filhas, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct },
                 f => Descer(f.No, f.Info, c, nivel + 1, ct, progresso));
         else
@@ -93,6 +92,56 @@ public static class Espaco
             no.Arquivos += filho.Arquivos;
         }
         Array.Sort(no.Pastas, (a, b) => b.Tamanho.CompareTo(a.Tamanho));
+    }
+
+    /// <summary>Depois de apagar: refaz só o que mudou, sem medir o disco de novo.</summary>
+    public static void Atualizar(Analise analise, IEnumerable<string> mexidos)
+    {
+        foreach (var caminho in mexidos)
+        {
+            if (Path.GetDirectoryName(caminho) is not { } acima || Achar(analise.Raiz, acima) is not { } pai) continue;
+            int i = Array.FindIndex(pai.Pastas, p => p.Nome.Equals(Path.GetFileName(caminho), StringComparison.OrdinalIgnoreCase));
+            // A pasta que sobrou (apagada pela metade, ou algo em uso) é medida outra vez.
+            if (i >= 0 && Directory.Exists(caminho))
+            {
+                var novo = new NoPasta(pai.Pastas[i].Nome, pai);
+                Descer(novo, new DirectoryInfo(caminho), new Contagem(), 0, default, null);
+                pai.Pastas[i] = novo;
+            }
+            Reler(pai);
+        }
+        analise.Maiores.RemoveAll(a => !File.Exists(a.Caminho));
+    }
+
+    private static NoPasta? Achar(NoPasta raiz, string caminho)
+    {
+        string resto = Path.GetRelativePath(raiz.Nome, caminho);
+        if (resto == ".") return raiz;
+        NoPasta? no = raiz;
+        foreach (var parte in resto.Split(Path.DirectorySeparatorChar))
+            no = no?.Pastas.FirstOrDefault(p => p.Nome.Equals(parte, StringComparison.OrdinalIgnoreCase));
+        return no;
+    }
+
+    /// <summary>Soma de novo os arquivos diretos e as subpastas que ainda existem, e leva a diferença até a raiz.</summary>
+    private static void Reler(NoPasta no)
+    {
+        long tamanho = 0, arquivos = 0;
+        try
+        {
+            foreach (var f in new DirectoryInfo(no.Caminho).EnumerateFiles())
+                if ((f.Attributes & FileAttributes.ReparsePoint) == 0 && !Protecao.SoNaNuvem(f.Attributes)) { tamanho += f.Length; arquivos++; }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
+        no.Pastas = no.Pastas.Where(p => Directory.Exists(p.Caminho)).ToArray();
+        long menosTamanho = tamanho + no.Pastas.Sum(p => p.Tamanho) - no.Tamanho;
+        long menosArquivos = arquivos + no.Pastas.Sum(p => p.Arquivos) - no.Arquivos;
+        for (NoPasta? n = no; n != null; n = n.Pai)
+        {
+            n.Tamanho += menosTamanho;
+            n.Arquivos += menosArquivos;
+            Array.Sort(n.Pastas, (a, b) => b.Tamanho.CompareTo(a.Tamanho));
+        }
     }
 
     /// <summary>Arquivos diretos de uma pasta, do maior para o menor (lidos só quando a pasta é aberta na tela).</summary>
