@@ -17,6 +17,18 @@ public static class RegrasDoSistema
          PastaBase.Windows, ["Minidump", "LiveKernelReports"]),
         (Nova("relatorios-de-erro", "Relatórios de erro de todos os usuários", "Só os de 7 dias ou mais.", 7, marcada: true),
          PastaBase.ProgramData, ["Microsoft/Windows/WER/ReportArchive", "Microsoft/Windows/WER/ReportQueue"]),
+        (Nova("windows-update", "Downloads do Windows Update",
+              "Instaladores de atualização já baixados, parados há 10 dias ou mais. O Windows baixa de novo se precisar.", 10, marcada: true),
+         PastaBase.Windows, ["SoftwareDistribution/Download"]),
+        (Nova("entrega-otimizada", "Cache da Otimização de Entrega",
+              "Cópias de atualizações que o Windows guarda para repassar a outros PCs.", 7, marcada: true),
+         PastaBase.Windows, ["ServiceProfiles/NetworkService/AppData/Local/Microsoft/Windows/DeliveryOptimization/Cache"]),
+        (Nova("instaladores-da-nvidia", "Instaladores de driver da NVIDIA",
+              "Sobras de drivers já instalados. O driver em uso não é tocado.", 14, marcada: false),
+         PastaBase.ProgramData, ["NVIDIA Corporation/Downloader"]),
+        (Nova("extracao-de-drivers", "Pastas de instalação de driver (NVIDIA e AMD)",
+              "O que o instalador do driver descompactou no disco do Windows. O driver em uso não é tocado.", 14, marcada: false),
+         PastaBase.Disco, ["NVIDIA/DisplayDriver", "AMD"]),
     ];
 
     public static List<Regra> Todas() => Fixas.Select(f => f.Regra with

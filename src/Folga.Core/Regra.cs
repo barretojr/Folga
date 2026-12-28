@@ -2,7 +2,7 @@ namespace Folga.Core;
 
 public enum Risco { Seguro, Recuperavel }
 
-public enum PastaBase { Local, Roaming, ProgramData, Temp, Downloads, Windows }
+public enum PastaBase { Local, Roaming, ProgramData, Temp, Downloads, Windows, Usuario, Disco }
 
 public sealed record Onde(PastaBase Base, string Caminho = "");
 

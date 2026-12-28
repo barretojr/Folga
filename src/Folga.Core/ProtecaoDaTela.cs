@@ -9,6 +9,10 @@ public static class ProtecaoDaTela
         "System Volume Information", "$RECYCLE.BIN", "pagefile.sys", "hiberfil.sys", "swapfile.sys",
     };
 
+    // Destas não se apaga nada, em nenhum nível.
+    private static readonly HashSet<string> DoWindows = new(StringComparer.OrdinalIgnoreCase)
+        { "Windows", "WindowsApps", "Recovery", "Boot", "EFI", "System Volume Information", "$RECYCLE.BIN" };
+
     private static readonly HashSet<string> Intocaveis = new(StringComparer.OrdinalIgnoreCase)
         { ".git", ".hg", ".svn", ".ssh", ".gnupg", ".aws", ".azure", ".kube" };
 
@@ -20,7 +24,8 @@ public static class ProtecaoDaTela
 
         var partes = alvo[raiz.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
         if (partes.Length == 1 && DaRaiz.Contains(partes[0])) return true;
-        if (partes[0].Equals("System Volume Information", StringComparison.OrdinalIgnoreCase)) return true;
+        if (DoWindows.Contains(partes[0])) return true;
+        if (pastas.ProgramData.Length > 0 && Protecao.Dentro(alvo, Path.Combine(pastas.ProgramData, "Microsoft"))) return true;
         if (partes[^1].Equals("Common Files", StringComparison.OrdinalIgnoreCase) ||
             partes[^1].Equals("WindowsApps", StringComparison.OrdinalIgnoreCase) || partes.Any(Intocaveis.Contains)) return true;
         if (Protecao.Dentro(alvo, pastas.Windows)) return true;

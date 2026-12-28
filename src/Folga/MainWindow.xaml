@@ -286,7 +286,7 @@
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Button x:Name="BtnCancelarEspaco" Style="{StaticResource Botao}" Content="Cancelar" Click="CancelarEspaco_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource Botao}" Content="Escolher pasta…" Click="EscolherPasta_Click" Margin="0,0,8,0"/>
-                        <Button Style="{StaticResource Botao}" Content="Esvaziar pasta" Click="EsvaziarPasta_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Botao}" Content="Esvaziar pasta" x:Name="BtnEsvaziar" Visibility="Collapsed" Click="EsvaziarPasta_Click" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource Botao}" Content="Apagar selecionados" Click="ApagarSelecionados_Click" Margin="0,0,8,0"/>
                         <local:Chave x:Name="SoMaiores" Content="100 maiores arquivos" Click="SoMaiores_Click" VerticalAlignment="Center"/>
                         <local:BotaoIa Foco="espaco" Margin="14,0,0,0"/>
@@ -311,7 +311,7 @@
                                     <ColumnDefinition Width="80"/>
                                     <ColumnDefinition Width="84"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nome}"/>
+                                <CheckBox Visibility="{Binding VerApagar}" IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Nome}"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Icone}" FontFamily="{StaticResource Icons}" FontSize="16" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="2" Margin="0,0,16,0">
                                     <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Dica}"/>
@@ -320,7 +320,7 @@
                                 <TextBlock Grid.Column="3" Text="{Binding Tamanho}" FontFamily="{StaticResource Mono}" TextAlignment="Right" VerticalAlignment="Center"/>
                                 <Button Grid.Column="4" Style="{StaticResource Botao}" Content="Desinstalar" Visibility="{Binding VerDesinstalar}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Desinstalar_Click"/>
                                 <Button Grid.Column="5" Style="{StaticResource Botao}" Content="Abrir" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AbrirNoExplorer_Click"/>
-                                <Button Grid.Column="6" Style="{StaticResource Botao}" Content="Apagar" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ApagarEspaco_Click"/>
+                                <Button Grid.Column="6" Style="{StaticResource Botao}" Content="Apagar" Visibility="{Binding VerApagar}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ApagarEspaco_Click"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

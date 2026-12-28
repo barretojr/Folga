@@ -8,6 +8,8 @@ namespace Folga;
 public sealed record LinhaEspaco(string Icone, string Nome, string Caminho, string Tamanho, double Fracao, NoPasta? No)
 {
     public ProgramaInstalado? Programa { get; init; }
+    public bool PodeApagar { get; init; }
+    public Visibility VerApagar => PodeApagar ? Visibility.Visible : Visibility.Hidden;
     public Visibility VerDesinstalar => Programa == null ? Visibility.Hidden : Visibility.Visible;
     public string Dica => Programa == null ? Caminho : $"{Caminho}\nPrograma instalado: {Programa.Nome}";
 }
@@ -168,7 +170,16 @@ public partial class MainWindow
     private static bool DoSistema(string caminho) =>
         ProtecaoDaTela.Protegido(caminho, PastasDoUsuario, AppContext.BaseDirectory, Config.Pasta);
 
-    private LinhaEspaco ComPrograma(LinhaEspaco l) => l with { Programa = Programas.Dono(l.Caminho, _programas, PastasDoUsuario) };
+    private LinhaEspaco ComPrograma(LinhaEspaco l) => l with
+    {
+        Programa = Programas.Dono(l.Caminho, _programas, PastasDoUsuario),
+        // Em Program Files quem tira é o desinstalador.
+        PodeApagar = !DoSistema(l.Caminho) && !ProtecaoDaTela.EmProgramFiles(l.Caminho),
+    };
+
+    private static bool PodeEsvaziar(string pasta) =>
+        !ProtecaoDaTela.EmProgramFiles(pasta) &&
+        (!DoSistema(pasta) || pasta.Equals(PastasDoUsuario.Downloads, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Só na raiz do disco: o que o Windows diz estar usado e a medição não alcançou.</summary>
     private static string NaoMedido(NoPasta no)
@@ -186,6 +197,7 @@ public partial class MainWindow
     private void MostrarTrilha(NoPasta? no)
     {
         TrilhaEspaco.Children.Clear();
+        BtnEsvaziar.Visibility = no != null && PodeEsvaziar(no.Caminho) ? Visibility.Visible : Visibility.Collapsed;
         BtnProgramas.Visibility = no != null && ProtecaoDaTela.EmProgramFiles(no.Caminho) ? Visibility.Visible : Visibility.Collapsed;
         for (var n = no; n != null; n = n.Pai)
         {
@@ -243,7 +255,7 @@ public partial class MainWindow
     private void EsvaziarPasta_Click(object sender, RoutedEventArgs e)
     {
         // Downloads não se apaga, mas pode ser esvaziada.
-        if (_atual == null || (DoSistema(_atual.Caminho) && !_atual.Caminho.Equals(PastasDoUsuario.Downloads, StringComparison.OrdinalIgnoreCase))) { EspacoStatus.Text = "Entre numa pasta (não a raiz do disco nem do sistema) para esvaziar."; return; }
+        if (_atual == null || !PodeEsvaziar(_atual.Caminho)) { EspacoStatus.Text = "Entre numa pasta (não a raiz do disco nem do sistema) para esvaziar."; return; }
         // lê do disco, não da lista: ela mostra só os 500 maiores
         List<LinhaEspaco> itens;
         try
