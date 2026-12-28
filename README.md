@@ -101,7 +101,7 @@ Criado por [barretojr](https://github.com/barretojr)
 | Onde fica | Arquivos de Programas | onde você quiser |
 | Abrir com o Windows | tarefa agendada elevada (sem pedido do UAC) | chave Run |
 
-A versão instalada tem tudo: FPS, temperatura da CPU, troca de DNS, limpeza das pastas do Windows (`Windows\Temp` e `Windows\SystemTemp` parados há 7 dias, despejos de travamento há 14 dias e relatórios de erro de todos os usuários) e controle de programas abertos como administrador. Para Windows Update e Windows antigo há o botão da Limpeza de Disco da Microsoft.
+A versão instalada tem tudo: FPS, temperatura da CPU, troca de DNS, limpeza das pastas do Windows (`Windows\Temp` e `Windows\SystemTemp` parados há 7 dias, despejos de travamento há 14 dias, relatórios de erro de todos os usuários, downloads do Windows Update, Otimização de Entrega e sobras de instalação de driver) e controle de programas abertos como administrador. Para o Windows antigo há o botão da Limpeza de Disco da Microsoft.
 
 > **Na primeira vez o Windows mostra um aviso**, porque o app ainda não tem assinatura digital. Baixe só pela [página de releases](https://github.com/barretojr/Folga/releases) e, se quiser, confira o arquivo pelo `SHA256SUMS.txt`.
 
@@ -174,7 +174,7 @@ O relatório fica em `%AppData%\Folga\falhas`, sem nome de usuário nem do PC, e
 ## Limitações
 
 - Sem assinatura digital: o Windows avisa na primeira vez.
-- A limpeza não cobre Windows Update, Docker, modelos de IA nem pastas de build de projetos.
+- A limpeza não cobre Docker nem pastas de build de projetos.
 
 ## Para quem desenvolve
 

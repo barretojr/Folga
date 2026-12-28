@@ -24,6 +24,9 @@ public class EspacoDaTelaTests
     [InlineData(@"C:\Windows\System32\a.dll")]
     [InlineData(@"D:\Program Files")]
     [InlineData(@"D:\$RECYCLE.BIN")]
+    [InlineData(@"D:\Recovery\WindowsRE\a.wim")]
+    [InlineData(@"D:\WindowsApps\app\a.exe")]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows\x.dat")]
     [InlineData(@"C:\pagefile.sys")]
     [InlineData(@"C:\Users\ana\.ssh\id")]
     public void NaoApaga(string caminho) => Assert.True(ProtecaoDaTela.Protegido(caminho, P));
@@ -112,6 +115,14 @@ public class EspacoDaTelaTests
             Assert.Equal(800, Assert.Single(r.Maiores).Tamanho);
         }
         finally { raiz.Delete(true); }
+    }
+
+    [Fact]
+    public void LimpezaSoEntraNasPastasDeModeloDeIa()
+    {
+        Assert.True(Protecao.RaizPermitida(@"C:\Users\ana\.ollama\models", "ia.ollama", P));
+        Assert.False(Protecao.RaizPermitida(@"C:\Users\ana\.ollama", "ia.ollama", P));
+        Assert.False(Protecao.RaizPermitida(@"C:\Users\ana\projetos", "ia.ollama", P));
     }
 
     [Fact]

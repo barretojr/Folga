@@ -9,6 +9,8 @@ public static class LeitorDeRegras
     public const string DownloadsParciais = "system.stale-partial-downloads";
 
     private const string Sistema = "system", Navegador = "browser", Programa = "application", Desenvolvimento = "development";
+    public static readonly string[] ModelosDeIa = [".cache/huggingface/hub", ".ollama/models", ".lmstudio/models"];
+
     private const string CachesDoChromium = "Cache|Code Cache|GPUCache|DawnGraphiteCache|DawnWebGPUCache";
 
     public static Catalogacao Embutidas() => new(
@@ -107,7 +109,18 @@ public static class LeitorDeRegras
         Pacotes("development.pip-cache", "Cache do pip", "pip/cache", "python.exe", "pip.exe"),
         Pacotes("development.nuget-http-cache", "Cache de downloads do NuGet", "NuGet/v3-cache|plugins-cache"),
         Pacotes("development.go-build-cache", "Cache de compilação do Go", "go-build", "go.exe"),
+
+        Modelos("ia.huggingface", "Modelos de IA do Hugging Face", ModelosDeIa[0]),
+        Modelos("ia.ollama", "Modelos de IA do Ollama", ModelosDeIa[1], "ollama.exe", "ollama app.exe"),
+        Modelos("ia.lmstudio", "Modelos de IA do LM Studio", ModelosDeIa[2], "LM Studio.exe"),
     ]);
+
+    private static Regra Modelos(string id, string nome, string caminho, params string[] processos) =>
+        new(id, Desenvolvimento, nome, "Precisam ser baixados de novo. Modelo que você criou ou importou não volta.")
+        {
+            Processos = processos,
+            Raizes = [new(Usuario, caminho)],
+        };
 
     private static Regra Chromium(string id, string nome, string dados, string processo) =>
         new(id, Navegador, nome, "Os sites carregam um pouco mais devagar na primeira visita. Senhas e histórico ficam.")
